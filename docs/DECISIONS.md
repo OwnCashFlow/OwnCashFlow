@@ -21,5 +21,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 15 | Two roles: one owner who manages members, and members with otherwise equal rights | Accepted | Enough for a household |
 | 16 | The generated owner password is logged once and must be changed at first sign-in | Accepted | Logs are often kept or forwarded, so a password in them should stop working quickly |
 | 17 | Java base package and Maven group ID: `io.github.owncashflow` | Accepted | Matches the GitHub organisation; needs no domain |
+| 18 | Backend versions: Java 25, Spring Boot 4.2.1, Maven 3.10.3 | Accepted | Latest LTS and stable releases when the backend was scaffolded |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.

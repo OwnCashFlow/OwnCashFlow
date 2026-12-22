@@ -11,12 +11,12 @@
 - [x] Approach approved by the maintainer
 - [x] Maven project with health endpoint, deny-by-default security and tests, plus `scripts/check backend`
 - [x] Multi-stage Dockerfile, non-root; verify the running image
-- [ ] Update `CLAUDE.md`, `docs/REPO_MAP.md` and `docs/DECISIONS.md`
+- [x] Update `CLAUDE.md`, `docs/REPO_MAP.md` and `docs/DECISIONS.md`
 - [ ] Definition of done, `/code-review`, mark the PR ready
 
 ## Next step
 
-Update the documents.
+Run `/code-review`, then finish the PR.
 
 ## Notes for the next session
 
