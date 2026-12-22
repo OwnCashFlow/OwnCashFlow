@@ -45,6 +45,8 @@ Run these in `deploy/` too:
 | `docker compose down` | Stops the app and keeps your data |
 | `docker compose down --volumes` | Stops the app and **deletes all data** |
 
+If the very first start is interrupted, the database can be left incomplete: the app doesn't start, and `docker compose logs database` says that the database "owncashflow" does not exist. There is no data to lose at that point, so run `docker compose down --volumes` and start again.
+
 ## How it is built
 
 Java and Spring Boot, React and TypeScript, PostgreSQL. The code is written mainly by AI agents and reviewed by a human; see the [AI use disclosure](AI_DISCLOSURE.md).

@@ -15,7 +15,8 @@ services:
       - database
     healthcheck:
       # Asks over TCP, because the image's temporary setup server only listens on a socket.
-      test: pg_isready --quiet --host 127.0.0.1 --username owncashflow
+      # A query, unlike pg_isready, also fails when an interrupted first start left no database.
+      test: psql --host 127.0.0.1 --username owncashflow --dbname owncashflow --command 'SELECT 1'
       start_period: 60s
       start_interval: 1s
 
@@ -67,7 +68,8 @@ services:
       - no-new-privileges
     healthcheck:
       # The page also loads when the backend is down, after up to 5 seconds.
-      test: wget --quiet --output-document /dev/null http://127.0.0.1:3000/
+      # wget would use a proxy from the Docker client's settings even for this address.
+      test: wget -Y off --quiet --output-document /dev/null http://127.0.0.1:3000/
       timeout: 10s
       start_period: 60s
       start_interval: 1s
