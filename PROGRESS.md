@@ -1,21 +1,22 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** awaiting approval <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #3 Backend skeleton with containerised checks
+- **Branch:** feat/3-backend-skeleton
+- **Updated:** 2026-12-22
 
 ## Steps
 
-None.
+- [x] Write the approach in the draft PR
+- [ ] Approach approved by the maintainer
+- [ ] Maven project with health endpoint, deny-by-default security and tests, plus `scripts/check backend`
+- [ ] Multi-stage Dockerfile, non-root; verify the running image
+- [ ] Update `CLAUDE.md`, `docs/REPO_MAP.md` and `docs/DECISIONS.md`
+- [ ] Definition of done, `/code-review`, mark the PR ready
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Wait for approval of the "Approach" section in the draft PR. Then build the Maven project and `scripts/check`.
 
 ## Notes for the next session
 
