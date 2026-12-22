@@ -13,6 +13,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/CONSTITUTION.md` | Binding principles and the definition of done |
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
 | `docs/DECISIONS.md` | Decision log |
+| `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
 | `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/` |
@@ -31,7 +32,7 @@ Update this file in the PR that adds, moves or removes a module.
 | Path | Contents |
 |---|---|
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
-| `docs/design/` | One approved design per milestone, starting with `v0.2` |
+| `e2e/` | End-to-end tests in a real browser, from `v0.2` |
 | `.github/workflows/` | CI/CD pipelines, maintained by the human only |
 
 ## Runtime
