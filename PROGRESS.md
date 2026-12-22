@@ -11,13 +11,13 @@
 - [x] Backend: generate `backend/openapi.json` in a test; `scripts/check backend` fails when it is out of date
 - [x] Frontend: generate the client; `scripts/check frontend` fails when it is out of date; add `scripts/generate-api`
 - [x] Start page: show the versions, or a message when the backend is unavailable, with tests
-- [ ] Verify the built images together with a database, by hand
-- [ ] Update `docs/DECISIONS.md`, `docs/REPO_MAP.md` and `CLAUDE.md`
+- [x] Verify the built images together with a database, by hand
+- [x] Update `docs/DECISIONS.md`, `docs/REPO_MAP.md` and `CLAUDE.md`
 - [ ] Finish: definition of done, `/code-review`, reset this file, mark the PR ready
 
 ## Next step
 
-Verify the built images together, by hand. The maintainer approved the approach on 2026-12-22, without Swagger UI (#21).
+Fix confirmed findings of `/code-review`, then finish the PR. The maintainer approved the approach on 2026-12-22, without Swagger UI (#21).
 
 ## Notes for the next session
 

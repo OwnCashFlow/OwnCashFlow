@@ -36,6 +36,7 @@ The host has Docker but no JDK, Node, Maven or Gradle. Run every build, test and
 Docker is rootless: root inside a container is the host user, so files written to a bind mount as container root belong to you, and ports below 1024 can't be published.
 
 - `scripts/check`: build and test every module, as CI does. `scripts/check backend` or `scripts/check frontend` checks only that module. Run the check for each module you touched before every push. Backend tests get an empty PostgreSQL, started and removed by the script.
+- `scripts/generate-api`: run it after changing an endpoint or its request or response types, and commit the result. `scripts/check` fails when `backend/openapi.json` or `frontend/src/api/generated/` is out of date. Never edit those by hand.
 - `docker build -t owncashflow-backend backend` and `docker build -t owncashflow-frontend frontend`: build the images. They don't run the tests.
 - Add a shadcn/ui component: `docker run --rm -e HOME=/tmp -v "$PWD/frontend:/w" -w /w node:26.15.1-alpine3.25 npx shadcn add <component>`. Then pin any new dependency to an exact version in `package.json` and run `npm install` the same way.
 

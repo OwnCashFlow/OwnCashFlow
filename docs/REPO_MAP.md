@@ -13,9 +13,11 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
-| `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/` |
-| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/` |
+| `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
+| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/` |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
+| `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
+| `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
 | `.github/` | Code owners, issue and PR templates |
