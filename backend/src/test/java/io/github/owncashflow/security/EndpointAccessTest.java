@@ -1,5 +1,6 @@
 package io.github.owncashflow.security;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,7 +30,9 @@ class EndpointAccessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/unknown", "/actuator", "/actuator/env"})
-    void everyOtherPathIsDenied(String path) throws Exception {
-        mockMvc.perform(get(path)).andExpect(status().isForbidden());
+    void everyOtherPathIsDeniedWithoutCreatingASession(String path) throws Exception {
+        mockMvc.perform(get(path))
+                .andExpect(status().isForbidden())
+                .andExpect(result -> assertNull(result.getRequest().getSession(false)));
     }
 }
