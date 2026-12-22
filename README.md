@@ -25,7 +25,7 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    cd owncashflow
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/.env.example
-   cp -n .env.example .env
+   cp -i .env.example .env
    ```
 
 2. Create a password with `openssl rand -hex 32` and enter it in `.env` as `DB_PASSWORD`. The file also explains the optional settings. Until version 0.1.0 is released, also set `APP_VERSION=0.1.0-rc.1` there.
@@ -74,7 +74,7 @@ For contributors, with Git installed. The first build takes a few minutes and do
 ```sh
 git clone https://github.com/OwnCashFlow/OwnCashFlow.git
 cd OwnCashFlow/deploy
-cp -n .env.example .env
+cp -i .env.example .env
 ```
 
 Set `DB_PASSWORD` in `.env` and add the line `COMPOSE_FILE=compose.yaml:compose.build.yaml`. All `docker compose` commands in this folder then use the build, which has its own database, separate from an installed app. If both run on one machine, also set another `PORT`.
