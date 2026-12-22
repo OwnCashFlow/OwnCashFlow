@@ -8,14 +8,14 @@
 ## Steps
 
 - [x] `scripts/check` starts PostgreSQL as a companion container; the backend connects and Flyway creates `household`
-- [ ] `GET /api/v1/status`, public, with tests for success and for the database being down
-- [ ] Try the built image against PostgreSQL by hand, including stopping the database
-- [ ] Update `docs/DECISIONS.md`, `docs/REPO_MAP.md` and `CLAUDE.md`
+- [x] `GET /api/v1/status`, public, with tests for success and for the database being down
+- [x] Try the built image against PostgreSQL by hand, including stopping the database
+- [x] Update `docs/DECISIONS.md`, `docs/REPO_MAP.md` and `CLAUDE.md`
 - [ ] Definition of done, `/code-review`, complete the PR
 
 ## Next step
 
-Add the status endpoint and its tests.
+Run `/code-review`, fix confirmed findings, complete the PR.
 
 ## Notes for the next session
 

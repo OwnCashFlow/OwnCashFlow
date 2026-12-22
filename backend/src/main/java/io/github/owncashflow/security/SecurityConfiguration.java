@@ -17,7 +17,7 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         // Lets errors keep their status; a direct request to /error is still denied.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/api/v1/status").permitAll()
                         .anyRequest().denyAll())
                 // Otherwise every denied request creates a session to replay it after sign-in.
                 .requestCache(AbstractHttpConfigurer::disable)
