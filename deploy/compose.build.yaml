@@ -1,0 +1,12 @@
+# For contributors: builds the app from the clone instead of using the published images.
+# Use it on top of compose.yaml:
+#   docker compose --file compose.yaml --file compose.build.yaml up --detach --build --wait
+services:
+  backend:
+    # Without the name of the published image, a local build can't be mistaken for it.
+    image: !reset null
+    build: ../backend
+
+  frontend:
+    image: !reset null
+    build: ../frontend

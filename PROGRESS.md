@@ -4,7 +4,7 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** awaiting approval <!-- idle | in progress | awaiting approval | blocked -->
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
 - **Issue:** #23 Use the published images in the reference Compose setup
 - **Branch:** feat/23-published-images
 - **Updated:** 2026-12-22
@@ -12,14 +12,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Write the approach in the draft PR
-- [ ] `deploy/compose.yaml` uses the published images, `deploy/compose.build.yaml` builds them, `scripts/smoke` uses both
+- [x] `deploy/compose.yaml` uses the published images, `deploy/compose.build.yaml` builds them, `scripts/smoke` uses both
 - [ ] README: setup and updating without a clone, verified in an empty folder; setup for contributors
 - [ ] Update the repo map, `CLAUDE.md`, the workflow and the decisions (28 is superseded)
 - [ ] Definition of done, `/code-review`, reset this file, mark the PR ready
 
 ## Next step
 
-Wait for the maintainer to approve the approach in the draft PR, in particular whether the version defaults to `latest` or is pinned.
+Approach approved, with `latest` as the default. Verify the README in an empty folder, then finish.
 
 ## Notes for the next session
 

@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: owncashflow
       POSTGRES_USER: owncashflow
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env, see .env.example}
     volumes:
       - database:/var/lib/postgresql
     networks:
@@ -21,7 +21,7 @@ services:
       start_interval: 1s
 
   backend:
-    build: ../backend
+    image: owncashflow/backend:${APP_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       database:
@@ -53,7 +53,7 @@ services:
       start_interval: 2s
 
   frontend:
-    build: ../frontend
+    image: owncashflow/frontend:${APP_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       backend:

@@ -37,7 +37,7 @@ Docker is rootless: root inside a container is the host user, so files written t
 
 - `scripts/check`: build and test every module, as CI does. `scripts/check backend` or `scripts/check frontend` checks only that module. Run the check for each module you touched before every push. Backend tests get an empty PostgreSQL, started and removed by the script.
 - `scripts/generate-api`: run it after changing an endpoint or its request or response types, and commit the result. `scripts/check` fails when `backend/openapi.json` or `frontend/src/api/generated/` is out of date. Never edit those by hand.
-- `scripts/smoke`: builds and starts `deploy/compose.yaml` from scratch, checks that the page shows the schema version, and removes it again. Run it after changing `deploy/`, a Dockerfile, a migration or the start page.
+- `scripts/smoke`: builds the current code, starts it with `deploy/compose.yaml` and `deploy/compose.build.yaml` from scratch, checks that the page shows the schema version, and removes it again. Run it after changing `deploy/`, a Dockerfile, a migration or the start page.
 - `docker build -t owncashflow-backend backend` and `docker build -t owncashflow-frontend frontend`: build the images. They don't run the tests.
 - Add a shadcn/ui component: `bash -c 'source scripts/containers.sh && node_shell "npx shadcn add <component>"'`. Then pin any new dependency to an exact version in `package.json` and run `npm install` the same way.
 

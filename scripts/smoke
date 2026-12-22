@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and starts the reference Compose setup from scratch, checks that the page shows
+# Builds the current code and starts it with the reference Compose setup, checks that the page shows
 # the schema version, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
@@ -12,9 +12,12 @@ project="owncashflow-smoke-$$-$RANDOM"
 export DB_PASSWORD="smoke-$RANDOM$RANDOM"
 export BIND_ADDRESS=127.0.0.1
 export PORT=0 # any free port
+# Doesn't exist, so the test fails if it would use published images instead of the build.
+export APP_VERSION=smoke-builds-its-own
 
 compose() {
-    docker compose --project-name "$project" --file deploy/compose.yaml --env-file /dev/null "$@"
+    docker compose --project-name "$project" --env-file /dev/null \
+        --file deploy/compose.yaml --file deploy/compose.build.yaml "$@"
 }
 
 finish() {
