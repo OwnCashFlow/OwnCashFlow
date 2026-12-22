@@ -8,6 +8,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # Keep in step with the build stage of backend/Dockerfile.
 MAVEN_IMAGE=maven:3.10.3-eclipse-temurin-25-noble
 POSTGRES_IMAGE=postgres:18.7-alpine3.25
+# Keep in step with frontend/Dockerfile.
+NODE_IMAGE=node:26.15.1-alpine3.25
 
 # Files written to the bind mounts must belong to the caller. With rootless Docker,
 # container root already is the caller; otherwise run as the caller's IDs.
@@ -61,9 +63,20 @@ check_backend() {
         mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/m2 clean verify
 }
 
+check_frontend() {
+    mkdir -p .cache/npm
+    docker run --rm "${user_args[@]}" \
+        -e HOME=/tmp -e npm_config_cache=/npm -e npm_config_update_notifier=false \
+        -v "$PWD/frontend:/workspace" \
+        -v "$PWD/.cache/npm:/npm" \
+        -w /workspace \
+        "$NODE_IMAGE" \
+        sh -c 'npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run build'
+}
+
 # Each module needs a check_<module> function above. CI runs this script without
 # an argument, so a module added here is checked there too.
-modules=(backend)
+modules=(backend frontend)
 
 if (($# == 0)); then
     selected=("${modules[@]}")
