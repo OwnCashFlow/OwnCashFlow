@@ -7,6 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Keep in step with the build stage of backend/Dockerfile.
 MAVEN_IMAGE=maven:3.10.3-eclipse-temurin-25-noble
+POSTGRES_IMAGE=postgres:18.7-alpine3.25
 
 # Files written to the bind mounts must belong to the caller. With rootless Docker,
 # container root already is the caller; otherwise run as the caller's IDs.
@@ -15,9 +16,43 @@ if [[ "$(docker info --format '{{.SecurityOptions}}')" != *rootless* ]]; then
     user_args=(--user "$(id -u):$(id -g)")
 fi
 
+# Unique per run, so that parallel checks don't share a database.
+test_run="owncashflow-check-$$-$RANDOM"
+
+remove_test_database() {
+    docker rm --force --volumes "$test_run" >/dev/null 2>&1 || true
+    docker network rm "$test_run" >/dev/null 2>&1 || true
+}
+
+# Starts an empty PostgreSQL that only containers on the network $test_run can reach, as host "db".
+start_test_database() {
+    trap remove_test_database EXIT
+    docker network create "$test_run" >/dev/null
+    docker run --detach --name "$test_run" --network "$test_run" --network-alias db \
+        --tmpfs /var/lib/postgresql \
+        -e POSTGRES_DB=test -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test \
+        "$POSTGRES_IMAGE" >/dev/null
+
+    # Asks over TCP, because the image's temporary setup server only listens on a socket.
+    local attempt
+    for ((attempt = 0; attempt < 60; attempt++)); do
+        if docker exec "$test_run" pg_isready --quiet --host 127.0.0.1 --username test 2>/dev/null; then
+            return
+        fi
+        sleep 0.5
+    done
+    echo "The test database did not start:" >&2
+    docker logs "$test_run" >&2
+    return 1
+}
+
 check_backend() {
     mkdir -p .cache/m2
+    start_test_database
     docker run --rm "${user_args[@]}" \
+        --network "$test_run" \
+        -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/test \
+        -e SPRING_DATASOURCE_USERNAME=test -e SPRING_DATASOURCE_PASSWORD=test \
         -e HOME=/tmp -e MAVEN_CONFIG=/tmp/.m2 \
         -v "$PWD/backend:/workspace" \
         -v "$PWD/.cache/m2:/m2" \

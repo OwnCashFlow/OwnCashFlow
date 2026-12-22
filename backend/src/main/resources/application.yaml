@@ -1,6 +1,16 @@
 spring:
   application:
     name: owncashflow-backend
+  # The connection comes from SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
+  datasource:
+    hikari:
+      # Milliseconds. Requests fail quickly when the database is down, instead of after 30 seconds.
+      connection-timeout: 3000
+      validation-timeout: 2000
+      data-source-properties:
+        # Seconds. Ends a query when the database stops answering without closing the connection.
+        # Also applies to each statement of a migration, so it can't be very short.
+        socketTimeout: 30
 
 management:
   endpoints:

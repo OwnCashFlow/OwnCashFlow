@@ -13,8 +13,8 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
-| `backend/` | Spring Boot API; the only module that will touch the database. Packages by feature |
-| `scripts/check` | Builds and tests every module, or the one named, in containers. CI runs it too |
+| `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/` |
+| `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
 | `.github/` | Code owners, issue and PR templates |
