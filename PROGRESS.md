@@ -11,11 +11,11 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Override both packages in `frontend/package.json` and document why
+- [x] Override both packages in `frontend/package.json` and document why
 
 ## Next step
 
-The first unchecked step.
+Review and finish.
 
 ## Notes for the next session
 

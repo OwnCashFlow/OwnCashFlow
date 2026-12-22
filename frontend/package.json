@@ -40,5 +40,11 @@
     "typescript": "6.0.3",
     "vite": "8.4.5",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@hey-api/openapi-ts": {
+      "cross-spawn": "7.1.2",
+      "js-yaml": "4.3.3"
+    }
   }
 }
