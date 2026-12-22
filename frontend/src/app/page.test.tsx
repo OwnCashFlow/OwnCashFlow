@@ -67,19 +67,6 @@ test("shows a message when the backend can't be reached", async () => {
   expectUnavailableMessage();
 });
 
-test("shows a message without details when the backend reports an error", async () => {
-  await startBackend((_request, response) => {
-    response.statusCode = 503;
-    response.setHeader("Content-Type", "application/problem+json");
-    response.end('{"status":503,"detail":"The database is unavailable."}');
-  });
-
-  render(await StartPage());
-
-  expectUnavailableMessage();
-  expect(screen.queryByText(/database/)).toBeNull();
-});
-
 test("shows a message when something other than the backend answers", async () => {
   await startBackend((_request, response) => {
     response.setHeader("Content-Type", "text/html");

@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Review every test and record the baseline
-- [ ] Remove duplicate tests
+- [x] Remove duplicate tests
 - [ ] Measure again, review, finish the PR
 
 ## Next step
 
-Remove the duplicates listed in the PR's "Approach" section.
+Run `/code-review`, complete the PR description, mark the PR ready.
 
 ## Notes for the next session
 

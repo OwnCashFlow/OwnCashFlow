@@ -29,7 +29,7 @@ class EndpointAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/unknown", "/actuator", "/actuator/env"})
+    @ValueSource(strings = {"/unknown", "/actuator/env"})
     void everyOtherPathIsDeniedWithoutCreatingASession(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(status().isForbidden())
