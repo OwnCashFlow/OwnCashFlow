@@ -4,18 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #28
-- **Branch:** `fix/28-generator-vulnerabilities`
-- **Updated:** 2026-12-22
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Override both packages in `frontend/package.json` and document why
+None.
 
 ## Next step
 
-Review and finish.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
