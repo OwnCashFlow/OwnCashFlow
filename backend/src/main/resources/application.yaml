@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: owncashflow-backend
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      # Otherwise the public response also lists the liveness and readiness groups.
+      probes:
+        enabled: false

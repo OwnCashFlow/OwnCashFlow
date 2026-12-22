@@ -3,8 +3,6 @@
 Self-hosted app for tracking and analysing household spending. Public repo, AGPL-3.0.
 AI agents write the code; a human reviews and merges it.
 
-**Current state: documentation only.** No application code exists yet. Remove this line when it does.
-
 ## Read when relevant
 
 - `docs/CONSTITUTION.md`: rules that override convenience. Read before designing or reviewing anything.
@@ -36,7 +34,11 @@ The state of the task on the current branch is below. On `main` it is always idl
 
 The host has Docker but no JDK, Node, Maven or Gradle. Run every build, test and generator in a container. Don't install toolchains on the host.
 Docker is rootless: root inside a container is the host user, so files written to a bind mount as container root belong to you, and ports below 1024 can't be published.
-Commands will be listed here once the scaffolding exists.
+
+- `scripts/check backend`: build and test the backend. Run it before every push that touches `backend/`.
+- `docker build -t owncashflow-backend backend`: build the backend image. It doesn't run the tests.
+
+Dependencies are cached in `.cache/`, which is gitignored and safe to delete.
 
 ## Things that are easy to get wrong
 

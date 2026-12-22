@@ -13,6 +13,8 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
+| `backend/` | Spring Boot API; the only module that will touch the database. Packages by feature |
+| `scripts/check` | Builds and tests a module in a container |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
 | `.github/` | Code owners, issue and PR templates |
@@ -21,7 +23,6 @@ Update this file in the PR that adds, moves or removes a module.
 
 | Path | Contents |
 |---|---|
-| `backend/` | Spring Boot API; the only module that touches the database |
 | `frontend/` | Web app: browser client and its server part |
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |

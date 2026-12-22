@@ -26,3 +26,6 @@ coverage/
 *.iml
 .vscode/
 .DS_Store
+
+# Dependency caches of scripts/check
+/.cache/
