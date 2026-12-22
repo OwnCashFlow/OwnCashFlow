@@ -1,22 +1,19 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #4 CI pipeline proposal
+- **Branch:** `ci/4-pipeline-proposal`
+- **Updated:** 2026-12-22
 
 ## Steps
 
-None.
+- [ ] `scripts/check` without an argument checks every module; documents updated
+- [ ] Workflow YAML linted and posted on the issue
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Extend `scripts/check`.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+The human adds the workflow file to this branch, so that this PR is the one that passes it.
