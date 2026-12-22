@@ -6,8 +6,9 @@ argument-hint: "[milestone]"
 
 Milestone: $ARGUMENTS
 
-1. Read `docs/PRODUCT.md`, `docs/CONSTITUTION.md`, `docs/DECISIONS.md`, the milestone list in `docs/WORKFLOW.md`, and the open issues.
-2. List any open question or `Proposed` decision this milestone depends on, and ask the human to settle those first.
-3. Draft 5 to 10 issues in the order they should be done. Each one is a vertical slice that fits in one session and one reviewable PR, with a goal, testable acceptance criteria, what is out of scope, and its dependencies. The last issue is always test optimisation, as described in `docs/WORKFLOW.md`.
-4. Show the drafts and wait for approval.
-5. After approval, create the milestone if it is missing and create the issues in order. Do not add the `ready` label: that is the human's decision.
+1. Check that `docs/design/` has a merged design for this milestone. If not, suggest `/design` first and stop, unless the human wants to go without.
+2. Read the design, `docs/PRODUCT.md`, `docs/CONSTITUTION.md`, `docs/DECISIONS.md`, the milestone list in `docs/WORKFLOW.md`, and the open issues.
+3. List any open question or `Proposed` decision this milestone depends on, and ask the human to settle those first.
+4. Draft 5 to 10 issues in the order they should be done. Each one is a vertical slice that fits in one session and one reviewable PR, with a goal, testable acceptance criteria, what is out of scope, and its dependencies. The last issue is always test optimisation, as described in `docs/WORKFLOW.md`.
+5. Show the drafts and wait for approval.
+6. After approval, create the milestone if it is missing and create the issues in order. Do not add the `ready` label: that is the human's decision.

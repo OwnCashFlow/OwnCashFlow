@@ -1,5 +1,9 @@
 Closes #
 
+## Approach
+
+<!-- Written before the code: structure, main choices, how it will be tested. -->
+
 ## What changed
 
 ## How it was verified
