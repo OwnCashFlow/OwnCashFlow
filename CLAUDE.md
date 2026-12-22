@@ -35,8 +35,9 @@ The state of the task on the current branch is below. On `main` it is always idl
 The host has Docker but no JDK, Node, Maven or Gradle. Run every build, test and generator in a container. Don't install toolchains on the host.
 Docker is rootless: root inside a container is the host user, so files written to a bind mount as container root belong to you, and ports below 1024 can't be published.
 
-- `scripts/check`: build and test every module, as CI does. `scripts/check backend` checks only the backend. Run the check for each module you touched before every push. Backend tests get an empty PostgreSQL, started and removed by the script.
-- `docker build -t owncashflow-backend backend`: build the backend image. It doesn't run the tests.
+- `scripts/check`: build and test every module, as CI does. `scripts/check backend` or `scripts/check frontend` checks only that module. Run the check for each module you touched before every push. Backend tests get an empty PostgreSQL, started and removed by the script.
+- `docker build -t owncashflow-backend backend` and `docker build -t owncashflow-frontend frontend`: build the images. They don't run the tests.
+- Add a shadcn/ui component: `docker run --rm -e HOME=/tmp -v "$PWD/frontend:/w" -w /w node:26.15.1-alpine3.25 npx shadcn add <component>`. Then pin any new dependency to an exact version in `package.json` and run `npm install` the same way.
 
 Dependencies are cached in `.cache/`, which is gitignored and safe to delete.
 
