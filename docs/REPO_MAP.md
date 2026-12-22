@@ -14,6 +14,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/` |
+| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/` |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
@@ -23,7 +24,6 @@ Update this file in the PR that adds, moves or removes a module.
 
 | Path | Contents |
 |---|---|
-| `frontend/` | Web app: browser client and its server part |
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `deploy/` | Reference Docker Compose file and `.env.example` |
