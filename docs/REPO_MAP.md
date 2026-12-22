@@ -22,7 +22,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
-| `.github/` | Code owners, issue and PR templates |
+| `.github/` | Code owners, issue and PR templates, Dependabot settings |
 
 ## Planned
 

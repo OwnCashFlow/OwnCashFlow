@@ -7,7 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/containers.sh
 
-POSTGRES_IMAGE=postgres:18.7-alpine3.25
+POSTGRES_IMAGE=$(image_in deploy/compose.yaml postgres)
 
 # Unique per run, so that parallel checks don't share a database.
 test_run="owncashflow-check-$$-$RANDOM"
