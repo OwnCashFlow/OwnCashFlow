@@ -20,5 +20,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 14 | First start creates the owner account with a random password written to the log; the owner creates all other accounts | Accepted | Works without email setup or default credentials |
 | 15 | Two roles: one owner who manages members, and members with otherwise equal rights | Accepted | Enough for a household |
 | 16 | The generated owner password is logged once and must be changed at first sign-in | Accepted | Logs are often kept or forwarded, so a password in them should stop working quickly |
+| 17 | Java base package and Maven group ID: `io.github.owncashflow` | Accepted | Matches the GitHub organisation; needs no domain |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
