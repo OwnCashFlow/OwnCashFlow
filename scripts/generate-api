@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Updates the committed OpenAPI description from the backend, and the TypeScript client from the description.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source scripts/containers.sh
+
+maven -- clean test -Dtest=OpenApiDescriptionTest
+cp backend/target/openapi.json backend/openapi.json
+node_shell 'npm ci --no-audit --no-fund && npm run generate-api'

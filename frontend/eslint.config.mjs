@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Written by `npm run generate-api`:
+    "src/api/generated/**",
   ]),
 ]);
 

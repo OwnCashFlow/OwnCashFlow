@@ -29,5 +29,7 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 23 | Frontend versions: Node 26.15.1, Next.js 16.5.3, React 19.3.1, Tailwind 4.3.5, with ESLint 9 and TypeScript 6 instead of 10 and 7 | Accepted | Latest LTS and stable releases when the frontend was scaffolded. `eslint-config-next` doesn't support TypeScript 7, and three of its plugins don't declare support for ESLint 10. ESLint 9 no longer gets updates, so move on once they do |
 | 24 | shadcn/ui with Base UI underneath, "Nova" style and neutral colours | Accepted | The current shadcn/ui default. Changing it later means regenerating every component |
 | 25 | npm as the package manager, with exact versions | Accepted | Comes with Node |
+| 26 | springdoc generates the OpenAPI description in a backend test, and is a test dependency only | Accepted | The production app gets no extra library and no documentation endpoint |
+| 27 | `@hey-api/openapi-ts` generates the TypeScript client | Accepted | Supports TypeScript 6, which `openapi-typescript` doesn't declare. Below version 1.0, so updates may change the generated code |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.

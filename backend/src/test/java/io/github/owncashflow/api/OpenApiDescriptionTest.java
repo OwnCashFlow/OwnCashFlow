@@ -1,0 +1,102 @@
+package io.github.owncashflow.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverter;
+import io.swagger.v3.core.converter.ModelConverterContext;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.servers.Server;
+import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.ResolvableType;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JavaType;
+
+/**
+ * Writes the OpenAPI description to target/openapi.json. scripts/check compares it with the committed
+ * openapi.json, and scripts/generate-api replaces that file with it.
+ */
+@SpringBootTest(properties = {
+        // Works without a database.
+        "spring.datasource.url=jdbc:postgresql://localhost:1/unreachable",
+        "spring.flyway.enabled=false",
+        "springdoc.default-produces-media-type=application/json",
+        "springdoc.writer-with-default-pretty-printer=true",
+        "springdoc.writer-with-order-by-keys=true"
+})
+// Without the security filters, which deny access to the description.
+@AutoConfigureMockMvc(addFilters = false)
+class OpenApiDescriptionTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void writesTheDescription() throws Exception {
+        byte[] description = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        Files.write(Path.of("target/openapi.json"), description);
+    }
+
+    @TestConfiguration
+    static class DescriptionConfiguration {
+
+        /** The version is that of the API, not of the app, so that a release doesn't change the description. */
+        @Bean
+        OpenAPI openApi() {
+            return new OpenAPI()
+                    .info(new Info().title("OwnCashFlow API").version("v1"))
+                    .servers(List.of(new Server().url("/")));
+        }
+
+        /** Marks the fields of records as required, unless they are {@link Nullable}. */
+        @Bean
+        ModelConverter requiredUnlessNullable() {
+            return new ModelConverter() {
+                @Override
+                public Schema<?> resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
+                    Schema<?> schema = chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
+                    if (schema != null && schema.get$ref() != null
+                            && rawClass(type.getType()) instanceof Class<?> javaType
+                            && javaType.isRecord()) {
+                        String name = schema.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length());
+                        context.getDefinedModels().get(name).setRequired(requiredFields(javaType));
+                    }
+                    return schema;
+                }
+            };
+        }
+
+        /** Types inside a list or another record arrive as Jackson's own representation. */
+        private static @Nullable Class<?> rawClass(Type type) {
+            return type instanceof JavaType jacksonType
+                    ? jacksonType.getRawClass()
+                    : ResolvableType.forType(type).resolve();
+        }
+
+        private static List<String> requiredFields(Class<?> recordType) {
+            return Arrays.stream(recordType.getRecordComponents())
+                    .filter(component -> !component.getAnnotatedType().isAnnotationPresent(Nullable.class))
+                    .map(RecordComponent::getName)
+                    .toList();
+        }
+    }
+}
