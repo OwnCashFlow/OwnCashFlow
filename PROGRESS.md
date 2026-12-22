@@ -7,12 +7,12 @@
 
 ## Steps
 
-- [ ] `scripts/check` without an argument checks every module; documents updated
-- [ ] Workflow YAML linted and posted on the issue
+- [x] `scripts/check` without an argument checks every module; documents updated
+- [x] Workflow YAML linted and posted on the issue
 
 ## Next step
 
-Extend `scripts/check`.
+Run `/code-review`, then finish the PR.
 
 ## Notes for the next session
 
