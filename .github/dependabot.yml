@@ -2,19 +2,34 @@
 #
 # The schedule, the PR limits and ignored "update-types" apply to version updates only.
 # PRs that fix a known vulnerability come at any time, also for a version held back here.
+# Container images don't get those, only the monthly check.
+#
+# Open major updates count towards the PR limits, which leave room for the grouped PR.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 4
     commit-message:
       prefix: build
       include: scope
     groups:
       npm-minor-and-patch:
+        # Decision 27: its updates may change the generated client, which would hold up the rest.
+        exclude-patterns: ["@hey-api/openapi-ts"]
         update-types: [minor, patch]
+      # Packages that only work together in the same major version.
+      react-major:
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+        update-types: [major]
+      next-major:
+        patterns: [next, eslint-config-next]
+        update-types: [major]
+      tailwind-major:
+        patterns: [tailwindcss, "@tailwindcss/*"]
+        update-types: [major]
     ignore:
       # Decision 23: eslint-config-next doesn't support the next major versions yet.
       - dependency-name: eslint
@@ -29,7 +44,7 @@ updates:
     directory: /backend
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     commit-message:
       prefix: build
       include: scope
@@ -58,11 +73,17 @@ updates:
         update-types: ["version-update:semver-major"]
       # Patch versions only. Dependabot reads the Java version in the tag as part of the Maven
       # version: "3-eclipse-temurin-26-noble" becomes 3.26 and "3.10-eclipse-temurin-26-noble"
-      # becomes 3.10.26, both newer than 3.10.3. The range skips the second kind, from Java 8 up.
-      # Move to a new minor version by hand, and change the range with it.
+      # becomes 3.10.26, both newer than 3.10.3. The first range skips the second kind, from Java 8
+      # up. The others skip tags such as "3.10.4-eclipse-temurin-26-noble", for Java after 25.
+      # Move to a new minor version by hand, and change the ranges with it.
       - dependency-name: maven
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-        versions: [">= 3.10.8, < 3.11"]
+        versions:
+          - ">= 3.10.8, < 3.11"
+          - ">= 3.10.4.26, < 3.10.5"
+          - ">= 3.10.5.26, < 3.10.6"
+          - ">= 3.10.6.26, < 3.10.7"
+          - ">= 3.10.7.26, < 3.10.8"
 
   - package-ecosystem: docker-compose
     directory: /deploy
@@ -84,7 +105,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 2
     commit-message:
       prefix: build
       include: scope

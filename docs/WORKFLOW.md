@@ -70,7 +70,7 @@ Sprints pace a team, and agents don't need that. The limit here is how much the 
 
 ### Dependency updates
 
-Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new versions, at any time for known vulnerabilities.
+Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new versions, at any time for known vulnerabilities in npm packages, Maven dependencies and GitHub Actions. Container images, including PostgreSQL, get only the monthly check.
 
 - The human reviews and merges them like any other PR, security fixes first. Green checks are enough for minor and patch updates; for a major update, read the release notes too.
 - When checks fail or code has to change, the human says so in a comment on the PR, and an agent fixes it on that branch with `/task`.

@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #18
-- **Branch:** `build/18-dependabot`
-- **Updated:** 2026-12-22
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Read the image versions in `scripts/` from the Dockerfiles and `deploy/compose.yaml`
-- [x] Add `.github/dependabot.yml`
-- [x] Describe Dependabot PRs in `docs/WORKFLOW.md` and the `/task` skill
+None.
 
 ## Next step
 
-Run the checks and finish.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
