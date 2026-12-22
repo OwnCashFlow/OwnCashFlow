@@ -110,7 +110,7 @@ Versions follow semantic versioning. Every release must upgrade from the previou
 
 A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts and builds the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
 
-- The images get the version without the `v`. `latest` points to the highest stable version.
+- The images get the version without the `v`. `latest` points to the highest stable version that has a tag on GitHub. If you give up on a release before it is published, delete its tag; otherwise it keeps `latest` from moving to a lower version.
 - The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`.
 
 **Setup,** done once by the human:
