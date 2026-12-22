@@ -11,9 +11,6 @@ spring:
         # Seconds. Ends a query when the database stops answering without closing the connection.
         # Also applies to each statement of a migration, so it can't be very short.
         socketTimeout: 30
-  flyway:
-    # Must stay below the first migration, V1_1: a baselined database skips every version up to this one.
-    baseline-version: "1.0"
 
 management:
   endpoints:
