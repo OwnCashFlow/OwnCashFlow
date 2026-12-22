@@ -1,22 +1,24 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** awaiting approval <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #8 Reference Docker Compose setup
+- **Branch:** `feat/8-docker-compose`
+- **Updated:** 2026-12-22
 
 ## Steps
 
-None.
+- [ ] Approach approved by the maintainer
+- [ ] `deploy/compose.yaml` and `deploy/.env.example`
+- [ ] `scripts/smoke`
+- [ ] README setup steps, `CLAUDE.md`, repo map, decisions
+- [ ] Verify from a fresh clone; check restart, persistence and a missing password by hand
+- [ ] Definition of done, `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Wait for approval of the "Approach" section in the draft PR. Then write `deploy/compose.yaml`.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+- The backend image has `bash` but no `curl`, `wget` or `nc`. The frontend image has `wget` and `nc`.
+- The PostgreSQL 18 image keeps its data under `/var/lib/postgresql/18/docker`, so the volume belongs at `/var/lib/postgresql`, not at `/var/lib/postgresql/data`.
