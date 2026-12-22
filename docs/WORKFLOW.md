@@ -102,9 +102,34 @@ From `v0.3` on, use the app for real. What annoys you there is the best source o
 
 1. All issues in the milestone are closed, including test optimisation, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes.
-3. The human merges it, tags `vX.Y.Z`, and the pipeline publishes the container images.
+3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images.
 
 Versions follow semantic versioning. Every release must upgrade from the previous one without manual database changes.
+
+### Publishing images
+
+A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts and builds the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
+
+- The images get the version without the `v`. `latest` points to the highest stable version.
+- The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`.
+
+**Setup,** done once by the human:
+
+1. On Docker Hub, create the public repositories `backend` and `frontend` in the account `owncashflow`, and a personal access token with "Read & Write". It can't delete anything, but it can push to every repository of the account.
+2. On GitHub, create the environment `docker-hub`. Make yourself a required reviewer, limit deployments to the tag pattern `v*`, and add the token as the environment secret `DOCKERHUB_TOKEN`. Don't use a repository secret: any pushed branch could read it by changing a workflow.
+3. Add a tag ruleset for `v*` that restricts creations, updates and deletions, with only the repository admin on the bypass list.
+
+To replace the token, create a new one, update the secret and delete the old one on Docker Hub.
+
+**When a release fails:**
+
+| What failed | What to do |
+|---|---|
+| `check` or `build` | Nothing was pushed. After a passing problem, choose "Re-run failed jobs". If the code needs a fix, merge it, delete the tag and tag the new commit |
+| `publish` | Choose "Re-run failed jobs". It pushes the same images again, which is safe however far the first attempt got. Until then one image may lack the new version, or `latest` may differ between the two |
+| `publish`, more than 30 days after the build | The saved images are gone. Release a new patch version |
+
+Once a version is published, never use "Re-run all jobs" or move its tag: that replaces images people may already run. Release a new patch version instead.
 
 ## Learning from the process
 
