@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #9
+- **Branch:** test/9-test-optimisation
+- **Updated:** 2026-12-22
 
 ## Steps
 
-None.
+- [x] Review every test and record the baseline
+- [ ] Remove duplicate tests
+- [ ] Measure again, review, finish the PR
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Remove the duplicates listed in the PR's "Approach" section.
 
 ## Notes for the next session
 
