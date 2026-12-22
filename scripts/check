@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds and tests a module in a container. Usage: scripts/check backend
+# Builds and tests modules in containers.
+# Usage: scripts/check [module]    Without a module, checks all of them.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -25,10 +26,20 @@ check_backend() {
         mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/m2 clean verify
 }
 
-case "${1:-}" in
-    backend) check_backend ;;
-    *)
-        echo "Usage: scripts/check backend" >&2
-        exit 2
-        ;;
-esac
+# Each module needs a check_<module> function above. CI runs this script without
+# an argument, so a module added here is checked there too.
+modules=(backend)
+
+if (($# == 0)); then
+    selected=("${modules[@]}")
+elif (($# == 1)) && [[ " ${modules[*]} " == *" $1 "* ]]; then
+    selected=("$1")
+else
+    echo "Usage: scripts/check [module]    Modules: ${modules[*]}" >&2
+    exit 2
+fi
+
+for module in "${selected[@]}"; do
+    echo "==> Checking $module"
+    "check_$module"
+done

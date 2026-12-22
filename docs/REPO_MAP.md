@@ -14,7 +14,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that will touch the database. Packages by feature |
-| `scripts/check` | Builds and tests a module in a container |
+| `scripts/check` | Builds and tests every module, or the one named, in containers. CI runs it too |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
 | `.github/` | Code owners, issue and PR templates |
