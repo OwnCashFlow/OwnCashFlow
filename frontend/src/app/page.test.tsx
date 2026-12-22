@@ -24,7 +24,8 @@ async function startBackend(listener: RequestListener) {
     server.listen(0, "127.0.0.1", resolve),
   );
   const { port } = server.address() as AddressInfo;
-  vi.stubEnv("BACKEND_URL", `http://127.0.0.1:${port}`);
+  // The trailing slash is there because users may add one.
+  vi.stubEnv("BACKEND_URL", `http://127.0.0.1:${port}/`);
 }
 
 async function stopBackend() {
@@ -77,4 +78,15 @@ test("shows a message without details when the backend reports an error", async 
 
   expectUnavailableMessage();
   expect(screen.queryByText(/database/)).toBeNull();
+});
+
+test("shows a message when something other than the backend answers", async () => {
+  await startBackend((_request, response) => {
+    response.setHeader("Content-Type", "text/html");
+    response.end("<p>Welcome</p>");
+  });
+
+  render(await StartPage());
+
+  expectUnavailableMessage();
 });

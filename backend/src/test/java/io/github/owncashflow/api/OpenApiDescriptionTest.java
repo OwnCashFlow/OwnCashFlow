@@ -12,6 +12,7 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.servers.Server;
 import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -26,6 +27,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.ResolvableType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JavaType;
 
 /**
  * Writes the OpenAPI description to target/openapi.json. scripts/check compares it with the committed
@@ -73,7 +75,7 @@ class OpenApiDescriptionTest {
                 public Schema<?> resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
                     Schema<?> schema = chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
                     if (schema != null && schema.get$ref() != null
-                            && ResolvableType.forType(type.getType()).resolve() instanceof Class<?> javaType
+                            && rawClass(type.getType()) instanceof Class<?> javaType
                             && javaType.isRecord()) {
                         String name = schema.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length());
                         context.getDefinedModels().get(name).setRequired(requiredFields(javaType));
@@ -81,6 +83,13 @@ class OpenApiDescriptionTest {
                     return schema;
                 }
             };
+        }
+
+        /** Types inside a list or another record arrive as Jackson's own representation. */
+        private static @Nullable Class<?> rawClass(Type type) {
+            return type instanceof JavaType jacksonType
+                    ? jacksonType.getRawClass()
+                    : ResolvableType.forType(type).resolve();
         }
 
         private static List<String> requiredFields(Class<?> recordType) {
