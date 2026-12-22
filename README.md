@@ -16,7 +16,7 @@ See the [product scope](docs/PRODUCT.md) for details and later ideas.
 
 ## Setup
 
-You need Git and Docker with Compose 2.24 or newer. The first start builds the app, which takes a few minutes and downloads the build tools.
+You need Git, and Docker Engine 25 or newer with the Compose plugin. The first start builds the app, which takes a few minutes and downloads the build tools.
 
 1. Get the code and create the settings file:
 

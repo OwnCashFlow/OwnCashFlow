@@ -11,12 +11,12 @@
 - [x] `deploy/compose.yaml` and `deploy/.env.example`
 - [x] `scripts/smoke`
 - [x] README setup steps, `CLAUDE.md`, repo map, decisions
-- [ ] Verify from a fresh clone; check restart, persistence and a missing password by hand
+- [x] Verify from a fresh clone; check restart, persistence and a missing password by hand
 - [ ] Definition of done, `/code-review`, PR description
 
 ## Next step
 
-Verify by hand from a fresh clone, then finish.
+Fix confirmed `/code-review` findings, complete the PR description, reset this file.
 
 ## Notes for the next session
 
