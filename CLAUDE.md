@@ -1,0 +1,43 @@
+# OwnCashFlow
+
+Self-hosted app for tracking and analysing household spending. Public repo, AGPL-3.0.
+AI agents write the code; a human reviews and merges it.
+
+**Current state: documentation only.** No application code exists yet. Remove this line when it does.
+
+## Read when relevant
+
+- `docs/CONSTITUTION.md`: rules that override convenience. Read before designing or reviewing anything.
+- `docs/PRODUCT.md`: what is in and out of the MVP. Read before adding any feature.
+- `docs/REPO_MAP.md`: where things live. Update it when you add, move or remove a module.
+- `docs/DECISIONS.md`: technical decisions and their status. Add an entry when you make a new one.
+- `docs/WORKFLOW.md`: how tasks, milestones and releases run.
+
+## Progress
+
+The active task's state is below. If it isn't idle, continue from its "Next step" unless told otherwise.
+
+@PROGRESS.md
+
+## Working rules
+
+- Work on one GitHub issue at a time, on a branch named `<type>/<issue>-<slug>`, for example `feat/12-login`. Use `/task` to start or resume.
+- On a task branch you may commit and push without asking, and open a PR when the issue's acceptance criteria are met.
+- Never merge a PR, push to `main`, create a release or tag, or edit `.github/workflows/`. If a pipeline needs changing, put the proposed YAML in the PR or issue for the human to apply.
+- Update `PROGRESS.md` after each completed step, in the same commit as the work.
+- If the work turns out larger than the issue, finish the agreed scope and open a new issue for the rest.
+- Ask the human when a choice changes product behaviour, the data model, security or a public API and no document settles it. Decide smaller things yourself and mention them in the PR.
+- Commit messages follow Conventional Commits: `feat(backend): add login endpoint`.
+
+## Toolchain
+
+The host has Docker but no JDK, Node, Maven or Gradle. Run every build, test and generator in a container. Don't install toolchains on the host.
+Commands will be listed here once the scaffolding exists.
+
+## Things that are easy to get wrong
+
+- Money is `BigDecimal` in Java, `NUMERIC` in Postgres and a decimal string in JSON. Never floating point, including in TypeScript.
+- Every query for household data is filtered by the caller's household, on the backend.
+- The browser talks only to the frontend's server part, never directly to the backend.
+- Use an existing shadcn/ui component before writing a custom one.
+- The repo and its issues are public: no real spendings, receipts, names, hostnames or secrets in fixtures, screenshots, logs or issue text.

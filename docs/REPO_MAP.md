@@ -1,0 +1,38 @@
+# Repo map
+
+Update this file in the PR that adds, moves or removes a module.
+
+## Exists now
+
+| Path | Contents |
+|---|---|
+| `CLAUDE.md` | Instructions loaded into every agent session |
+| `PROGRESS.md` | State of the active task, for resuming interrupted work |
+| `AI_DISCLOSURE.md` | How AI is used in the project |
+| `docs/CONSTITUTION.md` | Binding principles and the definition of done |
+| `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
+| `docs/DECISIONS.md` | Decision log |
+| `docs/WORKFLOW.md` | Tasks, milestones, releases |
+| `.claude/settings.json` | Shared agent permissions |
+| `.claude/skills/` | `/task` and `/plan-milestone` |
+| `.github/` | Code owners, issue and PR templates |
+
+## Planned
+
+| Path | Contents |
+|---|---|
+| `backend/` | Spring Boot API; the only module that touches the database |
+| `frontend/` | Web app: browser client and its server part |
+| `adapters/<name>/` | Messenger bots and data sources, after the MVP |
+| `deploy/` | Reference Docker Compose file and `.env.example` |
+| `.github/workflows/` | CI/CD pipelines, maintained by the human only |
+
+## Runtime
+
+```
+browser ──> frontend server ──> backend ──> PostgreSQL
+                                   ^
+             adapters (later) ─────┘
+```
+
+Only the frontend server is published outside the Docker network.
