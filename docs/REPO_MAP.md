@@ -14,7 +14,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/DECISIONS.md` | Decision log |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `.claude/settings.json` | Shared agent permissions |
-| `.claude/skills/` | `/task` and `/plan-milestone` |
+| `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
 | `.github/` | Code owners, issue and PR templates |
 
 ## Planned
@@ -24,6 +24,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `backend/` | Spring Boot API; the only module that touches the database |
 | `frontend/` | Web app: browser client and its server part |
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
+| `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `deploy/` | Reference Docker Compose file and `.env.example` |
 | `.github/workflows/` | CI/CD pipelines, maintained by the human only |
 

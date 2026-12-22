@@ -11,17 +11,19 @@ AI agents write the code; a human reviews and merges it.
 - `docs/PRODUCT.md`: what is in and out of the MVP. Read before adding any feature.
 - `docs/REPO_MAP.md`: where things live. Update it when you add, move or remove a module.
 - `docs/DECISIONS.md`: technical decisions and their status. Add an entry when you make a new one.
+- `docs/design/`: approved milestone designs. Read the one for your issue's milestone, if it exists.
 - `docs/WORKFLOW.md`: how tasks, milestones and releases run.
 
 ## Progress
 
-The active task's state is below. If it isn't idle, continue from its "Next step" unless told otherwise.
+The state of the task on the current branch is below. On `main` it is always idle: a task in progress has a draft PR, and its state is on that branch. `/task` finds it.
 
 @PROGRESS.md
 
 ## Working rules
 
-- Work on one GitHub issue at a time, on a branch named `<type>/<issue>-<slug>`, for example `feat/12-login`. Use `/task` to start or resume.
+- Work on one GitHub issue at a time, on a branch named `<type>/<issue>-<slug>`, for example `feat/12-login`. Use `/task` to start or resume. Small documentation or process changes the human asks for directly need no issue.
+- Design comes before code: `/design` for a milestone, the PR's "Approach" section for a task. `/task` says when to wait for approval.
 - On a task branch you may commit and push without asking, and open a PR when the issue's acceptance criteria are met.
 - Never merge a PR, push to `main`, create a release or tag, or edit `.github/workflows/`. If a pipeline needs changing, put the proposed YAML in the PR or issue for the human to apply.
 - Update `PROGRESS.md` after each completed step, in the same commit as the work.
@@ -33,6 +35,7 @@ The active task's state is below. If it isn't idle, continue from its "Next step
 ## Toolchain
 
 The host has Docker but no JDK, Node, Maven or Gradle. Run every build, test and generator in a container. Don't install toolchains on the host.
+Docker is rootless: root inside a container is the host user, so files written to a bind mount as container root belong to you, and ports below 1024 can't be published.
 Commands will be listed here once the scaffolding exists.
 
 ## Things that are easy to get wrong

@@ -13,28 +13,59 @@ This is a starting point, meant to change as we learn what works.
 
 Agents use their own GitHub account without admin rights, and `main` requires a code owner's review. GitHub therefore enforces the merge rule. The deny rules in `.claude/settings.json` only catch mistakes early.
 
+## Design first
+
+Correcting a page of design is cheaper than correcting a finished PR. Design happens at two levels:
+
+| | Milestone design | Task approach |
+|---|---|---|
+| Where | `docs/design/<milestone>.md`, in its own PR | "Approach" section of the task's draft PR |
+| Covers | Flows, screens, data model, API, security | Structure, main choices, testing |
+| Approved by | Merging the PR | A reply, needed only when the task goes beyond the merged design |
+| Size | 15 minutes of review | Half a page |
+
+`v0.1` has no milestone design, so its tasks ask for approval of their approach more often.
+
 ## Task lifecycle
 
-1. **Draft.** An agent or the human opens an issue with a goal and acceptance criteria.
-2. **Ready.** The human adds the `ready` label. Agents only start issues that have it.
-3. **In progress.** `/task <number>` creates the branch and fills in `PROGRESS.md`.
-4. **Review.** The agent runs `/code-review`, fixes what it finds, and opens a PR containing `Closes #<number>`.
+1. **Ready.** The issue has a goal and acceptance criteria, and the human has added the `ready` label.
+2. **Approach.** `/task` creates the branch and a draft PR with the approach, and waits for approval if needed.
+3. **In progress.** The agent works step by step, pushing after each one.
+4. **Review.** The agent runs `/code-review`, fixes what it finds, and marks the PR ready.
 5. **Done.** The human reviews and squash-merges. The issue closes itself.
 
 A good task fits in one session and gives a PR of up to roughly 400 changed lines, not counting generated files. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
 
-## Resuming interrupted work
+## One session per task
 
-`PROGRESS.md` holds the active task's steps, next step and notes. It is loaded into every session and committed with the work, so a new session on the task branch continues where the last one stopped. Commit and push after every step: unpushed work is the only thing an interruption can lose.
+Start every task in a new session: it is cheaper, and nothing depends on what an earlier conversation contained. What a session needs to know is in the issue, the design, the draft PR and `PROGRESS.md`. If a new session has to be told something, that belongs in one of those files.
+
+`PROGRESS.md` holds the task's steps, next step and notes, and is committed with the work on the task's branch. After an interruption, run `/task` in a new session: it finds the draft PR and continues. Unpushed work is the only thing an interruption can lose.
 
 Start with one task at a time. If parallel agents become worthwhile, give each its own git worktree and switch to one progress file per issue to avoid conflicts.
+
+## Day to day
+
+1. **Review first.** Merge the waiting PR or comment on it. For comments, run `/task` in a new session.
+2. **Start the next task.** New session, `/task`. Read the approach and approve or correct it.
+3. **Let it work.** It stops only when blocked or finished.
+4. **Capture ideas** as issues without the `ready` label. Don't add them to the running task.
+
+## Planning
+
+Plan per milestone, not per day or week:
+
+1. **Design** when about two issues of the current milestone are left: `/design v0.2`. Review and merge the design PR.
+2. **Plan** once the design is merged: `/plan-milestone v0.2`. Approve the drafts and label the issues `ready`.
+3. **Close** the old milestone: test optimisation, release, retrospective.
+
+If something learned during a milestone changes its design, update the design document in the same PR as the code.
 
 ## Milestones instead of sprints
 
 Sprints pace a team, and agents don't need that. The limit here is how much the human can review. So:
 
 - A **milestone** is a small release with one demonstrable outcome, usually 5 to 10 issues. It has no fixed length.
-- `/plan-milestone` drafts the issues; the human edits them and marks them `ready`.
 - Keep at most two PRs waiting for review. When the limit is reached, agents respond to review comments instead of starting something new.
 
 ### Test optimisation
