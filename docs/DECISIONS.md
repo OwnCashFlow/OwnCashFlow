@@ -40,10 +40,10 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 34 | HTTPS is left to a separately deployed reverse proxy, such as Nginx Proxy Manager. The app speaks HTTP only | Accepted | Self-hosters usually run one already, and certificates stay in one place |
 | 35 | Members are deactivated, not deleted, and can be reactivated | Accepted | Past spendings keep their member |
 | 36 | End-to-end tests use Playwright in its container, in `e2e/`, as proposed in #24, starting in `v0.2` | Accepted | Only a real browser proves that sign-in works through all layers |
-| 37 | Sessions are stored in PostgreSQL with Spring Session JDBC and hold only the user ID. User, role and state are read on every request | Proposed | Maintained library instead of own security code; survives restarts, and changed rights apply at once |
-| 38 | The frontend server owns the session cookie and passes the session ID to the backend in the `X-Auth-Token` header. The backend ignores cookies | Proposed | The backend needs no CSRF tokens and no knowledge of the proxy |
-| 39 | The session cookie is `Secure` when the proxy sends `X-Forwarded-Proto: https` | Proposed | No setting to forget, and `http://localhost` keeps working |
-| 40 | Passwords are hashed with bcrypt, 12 characters to 72 bytes long | Proposed | Built into Spring Security; Argon2 would need another library |
-| 41 | Membership is a table of its own, limited to one household per person for now | Proposed | Several households later means dropping a constraint instead of moving data |
+| 37 | Sessions are stored in PostgreSQL with Spring Session JDBC and hold only the user ID. User, role and state are read on every request | Accepted | Maintained library instead of own security code; survives restarts, and changed rights apply at once |
+| 38 | The frontend server owns the session cookie and passes the session ID to the backend in the `X-Auth-Token` header. The backend ignores cookies | Accepted | The backend needs no CSRF tokens and no knowledge of the proxy |
+| 39 | The session cookie is `Secure` when the proxy sends `X-Forwarded-Proto: https` | Accepted | No setting to forget, and `http://localhost` keeps working |
+| 40 | Passwords are hashed with bcrypt, 12 characters to 72 bytes long | Accepted | Built into Spring Security; Argon2 would need another library |
+| 41 | Membership is a table of its own, limited to one household per person for now | Accepted | Several households later means dropping a constraint instead of moving data |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
