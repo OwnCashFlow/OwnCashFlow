@@ -8,6 +8,7 @@ Update this file in the PR that adds, moves or removes a module.
 |---|---|
 | `CLAUDE.md` | Instructions loaded into every agent session |
 | `PROGRESS.md` | State of the active task, for resuming interrupted work |
+| `CHANGELOG.md` | Changes and upgrade notes of each release |
 | `AI_DISCLOSURE.md` | How AI is used in the project |
 | `docs/CONSTITUTION.md` | Binding principles and the definition of done |
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
