@@ -27,6 +27,7 @@ The active task's state is below. If it isn't idle, continue from its "Next step
 - Update `PROGRESS.md` after each completed step, in the same commit as the work.
 - If the work turns out larger than the issue, finish the agreed scope and open a new issue for the rest.
 - Ask the human when a choice changes product behaviour, the data model, security or a public API and no document settles it. Decide smaller things yourself and mention them in the PR.
+- Write the fewest tests that prove the acceptance criteria and the important failure cases. Before adding one, check whether an existing test covers the behaviour or can be extended. Don't test the framework, trivial code or implementation details.
 - Commit messages follow Conventional Commits: `feat(backend): add login endpoint`.
 
 ## Toolchain

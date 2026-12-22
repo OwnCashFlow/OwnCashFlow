@@ -37,6 +37,15 @@ Sprints pace a team, and agents don't need that. The limit here is how much the 
 - `/plan-milestone` drafts the issues; the human edits them and marks them `ready`.
 - Keep at most two PRs waiting for review. When the limit is reached, agents respond to review comments instead of starting something new.
 
+### Test optimisation
+
+Agents tend to add more tests than needed, which slows down builds and reviews. The last issue of every milestone is therefore a test clean-up, done before the release:
+
+- Remove or merge duplicates, tests of framework behaviour, and tests tied to implementation details.
+- Do it in its own PR without production code changes. List each removed test and the reason.
+- Keep every test that is the only proof of an acceptance criterion, of household isolation or of a fixed bug.
+- Record the number of tests and the duration of `scripts/check` before and after.
+
 ### Suggested milestones
 
 | Milestone | Outcome |
@@ -51,7 +60,7 @@ From `v0.3` on, use the app for real. What annoys you there is the best source o
 
 ## Releases
 
-1. All issues in the milestone are closed and `main` is green.
+1. All issues in the milestone are closed, including test optimisation, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes.
 3. The human merges it, tags `vX.Y.Z`, and the pipeline publishes the container images.
 
