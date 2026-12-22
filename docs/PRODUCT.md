@@ -9,12 +9,13 @@ Planning spending requires a history that can be analysed. A Google Sheet did th
 - **Accounts:** sign-in with local users. No external identity provider.
   - On first start, when no users exist, the app creates the owner account with a random password and writes it to the log once. It must be changed at first sign-in.
   - The owner creates accounts for the other members.
+  - The owner can deactivate and reactivate members and reset their passwords. A command on the host resets the owner's password.
 - **Household:** several members share one household and its data. One owner manages members; in everything else all members have equal rights.
 - **Spendings:** only spending, not income. Fast, mobile-friendly manual entry, plus editing and deleting. Fields: amount, currency, date, category, member, note.
 - **Categories:** managed by the household.
 - **Currencies:** a spending keeps its original currency and is converted to the household's base currency at a rate the user can enter.
 - **Analysis:** filter by date range, category and member; totals and charts by category and over time.
-- **Hosting:** a reference Docker Compose file with backup and restore instructions.
+- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy.
 
 ## Later, not in the MVP
 
