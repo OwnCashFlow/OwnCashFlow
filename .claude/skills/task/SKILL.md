@@ -10,13 +10,13 @@ Assume a fresh session: everything you need is in the repo and on GitHub, not in
 
 ## Choose the task
 
-1. Run `git status`, `git fetch --prune` and `gh pr list --json number,title,headRefName,isDraft,reviewDecision`. If there are uncommitted changes you can't attribute to a task, ask before touching them.
+1. Run `git status`, `git fetch --prune` and `gh pr list --json number,title,author,headRefName,isDraft,reviewDecision`. If there are uncommitted changes you can't attribute to a task, ask before touching them.
 2. A **draft PR** is a task in progress. `PROGRESS.md` on `main` is always idle, so read the one on the PR's branch. Also look for pushed or local task branches without a PR.
 3. Pick the first that applies:
    1. The requested issue. If a different task is in progress, ask before switching.
    2. The task in progress.
    3. An open PR with unanswered review comments.
-   4. With two or more PRs awaiting review: report that and stop.
+   4. With two or more PRs awaiting review, not counting those by Dependabot: report that and stop.
    5. The lowest-numbered open issue in the earliest open milestone that is labelled `ready` and whose "Depends on" issues are all closed.
 4. Say which task you picked and why.
 

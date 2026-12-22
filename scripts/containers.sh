@@ -1,9 +1,20 @@
 # Runs build tools in containers. Sourced by the other scripts, from the root of the repo.
 
-# Keep in step with the build stage of backend/Dockerfile.
-MAVEN_IMAGE=maven:3.10.3-eclipse-temurin-25-noble
-# Keep in step with frontend/Dockerfile.
-NODE_IMAGE=node:26.15.1-alpine3.25
+# Prints the image, with its tag, that a Dockerfile or Compose file uses. Reading it there
+# keeps the scripts on the same versions, also after a Dependabot update.
+# Usage: image_in <file> <image name>
+image_in() {
+    local images
+    images=$(sed -nE "s/^(FROM| *image:) +($2:[^ ]+).*/\2/p" "$1" | sort --unique)
+    if [[ -z "$images" || "$images" == *$'\n'* ]]; then
+        echo "Expected one version of the image $2 in $1, found: ${images:-none}" >&2
+        return 1
+    fi
+    echo "$images"
+}
+
+MAVEN_IMAGE=$(image_in backend/Dockerfile maven)
+NODE_IMAGE=$(image_in frontend/Dockerfile node)
 
 # Files written to the bind mounts must belong to the caller. With rootless Docker,
 # container root already is the caller; otherwise run as the caller's IDs.

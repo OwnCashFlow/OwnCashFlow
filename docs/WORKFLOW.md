@@ -66,7 +66,16 @@ If something learned during a milestone changes its design, update the design do
 Sprints pace a team, and agents don't need that. The limit here is how much the human can review. So:
 
 - A **milestone** is a small release with one demonstrable outcome, usually 5 to 10 issues. It has no fixed length.
-- Keep at most two PRs waiting for review. When the limit is reached, agents respond to review comments instead of starting something new.
+- Keep at most two PRs waiting for review. When the limit is reached, agents respond to review comments instead of starting something new. Dependabot's PRs don't count.
+
+### Dependency updates
+
+Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new versions, at any time for known vulnerabilities.
+
+- The human reviews and merges them like any other PR, security fixes first. Green checks are enough for minor and patch updates; for a major update, read the release notes too.
+- When checks fail or code has to change, the human says so in a comment on the PR, and an agent fixes it on that branch with `/task`.
+- To hold a version back, add it to `ignore` with the reason, and remove it once the reason is gone.
+- Some updates get no PR and are done by hand: versions held back in `ignore`, new minor versions of the Maven image, and the Alpine or Ubuntu release in an image tag. Check them when planning a milestone.
 
 ### Test optimisation
 

@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Read the image versions in `scripts/` from the Dockerfiles and `deploy/compose.yaml`
-- [ ] Add `.github/dependabot.yml`
-- [ ] Describe Dependabot PRs in `docs/WORKFLOW.md` and the `/task` skill
+- [x] Read the image versions in `scripts/` from the Dockerfiles and `deploy/compose.yaml`
+- [x] Add `.github/dependabot.yml`
+- [x] Describe Dependabot PRs in `docs/WORKFLOW.md` and the `/task` skill
 
 ## Next step
 
-The first unchecked step.
+Run the checks and finish.
 
 ## Notes for the next session
 

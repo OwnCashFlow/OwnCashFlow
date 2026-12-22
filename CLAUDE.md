@@ -39,7 +39,7 @@ Docker is rootless: root inside a container is the host user, so files written t
 - `scripts/generate-api`: run it after changing an endpoint or its request or response types, and commit the result. `scripts/check` fails when `backend/openapi.json` or `frontend/src/api/generated/` is out of date. Never edit those by hand.
 - `scripts/smoke`: builds and starts `deploy/compose.yaml` from scratch, checks that the page shows the schema version, and removes it again. Run it after changing `deploy/`, a Dockerfile, a migration or the start page.
 - `docker build -t owncashflow-backend backend` and `docker build -t owncashflow-frontend frontend`: build the images. They don't run the tests.
-- Add a shadcn/ui component: `docker run --rm -e HOME=/tmp -v "$PWD/frontend:/w" -w /w node:26.15.1-alpine3.25 npx shadcn add <component>`. Then pin any new dependency to an exact version in `package.json` and run `npm install` the same way.
+- Add a shadcn/ui component: `bash -c 'source scripts/containers.sh && node_shell "npx shadcn add <component>"'`. Then pin any new dependency to an exact version in `package.json` and run `npm install` the same way.
 
 Dependencies are cached in `.cache/`, which is gitignored and safe to delete.
 
