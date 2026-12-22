@@ -31,5 +31,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 25 | npm as the package manager, with exact versions | Accepted | Comes with Node |
 | 26 | springdoc generates the OpenAPI description in a backend test, and is a test dependency only | Accepted | The production app gets no extra library and no documentation endpoint |
 | 27 | `@hey-api/openapi-ts` generates the TypeScript client | Accepted | Supports TypeScript 6, which `openapi-typescript` doesn't declare. Below version 1.0, so updates may change the generated code |
+| 28 | One reference Compose file, meant for users. It builds the images from the clone until they are published | Accepted | Separate files for users and developers would drift apart. #23 covers the switch to published images |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.

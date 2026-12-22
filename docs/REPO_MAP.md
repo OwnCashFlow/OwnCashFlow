@@ -15,8 +15,10 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
 | `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/` |
+| `deploy/` | Reference Docker Compose setup for users, and `.env.example` with its settings |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
+| `scripts/smoke` | Starts the Compose setup from scratch under its own name, checks the page and removes it again |
 | `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |
@@ -28,7 +30,6 @@ Update this file in the PR that adds, moves or removes a module.
 |---|---|
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
-| `deploy/` | Reference Docker Compose file and `.env.example` |
 | `.github/workflows/` | CI/CD pipelines, maintained by the human only |
 
 ## Runtime

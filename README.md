@@ -2,7 +2,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. There is nothing to install yet.
+> **Status:** early development. You can start the app, but it only shows a status page so far.
 
 ## Planned for the first version
 
@@ -13,6 +13,39 @@ A self-hosted app for tracking and analysing your household's spending. Your dat
 - Setup with Docker Compose
 
 See the [product scope](docs/PRODUCT.md) for details and later ideas.
+
+## Setup
+
+You need Git, and Docker Engine 25 or newer with the Compose plugin. The first start builds the app, which takes a few minutes and downloads the build tools.
+
+1. Get the code and create the settings file:
+
+   ```sh
+   git clone https://github.com/OwnCashFlow/OwnCashFlow.git
+   cd OwnCashFlow/deploy
+   cp .env.example .env
+   ```
+
+2. Create a password with `openssl rand -hex 32` and enter it in `.env` as `DB_PASSWORD`. The file also explains the optional settings.
+3. Start the app:
+
+   ```sh
+   docker compose up --detach --build --wait
+   ```
+
+4. Open <http://localhost:3000>. The page shows the app version and the schema version.
+
+By default the app is reachable only from the machine it runs on. It has no encryption of its own yet, so think twice before changing that.
+
+Run these in `deploy/` too:
+
+| Command | Effect |
+|---|---|
+| `docker compose logs` | Shows what the services report |
+| `docker compose down` | Stops the app and keeps your data |
+| `docker compose down --volumes` | Stops the app and **deletes all data** |
+
+If the very first start is interrupted, the database can be left incomplete: the app doesn't start, and `docker compose logs database` says that the database "owncashflow" does not exist. There is no data to lose at that point, so run `docker compose down --volumes` and start again.
 
 ## How it is built
 
