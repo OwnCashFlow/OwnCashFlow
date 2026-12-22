@@ -4,7 +4,7 @@ A self-hosted app for tracking and analysing your household's spending. Your dat
 
 > **Status:** early development. You can start the app, but it only shows a status page so far.
 
-## Planned for the first version
+## Planned for version 1.0
 
 - Fast manual entry of spendings, comfortable on a phone
 - Shared use by several household members
@@ -23,12 +23,12 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
-2. Create a password with `openssl rand -hex 32` and enter it in `.env` as `DB_PASSWORD`. The file also explains the optional settings. Until version 0.1.0 is released, also set `APP_VERSION=0.1.0-rc.1` there.
+2. Create a password with `openssl rand -hex 32` and enter it in `.env` as `DB_PASSWORD`. The file also explains the optional settings.
 3. Start the app:
 
    ```sh
@@ -54,7 +54,7 @@ If the very first start is interrupted, the database can be left incomplete: the
 1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/compose.yaml
    ```
 
 2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.

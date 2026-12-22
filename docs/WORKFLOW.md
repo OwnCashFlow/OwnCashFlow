@@ -101,7 +101,7 @@ From `v0.3` on, use the app for real. What annoys you there is the best source o
 ## Releases
 
 1. All issues in the milestone are closed, including test optimisation, and `main` is green.
-2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images. The PR for `v0.1.0` also removes the README's hint about `APP_VERSION=0.1.0-rc.1`.
+2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images.
 3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images.
 
 Versions follow semantic versioning. Every release must upgrade from the previous one without manual database changes.
