@@ -1,19 +1,22 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #4 CI pipeline proposal
-- **Branch:** `ci/4-pipeline-proposal`
-- **Updated:** 2026-12-22
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] `scripts/check` without an argument checks every module; documents updated
-- [x] Workflow YAML linted and posted on the issue
+None.
 
 ## Next step
 
-Run `/code-review`, then finish the PR.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
-The human adds the workflow file to this branch, so that this PR is the one that passes it.
+None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
