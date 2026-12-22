@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Builds and publishes the images of a release. The release workflow calls the steps in this order:
+#   scripts/release-images check <tag>            The tag must fit the versions in the code
+#   scripts/release-images build <tag> <dir>      Builds for this machine's architecture and saves to <dir>
+#   scripts/release-images publish <tag> <dir>    Pushes what the builds on all architectures saved
+# IMAGE_PREFIX replaces "owncashflow", to try out publishing with another registry.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+modules=(backend frontend)
+architectures=(amd64 arm64)
+image_prefix=${IMAGE_PREFIX:-owncashflow}
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+check() {
+    # A pre-release such as 0.2.0-rc.1 is built from code that says 0.2.0 or 0.2.0-SNAPSHOT.
+    local expected=$version backend frontend
+    backend=$(sed -nE 's|^    <version>(.+)</version>$|\1|p' backend/pom.xml)
+    frontend=$(sed -nE 's|^  "version": "(.+)",$|\1|p' frontend/package.json)
+    if [[ "$version" == *-* ]]; then
+        expected=${version%%-*}
+        backend=${backend%%-*}
+        frontend=${frontend%%-*}
+    fi
+    [[ "$backend" == "$expected" ]] || fail "$tag needs version $expected in backend/pom.xml, found: $backend"
+    [[ "$frontend" == "$expected" ]] || fail "$tag needs version $expected in frontend/package.json, found: $frontend"
+    echo "$tag fits the versions in the code"
+}
+
+build() {
+    local architecture module image
+    architecture=$(docker version --format '{{.Server.Arch}}')
+    mkdir -p "$directory"
+    for module in "${modules[@]}"; do
+        echo "==> Building $module for $architecture"
+        # publish finds the image in the saved file by this tag.
+        image="owncashflow-release/$module:$architecture"
+        docker build --tag "$image" \
+            --label org.opencontainers.image.source=https://github.com/OwnCashFlow/OwnCashFlow \
+            --label "org.opencontainers.image.version=$version" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            "$module"
+        docker save --output "$directory/$module-$architecture.tar" "$image"
+    done
+}
+
+# True if no higher stable version is tagged on GitHub. False for a pre-release.
+is_newest_stable() {
+    local stable='v[0-9]+\.[0-9]+\.[0-9]+' newest
+    [[ "$tag" =~ ^$stable$ ]] || return 1
+    newest=$({ echo "$tag"; sed -nE "s|^.*refs/tags/($stable)$|\1|p" <<<"$remote_tags"; } |
+        sort --version-sort | tail -n 1)
+    [[ "$newest" == "$tag" ]]
+}
+
+publish() {
+    local module architecture layout sources
+    # Everything that can fail without a push comes first.
+    remote_tags=$(git ls-remote --tags origin)
+    unpacked=$(mktemp --directory)
+    trap 'rm -rf "$unpacked"' EXIT
+    for module in "${modules[@]}"; do
+        for architecture in "${architectures[@]}"; do
+            layout="$unpacked/$module-$architecture"
+            mkdir "$layout"
+            tar --extract --file "$directory/$module-$architecture.tar" --directory "$layout"
+        done
+    done
+
+    for module in "${modules[@]}"; do
+        echo "==> Publishing $image_prefix/$module:$version"
+        sources=()
+        for architecture in "${architectures[@]}"; do
+            sources+=("oci-layout://$unpacked/$module-$architecture:$architecture")
+        done
+        docker buildx imagetools create --tag "$image_prefix/$module:$version" "${sources[@]}"
+    done
+
+    # Only once both modules are there, so that "latest" doesn't mix versions.
+    if is_newest_stable; then
+        for module in "${modules[@]}"; do
+            echo "==> Pointing $image_prefix/$module:latest to $version"
+            docker buildx imagetools create --tag "$image_prefix/$module:latest" "$image_prefix/$module:$version"
+        done
+    else
+        echo "==> Leaving latest as it is: $tag is not the newest stable version"
+    fi
+}
+
+command=${1:-}
+tag=${2:-}
+directory=${3:-}
+case "$command:$#" in
+    check:2 | build:3 | publish:3) ;;
+    *)
+        echo "Usage: scripts/release-images check <tag> | build <tag> <dir> | publish <tag> <dir>" >&2
+        exit 2
+        ;;
+esac
+
+number='(0|[1-9][0-9]*)'
+[[ "$tag" =~ ^v$number\.$number\.$number(-[0-9A-Za-z.-]+)?$ ]] ||
+    fail "Expected a tag such as v1.2.3 or v1.2.3-rc.1, found: $tag"
+version=${tag#v}
+
+"$command"
