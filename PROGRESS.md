@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: `GET /api/v1/currencies` and `POST /api/v1/household`; update the API description
-- [ ] Frontend: `/setup`, and lead there until setup is done; household name on Home; header with menu
+- [x] Frontend: `/setup`, and lead there until setup is done; household name on Home; header with menu
 - [ ] Try it in the running app
 
 ## Next step
 
-Frontend: `/setup`, then the header with its menu.
+Try the whole flow in a browser at phone size.
 
 ## Notes for the next session
 

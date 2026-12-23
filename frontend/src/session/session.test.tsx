@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import ChangePasswordPage from "@/app/change-password/page";
-import HomePage from "@/app/page";
+import HomePage from "@/app/(app)/page";
+import SetupPage from "@/app/setup/page";
 import SignInPage from "@/app/sign-in/page";
 import { startBackend, stopBackend } from "@/test/backend";
 import { changePassword, signIn, signOut } from "./actions";
@@ -31,11 +32,13 @@ const NEW_PASSWORD = "an-invented-password";
 
 let requests: string[];
 let passwordChangeRequired: boolean;
+let hasHousehold: boolean;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   requests = [];
   passwordChangeRequired = false;
+  hasHousehold = true;
 });
 
 afterEach(async () => {
@@ -83,7 +86,9 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
       JSON.stringify({
         user: { id: "1", username: "alex", displayName: "Alex Example" },
         passwordChangeRequired,
-        household: null,
+        household: hasHousehold
+          ? { id: "2", name: "Our home", baseCurrency: "EUR", role: "OWNER" }
+          : null,
       }),
     );
   }
@@ -107,14 +112,14 @@ function submitSignIn(password: string) {
   return signIn({ username: "" }, form);
 }
 
-test("home greets the person who is signed in", async () => {
+test("home greets the person and names the household", async () => {
   await startBackend(answer);
   haveCookie(SESSION_ID);
 
   render(await HomePage());
 
   expect(screen.getByRole("heading").textContent).toBe("Hello, Alex Example");
-  expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
+  expect(screen.getByText("Our home")).toBeDefined();
 });
 
 test("home leads to the sign-in page without a valid session", async () => {
@@ -156,6 +161,8 @@ test("a required password change comes before every other page", async () => {
   await expect(ChangePasswordPage()).rejects.toThrow(/^Redirect to \/$/);
 
   passwordChangeRequired = true;
+  hasHousehold = false;
+  await expect(SetupPage()).rejects.toThrow("Redirect to /change-password");
   await expect(HomePage()).rejects.toThrow("Redirect to /change-password");
   render(await ChangePasswordPage());
 

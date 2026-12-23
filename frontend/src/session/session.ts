@@ -6,15 +6,21 @@ import { session, type SessionResponse } from "@/api/generated";
 export const SESSION_COOKIE = "owncashflow_session";
 export const SESSION_HEADER = "X-Auth-Token";
 
+/** Tells the backend who sends the request. Empty when nobody is signed in. */
+export async function sessionHeaders(): Promise<Record<string, string>> {
+  const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
+  return sessionId ? { [SESSION_HEADER]: sessionId } : {};
+}
+
 /** Returns undefined when nobody is signed in. Throws when the backend gives no usable answer. */
 export async function fetchSession(): Promise<SessionResponse | undefined> {
-  const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!sessionId) {
+  const headers = await sessionHeaders();
+  if (!headers[SESSION_HEADER]) {
     return undefined;
   }
   const { data, error, response } = await session({
     ...backendOptions(),
-    headers: { [SESSION_HEADER]: sessionId },
+    headers,
   });
   if (response?.status === 401) {
     return undefined;
@@ -29,19 +35,30 @@ export async function fetchSession(): Promise<SessionResponse | undefined> {
 }
 
 /** Pages for what a person has to do before using the app. */
-type RequiredStep = "/change-password";
+type RequiredStep = "/change-password" | "/setup";
+
+/** The session of someone who has nothing left to do before using the app. */
+type MemberSession = SessionResponse & {
+  household: NonNullable<SessionResponse["household"]>;
+};
 
 /**
  * For every page that isn't public: leads to /sign-in when nobody is signed in, and to the step that the
  * person still has to do. The page of such a step passes its own path, and is shown only while it is needed.
  */
+export async function requireSession(): Promise<MemberSession>;
+export async function requireSession(
+  page: RequiredStep,
+): Promise<SessionResponse>;
 export async function requireSession(
   page?: RequiredStep,
 ): Promise<SessionResponse> {
   const session = (await fetchSession()) ?? redirect("/sign-in");
   const step: RequiredStep | undefined = session.passwordChangeRequired
     ? "/change-password"
-    : undefined;
+    : !session.household
+      ? "/setup"
+      : undefined;
   if (step !== page) {
     redirect(step ?? "/");
   }

@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import { SESSION_COOKIE, SESSION_HEADER } from "./session";
+import { SESSION_COOKIE, SESSION_HEADER, sessionHeaders } from "./session";
 
 // The most that browsers allow. The backend decides when the session ends.
 const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
@@ -19,12 +19,10 @@ export async function signIn(
   const username = String(form.get("username") ?? "").trim();
   const password = String(form.get("password") ?? "");
 
-  const cookieStore = await cookies();
-  const previousId = cookieStore.get(SESSION_COOKIE)?.value;
   const { error, response } = await api.signIn({
     ...backendOptions(),
     // The backend ends the previous session, whose ID is about to be lost.
-    headers: previousId ? { [SESSION_HEADER]: previousId } : {},
+    headers: await sessionHeaders(),
     body: { username, password },
   });
   if (response?.status === 401) {
@@ -58,10 +56,9 @@ export async function changePassword(
     return { error: "The two passwords are not the same." };
   }
 
-  const currentId = (await cookies()).get(SESSION_COOKIE)?.value;
   const { error, response } = await api.changePassword({
     ...backendOptions(),
-    headers: currentId ? { [SESSION_HEADER]: currentId } : {},
+    headers: await sessionHeaders(),
     body: { newPassword },
   });
   if (response?.status === 401) {
