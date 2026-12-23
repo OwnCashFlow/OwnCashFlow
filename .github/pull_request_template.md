@@ -12,4 +12,4 @@ Closes #
 
 ## Look closely at
 
-<!-- Decisions made along the way, risks, known gaps. -->
+<!-- First what needs a decision, then risks and known gaps, each with its consequence for users. -->

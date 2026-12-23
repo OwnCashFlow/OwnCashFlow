@@ -32,9 +32,9 @@ Correcting a page of design is cheaper than correcting a finished PR. Design hap
 2. **Approach.** `/task` creates the branch and a draft PR with the approach, and waits for approval if needed.
 3. **In progress.** The agent works step by step, pushing after each one.
 4. **Review.** The agent runs `/code-review`, fixes what it finds, and marks the PR ready.
-5. **Done.** The human reviews and squash-merges. The issue closes itself.
+5. **Done.** The human reviews the description and the checks, asks about anything unclear, and squash-merges. The issue closes itself.
 
-A good task fits in one session and gives a PR of up to roughly 400 changed lines, not counting generated files. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
+A good task fits in one session and gives a PR of up to roughly 400 changed lines, not counting generated files and shadcn/ui components. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
 
 ## One session per task
 
@@ -55,9 +55,9 @@ Start with one task at a time. If parallel agents become worthwhile, give each i
 
 Plan per milestone, not per day or week:
 
-1. **Design** when about two issues of the current milestone are left: `/design v0.2`. Review and merge the design PR.
-2. **Plan** once the design is merged: `/plan-milestone v0.2`. Approve the drafts and label the issues `ready`.
-3. **Close** the old milestone: test optimisation, release, retrospective.
+1. **Design** after the previous release: `/design v0.3`. Review and merge the design PR.
+2. **Plan** once the design is merged: `/plan-milestone v0.3`. Approve the drafts and label the issues `ready`.
+3. **Finish** when the issues are done: test optimisation, manual checks, release, retrospective. Then close the milestone.
 
 If something learned during a milestone changes its design, update the design document in the same PR as the code.
 
@@ -114,7 +114,7 @@ From `v0.3` on, use the app for real. What annoys you there is the best source o
 
 ## Releases
 
-1. All issues in the milestone are closed, including test optimisation, and `main` is green.
+1. All issues in the milestone are closed, including test optimisation and manual checks, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images.
 3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images.
 
@@ -147,10 +147,13 @@ Once a version is published, never use "Re-run all jobs" or move its tag: that r
 
 ## Learning from the process
 
-When a milestone closes, spend ten minutes on a retrospective in its last issue:
+After the release, spend ten minutes on a retrospective:
 
 - How many PRs merged without changes, and how many needed rework? Why?
-- What did the human have to explain more than once? Put it in `CLAUDE.md`.
+- What did the human have to explain more than once? Put it in `CLAUDE.md` or the skill it concerns.
 - Which rule was ignored or useless? Fix it or delete it.
+- Were the changes from the previous retrospective made, and did they help?
+
+The agent records the result in `docs/RETROSPECTIVES.md`, in one PR with the changes that follow from it. The milestone is closed only after that PR is merged.
 
 This record is what answers the project's second goal.

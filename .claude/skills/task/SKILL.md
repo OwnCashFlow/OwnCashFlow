@@ -39,12 +39,15 @@ Assume a fresh session: everything you need is in the repo and on GitHub, not in
 ## Work
 
 After each step: run the relevant tests, update `PROGRESS.md`, commit, push.
+If the human has to do something, such as adding a workflow file, give the exact page or command and say whether it comes before or after merging. Workflow YAML goes on the branch of the PR that needs it. Once the human has pushed it, check the commit and its CI run without being asked.
 If the approach turns out to be wrong, update it in the PR; if the change falls under the rule above, ask again.
 If blocked, set the status to `blocked`, write the question under "Next step", push, and ask the human.
 
 ## Finish
 
 1. Check each item in the definition of done in `docs/CONSTITUTION.md`.
-2. Run `/code-review` and fix confirmed findings.
-3. Reset `PROGRESS.md` to idle, commit and push.
-4. Complete the PR description and mark it ready with `gh pr ready`. Do not merge it.
+2. Run `/code-review` and fix confirmed findings. The human doesn't read every line, so this and the tests have to find the bugs.
+3. If the PR adds `Proposed` decisions, ask the human to accept them now, and update their status.
+4. Reset `PROGRESS.md` to idle in the last commit with work in it, not in one of its own, and push.
+5. Complete the PR description. It is the main thing the human reviews, so it has to be enough to decide on: "Look closely at" starts with what needs a decision, then risks and known gaps, each with its consequence for users.
+6. Mark the PR ready with `gh pr ready`. Do not merge it. Push nothing to the branch after it is merged: a late change needs a new branch and PR.

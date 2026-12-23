@@ -134,11 +134,9 @@ Agents design and write, a human approves and merges. The commands below are [Cl
 
 **For each milestone**
 
-1. `/design v0.2` writes a design document: screens, data model, API, security. Merging its PR approves it.
-2. `/plan-milestone v0.2` drafts the issues. The human approves them and adds the `ready` label.
-3. When the issues are done: test optimisation, release, short retrospective.
-
-Start designing the next milestone when about two issues of the current one are left.
+1. `/design v0.3` writes a design document: screens, data model, API, security. Merging its PR approves it.
+2. `/plan-milestone v0.3` drafts the issues. The human approves them and adds the `ready` label.
+3. When the issues are done: test optimisation, release, short retrospective. Then the next milestone starts.
 
 **Day to day**
 
