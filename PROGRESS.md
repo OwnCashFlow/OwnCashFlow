@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `PUT /api/v1/account/password`; update the API description
+- [x] Backend: `PUT /api/v1/account/password`; update the API description
 - [ ] Frontend: `/change-password`, and lead every other page there while a change is required
 - [ ] Try it in the running app
 
 ## Next step
 
-Backend: add the `account` package with the endpoint.
+Frontend: the action, the page and the redirect in `requireSession()`.
 
 ## Notes for the next session
 

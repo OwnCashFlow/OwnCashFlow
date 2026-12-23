@@ -6,7 +6,6 @@ import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.Credentials;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,13 +50,7 @@ class SessionController {
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
         CurrentUser user = authenticateWithinLimit(signIn.username().toLowerCase(Locale.ROOT), signIn.password());
-
-        // Never continues an existing session, whose ID someone else may know.
-        HttpSession existing = request.getSession(false);
-        if (existing != null) {
-            existing.invalidate();
-        }
-        SessionUser.store(user.id(), request.getSession());
+        SessionUser.startSession(user.id(), request);
         return SessionResponse.of(user);
     }
 

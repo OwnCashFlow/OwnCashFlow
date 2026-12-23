@@ -42,6 +42,18 @@ public class UserRepository {
                 .optional();
     }
 
+    /** Stores a password that the user has chosen, so no further change is required. */
+    public void changePassword(UUID id, String passwordHash) {
+        jdbcClient.sql("""
+                        UPDATE app_user
+                        SET password_hash = :passwordHash, password_change_required = FALSE
+                        WHERE id = :id
+                        """)
+                .param("id", id)
+                .param("passwordHash", passwordHash)
+                .update();
+    }
+
     public Optional<CurrentUser> findActive(UUID id) {
         return jdbcClient.sql("""
                         SELECT u.id, u.username, u.display_name, u.password_change_required,

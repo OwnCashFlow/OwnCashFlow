@@ -15,8 +15,13 @@ public final class SessionUser {
     private SessionUser() {
     }
 
-    static void store(UUID userId, HttpSession session) {
-        session.setAttribute(ATTRIBUTE, userId.toString());
+    /** Never continues the session of the request, whose ID someone else may know, but ends it. */
+    public static void startSession(UUID userId, HttpServletRequest request) {
+        HttpSession existing = request.getSession(false);
+        if (existing != null) {
+            existing.invalidate();
+        }
+        request.getSession().setAttribute(ATTRIBUTE, userId.toString());
     }
 
     public static Optional<UUID> idFrom(HttpServletRequest request) {

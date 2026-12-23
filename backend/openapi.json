@@ -1,7 +1,7 @@
 {
   "openapi" : "3.1.0",
   "info" : {
-    "description" : "Signing in returns a session ID in the X-Auth-Token response header. Send it in a request header of the same name. Without a valid session, every endpoint except the public ones answers 401. 403 comes with a code: password-change-required, setup-required or not-allowed.",
+    "description" : "Signing in and changing the password return a new session ID in the X-Auth-Token response header. Send it in a request header of the same name. Without a valid session, every endpoint except the public ones answers 401. 403 comes with a code: password-change-required, setup-required or not-allowed.",
     "title" : "OwnCashFlow API",
     "version" : "v1"
   },
@@ -9,6 +9,37 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/account/password" : {
+      "put" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/v1/session" : {
       "delete" : {
         "operationId" : "signOut",
@@ -153,6 +184,22 @@
   },
   "components" : {
     "schemas" : {
+      "ChangePasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "newPassword" ]
+      },
       "Household" : {
         "type" : "object",
         "properties" : {
