@@ -1,0 +1,55 @@
+package io.github.owncashflow.user;
+
+import java.util.UUID;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+/** Adds users with unique names, so that tests can share a database. Import it into a test. */
+@TestComponent
+public class TestUsers {
+
+    public static final String PASSWORD = "an-invented-password";
+
+    private final JdbcClient jdbcClient;
+    private final PasswordEncoder passwordEncoder;
+
+    TestUsers(JdbcClient jdbcClient, PasswordEncoder passwordEncoder) {
+        this.jdbcClient = jdbcClient;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public record TestUser(UUID id, String username) {
+    }
+
+    /** A user without a household. */
+    public TestUser add(boolean passwordChangeRequired) {
+        String username = "user-" + UUID.randomUUID().toString().substring(0, 13);
+        UUID id = jdbcClient.sql("""
+                        INSERT INTO app_user (username, display_name, password_hash, password_change_required)
+                        VALUES (?, 'Alex', ?, ?)
+                        RETURNING id
+                        """)
+                .params(username, passwordEncoder.encode(PASSWORD), passwordChangeRequired)
+                .query(UUID.class).single();
+        return new TestUser(id, username);
+    }
+
+    /** A user who is a member of a new household named "Our home". */
+    public TestUser addMember(boolean passwordChangeRequired) {
+        TestUser user = add(passwordChangeRequired);
+        jdbcClient.sql("""
+                        WITH home AS (
+                            INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id
+                        )
+                        INSERT INTO household_member (household_id, user_id, role) SELECT id, ?, 'MEMBER' FROM home
+                        """)
+                .param(user.id())
+                .update();
+        return user;
+    }
+
+    public void deactivate(TestUser user) {
+        jdbcClient.sql("UPDATE app_user SET active = FALSE WHERE id = ?").param(user.id()).update();
+    }
+}

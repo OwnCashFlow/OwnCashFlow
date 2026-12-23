@@ -1,0 +1,225 @@
+package io.github.owncashflow.session;
+
+import static org.hamcrest.Matchers.blankOrNullString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.github.owncashflow.user.TestUsers;
+import io.github.owncashflow.user.TestUsers.TestUser;
+import jakarta.servlet.http.Cookie;
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestUsers.class)
+class SessionEndpointTest {
+
+    private static final String SESSION = "/api/v1/session";
+    private static final String TOKEN = "X-Auth-Token";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TestUsers testUsers;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @MockitoSpyBean
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    void signsInWithAnyLetterCaseAndOut() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String expected = """
+                {
+                  "user": {"id": "%s", "username": "%s", "displayName": "Alex"},
+                  "passwordChangeRequired": false,
+                  "household": {"name": "Our home", "baseCurrency": "EUR", "role": "MEMBER"}
+                }
+                """.formatted(user.id(), user.username());
+
+        String token = signIn(user.username().toUpperCase(Locale.ROOT), TestUsers.PASSWORD)
+                .andExpect(status().isOk())
+                .andExpect(content().json(expected))
+                .andReturn().getResponse().getHeader(TOKEN);
+        mockMvc.perform(get(SESSION).header(TOKEN, token))
+                .andExpect(status().isOk())
+                .andExpect(content().json(expected));
+
+        mockMvc.perform(delete(SESSION).header(TOKEN, token)).andExpect(status().isNoContent());
+        expectSignedOut(token);
+    }
+
+    @Test
+    void householdIsNullBeforeSetup() throws Exception {
+        TestUser user = testUsers.add(true);
+
+        signIn(user.username(), TestUsers.PASSWORD)
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {
+                          "user": {"id": "%s", "username": "%s", "displayName": "Alex"},
+                          "passwordChangeRequired": true,
+                          "household": null
+                        }
+                        """.formatted(user.id(), user.username()), JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void wrongCredentialsAndInactiveAccountsLookTheSame() throws Exception {
+        TestUser active = testUsers.addMember(false);
+        TestUser inactive = testUsers.addMember(false);
+        testUsers.deactivate(inactive);
+
+        expectRejected("nobody", TestUsers.PASSWORD);
+        // PostgreSQL would refuse this character with an error.
+        expectRejected("nobody\\u0000", TestUsers.PASSWORD);
+        expectRejected(active.username(), "a-wrong-password");
+        expectRejected(inactive.username(), TestUsers.PASSWORD);
+    }
+
+    /** Checking the password takes nearly all the time, so it has to happen once in each case, at the same cost. */
+    private void expectRejected(String username, String password) throws Exception {
+        clearInvocations(passwordEncoder);
+        signIn(username, password)
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(TOKEN))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().json("""
+                        {
+                          "title": "Unauthorized",
+                          "status": 401,
+                          "detail": "Wrong username or password."
+                        }
+                        """, JsonCompareMode.STRICT));
+        verify(passwordEncoder).matches(eq(password), startsWith("{bcrypt}$2a$10$"));
+    }
+
+    @Test
+    void aMissingPasswordIsABadRequest() throws Exception {
+        mockMvc.perform(post(SESSION).contentType(MediaType.APPLICATION_JSON).content("{\"username\": \"owner\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void deactivationAppliesToTheNextRequest() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+
+        testUsers.deactivate(user);
+
+        expectSignedOut(token);
+    }
+
+    @Test
+    void aSessionEnds30DaysAfterItsLastUse() throws Exception {
+        String token = tokenOf(testUsers.addMember(false));
+
+        setLastUse(token, Duration.ofDays(29));
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(status().isOk());
+        // Works only if the request above counted as a use.
+        long lastUse = jdbcClient.sql("SELECT last_access_time FROM spring_session WHERE session_id = ?")
+                .param(token).query(Long.class).single();
+        assertEquals(0, Duration.ofMillis(System.currentTimeMillis() - lastUse).toDays());
+
+        setLastUse(token, Duration.ofDays(30));
+        expectSignedOut(token);
+    }
+
+    private void setLastUse(String token, Duration ago) {
+        jdbcClient.sql("UPDATE spring_session SET last_access_time = ? WHERE session_id = ?")
+                .params(System.currentTimeMillis() - ago.toMillis(), token)
+                .update();
+    }
+
+    @Test
+    void aSessionHoldsOnlyTheUserId() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+
+        List<Map<String, Object>> attributes = jdbcClient.sql("""
+                        SELECT s.principal_name, a.attribute_name
+                        FROM spring_session s
+                        JOIN spring_session_attributes a ON a.session_primary_id = s.primary_id
+                        WHERE s.session_id = ?
+                        """)
+                .param(token).query().listOfRows();
+
+        assertEquals(1, attributes.size());
+        assertEquals(user.id().toString(), attributes.getFirst().get("principal_name"));
+    }
+
+    @Test
+    void sessionCookiesAreIgnored() throws Exception {
+        String token = tokenOf(testUsers.addMember(false));
+
+        mockMvc.perform(get(SESSION).cookie(new Cookie("SESSION", token), new Cookie("JSESSIONID", token)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void signingInReplacesTheSessionOfTheRequest() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String oldToken = tokenOf(user);
+
+        mockMvc.perform(signInRequest(user.username(), TestUsers.PASSWORD).header(TOKEN, oldToken))
+                .andExpect(status().isOk())
+                .andExpect(header().string(TOKEN, not(oldToken)));
+
+        expectSignedOut(oldToken);
+    }
+
+    private void expectSignedOut(String token) throws Exception {
+        mockMvc.perform(get(SESSION).header(TOKEN, token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    private String tokenOf(TestUser user) throws Exception {
+        return signIn(user.username(), TestUsers.PASSWORD)
+                .andExpect(header().string(TOKEN, not(blankOrNullString())))
+                .andReturn().getResponse().getHeader(TOKEN);
+    }
+
+    private ResultActions signIn(String username, String password) throws Exception {
+        return mockMvc.perform(signInRequest(username, password));
+    }
+
+    private static MockHttpServletRequestBuilder signInRequest(
+            String username, String password) {
+        return post(SESSION)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"%s\", \"password\": \"%s\"}".formatted(username, password));
+    }
+}
