@@ -1,5 +1,6 @@
 package io.github.owncashflow.household;
 
+import io.github.owncashflow.session.SignInAttempts;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.TemporaryPassword;
@@ -18,16 +19,19 @@ class MemberService {
     private final HouseholdRepository householdRepository;
     private final UserRepository userRepository;
     private final UserSessions userSessions;
+    private final SignInAttempts signInAttempts;
     private final PasswordEncoder passwordEncoder;
 
     MemberService(
             HouseholdRepository householdRepository,
             UserRepository userRepository,
             UserSessions userSessions,
+            SignInAttempts signInAttempts,
             PasswordEncoder passwordEncoder) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
         this.userSessions = userSessions;
+        this.signInAttempts = signInAttempts;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -65,6 +69,8 @@ class MemberService {
         String password = TemporaryPassword.generate();
         userRepository.resetPassword(userId, passwordEncoder.encode(password));
         userSessions.endAll(userId);
+        // Someone who forgot the password has probably tried too often.
+        signInAttempts.forget(member.username());
         return new MemberWithPassword(member, password);
     }
 

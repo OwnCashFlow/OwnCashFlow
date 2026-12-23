@@ -149,6 +149,20 @@ class MemberEndpointTest {
     }
 
     @Test
+    void aResetLiftsTheBlockAfterTooManyFailedAttempts() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        for (int i = 0; i < 10; i++) {
+            assertNull(signIn(kim.username(), "a-wrong-password"));
+        }
+        assertNull(signIn(kim.username(), kim.password()));
+
+        String reset = resetPassword(ownerToken, kim.id()).andReturn().getResponse().getContentAsString();
+
+        assertNotNull(signIn(kim.username(), JsonPath.read(reset, "$.temporaryPassword")));
+    }
+
+    @Test
     void aSignInDuringAResetStartsNoSession() throws Exception {
         String ownerToken = tokenOf(testUsers.addOwner());
         AddedMember kim = addMember(ownerToken);
