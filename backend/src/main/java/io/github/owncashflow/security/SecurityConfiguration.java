@@ -29,6 +29,9 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/session").permitAll()
                         .requestMatchers("/api/v1/session").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/account/password").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/currencies")
+                        .hasAnyAuthority(CurrentUserFilter.SETUP, CurrentUserFilter.MEMBER)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/household").hasAuthority(CurrentUserFilter.SETUP)
                         .anyRequest().hasAuthority(CurrentUserFilter.MEMBER))
                 .addFilterAfter(new CurrentUserFilter(userRepository), SecurityContextHolderFilter.class)
                 .exceptionHandling(exceptions -> exceptions

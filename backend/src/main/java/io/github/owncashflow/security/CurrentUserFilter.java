@@ -28,6 +28,9 @@ class CurrentUserFilter extends OncePerRequestFilter {
     /** For users who have changed their temporary password and belong to a household. */
     static final String MEMBER = "MEMBER";
 
+    /** For users who have changed their temporary password, but still have to set up the household. */
+    static final String SETUP = "SETUP";
+
     private final UserRepository userRepository;
 
     CurrentUserFilter(UserRepository userRepository) {
@@ -50,6 +53,9 @@ class CurrentUserFilter extends OncePerRequestFilter {
     }
 
     private static List<GrantedAuthority> authorities(CurrentUser user) {
-        return user.isReady() ? AuthorityUtils.createAuthorityList(MEMBER) : AuthorityUtils.NO_AUTHORITIES;
+        if (user.passwordChangeRequired()) {
+            return AuthorityUtils.NO_AUTHORITIES;
+        }
+        return AuthorityUtils.createAuthorityList(user.membership() == null ? SETUP : MEMBER);
     }
 }
