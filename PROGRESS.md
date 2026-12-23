@@ -1,21 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #38
+- **Branch:** `feat/38-sign-in`
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] Move the versions to `/status`; `scripts/smoke` and the Compose health check use it
+- [ ] Sign in and out: session cookie, Server Actions, `/sign-in`, home page
+- [ ] README: reverse proxy section and first sign-in
+- [ ] Try it in the running app, with and without proxy headers
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Move the versions to `/status`.
 
 ## Notes for the next session
 
