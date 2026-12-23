@@ -81,6 +81,16 @@ Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new version
 
 CI keeps the downloaded Maven dependencies in a GitHub cache, because Maven Central limits downloads. Only the `check` job on `main` saves it; pull requests and the `check` job of a release read it. The release images are built without it, because test code could have changed it. If Maven Central refuses a download there, choose "Re-run failed jobs". GitHub deletes a cache that hasn't been used for 7 days; the next run then downloads everything again. If a cache is broken, delete those starting with `maven-` under "Actions", "Caches".
 
+### End-to-end tests
+
+The tests in `e2e/` use the whole app in a real browser, as people do on a phone. `scripts/e2e` starts the app from scratch and runs them. They are the slowest tests and break most easily, so there are few:
+
+- Add one only for a flow that matters to users and that no single module can prove. Everything else, such as error messages and variants, belongs in the backend and frontend tests. Extend an existing flow before adding a new one.
+- Find elements by the role, label or text a person sees, not by CSS classes or test IDs. Never wait for a fixed time; Playwright's assertions wait by themselves.
+- There are no retries. Fix a test that fails now and then, or the app, instead of running it again.
+- A failed test leaves a trace with every step, screenshots and requests in `e2e/test-results/`. It contains the passwords of the test's own app, which no longer exists by then.
+- The version of `@playwright/test` in `e2e/package.json` also selects the container image, so the two always match. Dependabot updates it. The image takes about 3.5 GB of disk space; remove old ones with `docker image rm`.
+
 ### Test optimisation
 
 Agents tend to add more tests than needed, which slows down builds and reviews. The last issue of every milestone is therefore a test clean-up, done before the release:

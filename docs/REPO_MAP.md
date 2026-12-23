@@ -17,10 +17,13 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
 | `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/`. `src/session/` signs people in and out, replaces their password and guards pages, `src/household/` sets up the household and lists and adds its members. Pages for members are in `src/app/(app)/`, which adds the header with the menu |
+| `e2e/` | End-to-end tests with Playwright, which use the whole app in a real browser. A package of its own, run by `scripts/e2e` |
 | `deploy/` | Reference Docker Compose setup for users, with the published images, and `.env.example` with its settings. `compose.build.yaml` builds the images from the clone instead |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
 | `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page and removes it again. Reuses the Maven downloads of `scripts/check` |
+| `scripts/e2e` | Builds the current code, starts it from scratch, runs the tests in `e2e/` and removes the app again |
+| `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke` and `scripts/e2e` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |
 | `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |
@@ -32,7 +35,6 @@ Update this file in the PR that adds, moves or removes a module.
 | Path | Contents |
 |---|---|
 | `adapters/<name>/` | Messenger bots and data sources, after the MVP |
-| `e2e/` | End-to-end tests in a real browser, from `v0.2` |
 | `.github/workflows/` | CI/CD pipelines, maintained by the human only |
 
 ## Runtime
