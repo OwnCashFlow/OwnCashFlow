@@ -11,10 +11,20 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { changePassword } from "@/session/actions";
+import { changePassword, replaceTemporaryPassword } from "./actions";
 
-export function ChangePasswordForm({ username }: { username: string }) {
-  const [state, action, pending] = useActionState(changePassword, {});
+/** Asks for the current password too, unless the person has to replace a temporary one. */
+export function ChangePasswordForm({
+  username,
+  askCurrent = false,
+}: {
+  username: string;
+  askCurrent?: boolean;
+}) {
+  const [state, action, pending] = useActionState(
+    askCurrent ? changePassword : replaceTemporaryPassword,
+    {},
+  );
 
   return (
     <Card>
@@ -29,6 +39,20 @@ export function ChangePasswordForm({ username }: { username: string }) {
             hidden
           />
           <FieldGroup>
+            {askCurrent && (
+              <Field>
+                <FieldLabel htmlFor="current-password">
+                  Current password
+                </FieldLabel>
+                <Input
+                  id="current-password"
+                  name="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </Field>
+            )}
             <Field>
               <FieldLabel htmlFor="new-password">New password</FieldLabel>
               <Input
@@ -56,8 +80,16 @@ export function ChangePasswordForm({ username }: { username: string }) {
               />
             </Field>
             <Button type="submit" size="lg" disabled={pending}>
-              Save
+              {askCurrent ? "Change password" : "Save"}
             </Button>
+            {state.changed && !pending && (
+              <Alert role="status">
+                <AlertDescription>
+                  Your password is changed. You are signed out on all other
+                  devices.
+                </AlertDescription>
+              </Alert>
+            )}
             {state.error && !pending && (
               <Alert variant="destructive">
                 <AlertDescription>{state.error}</AlertDescription>

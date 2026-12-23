@@ -6,7 +6,7 @@ import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import SignInPage from "@/app/sign-in/page";
 import { startBackend, stopBackend } from "@/test/backend";
-import { changePassword, signIn, signOut } from "./actions";
+import { replaceTemporaryPassword, signIn, signOut } from "./actions";
 import { SESSION_COOKIE } from "./session";
 
 const { cookieStore, requestHeaders } = vi.hoisted(() => ({
@@ -18,6 +18,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => cookieStore,
   headers: async () => requestHeaders,
 }));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -242,7 +244,7 @@ function submitNewPassword(newPassword: string, repeatedPassword: string) {
   const form = new FormData();
   form.set("newPassword", newPassword);
   form.set("repeatedPassword", repeatedPassword);
-  return changePassword({}, form);
+  return replaceTemporaryPassword({}, form);
 }
 
 test("changing the password stores the new session", async () => {

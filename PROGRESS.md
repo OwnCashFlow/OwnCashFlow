@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: change the name, limit wrong current passwords, with tests, the generated API client and the design
-- [ ] Frontend: `/account` with both forms and the menu entry, with tests
+- [x] Frontend: `/account` with both forms and the menu entry, with tests
 - [ ] Definition of done, `scripts/e2e`, `/code-review`
 
 ## Next step
 
-Frontend.
+Finish.
 
 ## Notes for the next session
 

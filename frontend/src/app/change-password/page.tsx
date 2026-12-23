@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/session/actions";
+import { ChangePasswordForm } from "@/session/change-password-form";
 import { requireSession } from "@/session/session";
-import { ChangePasswordForm } from "./change-password-form";
 
 export default async function ChangePasswordPage() {
   const { user } = await requireSession("/change-password");
