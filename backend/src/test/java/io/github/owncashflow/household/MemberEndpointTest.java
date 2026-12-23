@@ -2,6 +2,7 @@ package io.github.owncashflow.household;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,15 +18,24 @@ import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,6 +51,12 @@ class MemberEndpointTest {
 
     @Autowired
     private TestUsers testUsers;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void aNewMemberReplacesTheTemporaryPasswordAndNeedsNoSetup() throws Exception {
@@ -130,6 +146,60 @@ class MemberEndpointTest {
         assertNull(signIn(kim.username(), kim.password()));
         String newToken = signIn(kim.username(), JsonPath.read(reset, "$.temporaryPassword"));
         expectForbidden(list(newToken), "password-change-required");
+    }
+
+    @Test
+    void aSignInDuringAResetStartsNoSession() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+
+        assertEquals(401, statusDuringReset(ownerToken, kim, () -> mockMvc.perform(post(SESSION)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"%s\", \"password\": \"%s\"}"
+                        .formatted(kim.username(), kim.password())))));
+    }
+
+    @Test
+    void aPasswordChangeDuringAResetDoesNotReplaceTheNewPassword() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        String token = signIn(kim.username(), kim.password());
+
+        // Kim still has the first temporary password, so the current one may be missing.
+        assertEquals(401, statusDuringReset(ownerToken, kim, () -> mockMvc.perform(put("/api/v1/account/password")
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newPassword\": \"%s\"}".formatted(TestUsers.PASSWORD)))));
+        assertNull(signIn(kim.username(), TestUsers.PASSWORD));
+    }
+
+    /** Sends the request while a reset is not committed yet, and commits once the request waits for it. */
+    private int statusDuringReset(String ownerToken, AddedMember member, Callable<ResultActions> request)
+            throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<ResultActions> result = new TransactionTemplate(transactionManager).execute(transaction -> {
+                try {
+                    resetPassword(ownerToken, member.id()).andExpect(status().isOk());
+                    Future<ResultActions> running = executor.submit(request);
+                    awaitWaitingQuery();
+                    return running;
+                } catch (Exception exception) {
+                    return CompletableFuture.failedFuture(exception);
+                }
+            });
+            return result.get(10, TimeUnit.SECONDS).andReturn().getResponse().getStatus();
+        }
+    }
+
+    private void awaitWaitingQuery() throws InterruptedException {
+        for (int attempt = 0; attempt < 200; attempt++) {
+            if (jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)")
+                    .query(Boolean.class).single()) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("The request did not wait for the reset.");
     }
 
     @Test

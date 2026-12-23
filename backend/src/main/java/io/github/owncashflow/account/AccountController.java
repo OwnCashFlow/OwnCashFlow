@@ -1,7 +1,7 @@
 package io.github.owncashflow.account;
 
 import io.github.owncashflow.account.PasswordService.PasswordRejectedException;
-import io.github.owncashflow.session.SessionUser;
+import io.github.owncashflow.account.PasswordService.SessionEndedException;
 import io.github.owncashflow.user.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Objects;
@@ -34,8 +34,7 @@ class AccountController {
             @RequestBody ChangePasswordRequest change,
             @AuthenticationPrincipal CurrentUser user,
             HttpServletRequest request) {
-        passwordService.change(user, change.currentPassword(), change.newPassword());
-        SessionUser.startSession(user.id(), request);
+        passwordService.change(user.id(), change.currentPassword(), change.newPassword(), request);
     }
 
     @ExceptionHandler
@@ -44,6 +43,13 @@ class AccountController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
         problem.setProperty("code", exception.code());
         return problem;
+    }
+
+    /** The same answer as to every later request with this session. */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    ProblemDetail sessionEnded(SessionEndedException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Sign in first.");
     }
 
     /** The current password may be missing only while a change is required. */

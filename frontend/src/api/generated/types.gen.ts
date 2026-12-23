@@ -94,6 +94,10 @@ export type ChangePasswordErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
 };
 
 export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];

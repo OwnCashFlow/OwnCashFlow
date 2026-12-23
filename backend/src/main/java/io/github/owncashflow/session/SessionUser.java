@@ -15,7 +15,10 @@ public final class SessionUser {
     private SessionUser() {
     }
 
-    /** Never continues the session of the request, whose ID someone else may know, but ends it. */
+    /**
+     * Never continues the session of the request, whose ID someone else may know, but ends it. Call it in the
+     * transaction that has locked the user. Otherwise a reset at the same time could miss the new session.
+     */
     public static void startSession(UUID userId, HttpServletRequest request) {
         HttpSession existing = request.getSession(false);
         if (existing != null) {

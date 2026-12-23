@@ -33,31 +33,35 @@ class SessionController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final SignInAttempts signInAttempts;
+    private final SessionStarter sessionStarter;
     private final String hashForUnknownUsers;
 
     SessionController(
-            UserRepository userRepository, PasswordEncoder passwordEncoder, SignInAttempts signInAttempts) {
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            SignInAttempts signInAttempts,
+            SessionStarter sessionStarter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.signInAttempts = signInAttempts;
+        this.sessionStarter = sessionStarter;
         this.hashForUnknownUsers = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
-        CurrentUser user = authenticateWithinLimit(Username.normalize(signIn.username()), signIn.password());
-        SessionUser.startSession(user.id(), request);
-        return SessionResponse.of(user);
+        return SessionResponse.of(
+                signInWithinLimit(Username.normalize(signIn.username()), signIn.password(), request));
     }
 
     /** Only wrong credentials count towards the limit, not a success or an unavailable database. */
-    private CurrentUser authenticateWithinLimit(String username, String password) {
+    private CurrentUser signInWithinLimit(String username, String password, HttpServletRequest request) {
         if (!signInAttempts.tryStart(username)) {
             throw new TooManyAttemptsException();
         }
         boolean wrongCredentials = false;
         try {
-            return authenticate(username, password);
+            return signIn(username, password, request);
         } catch (BadCredentialsException exception) {
             wrongCredentials = true;
             throw exception;
@@ -69,7 +73,7 @@ class SessionController {
     }
 
     /** Checks a password in every case, so that the time taken doesn't reveal which usernames exist. */
-    private CurrentUser authenticate(String username, String password) {
+    private CurrentUser signIn(String username, String password, HttpServletRequest request) {
         // A name that can't exist may contain characters that the database refuses.
         Optional<Credentials> credentials = Optional.of(username)
                 .filter(Username::isValid)
@@ -79,7 +83,7 @@ class SessionController {
 
         return credentials
                 .filter(found -> passwordMatches)
-                .flatMap(found -> userRepository.findActive(found.id()))
+                .flatMap(found -> sessionStarter.start(found.id(), found.passwordHash(), request))
                 .orElseThrow(() -> new BadCredentialsException("Wrong username or password."));
     }
 

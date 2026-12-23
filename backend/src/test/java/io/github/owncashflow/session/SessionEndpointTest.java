@@ -17,11 +17,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
+import io.github.owncashflow.user.UserRepository;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +35,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.json.JsonCompareMode;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.session.web.http.SessionRepositoryFilter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -49,6 +55,15 @@ class SessionEndpointTest {
 
     @Autowired
     private TestUsers testUsers;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private SessionStarter sessionStarter;
+
+    @Autowired
+    private SessionRepositoryFilter<?> sessionFilter;
 
     @Autowired
     private JdbcClient jdbcClient;
@@ -221,6 +236,22 @@ class SessionEndpointTest {
 
         assertEquals(1, attributes.size());
         assertEquals(user.id().toString(), attributes.getFirst().get("principal_name"));
+    }
+
+    /** Otherwise a reset that waits for the lock on the user would miss the session. */
+    @Test
+    void aNewSessionIsStoredBeforeTheUserIsUnlocked() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String hash = userRepository.findCredentials(user.username()).orElseThrow().passwordHash();
+        AtomicLong stored = new AtomicLong();
+
+        sessionFilter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (request, response) -> {
+            sessionStarter.start(user.id(), hash, (HttpServletRequest) request);
+            stored.set(jdbcClient.sql("SELECT count(*) FROM spring_session WHERE principal_name = ?")
+                    .param(user.id().toString()).query(Long.class).single());
+        });
+
+        assertEquals(1, stored.get());
     }
 
     @Test
