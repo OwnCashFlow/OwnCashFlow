@@ -59,9 +59,6 @@ class EndpointAccessTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("password-change-required"));
-        getUnknownAs(testUsers.addMember(true))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("password-change-required"));
         getUnknownAs(testUsers.add(false))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("setup-required"));

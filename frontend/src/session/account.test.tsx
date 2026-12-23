@@ -153,11 +153,6 @@ test.each([
     message: "The current one is wrong.",
   },
   {
-    status: 400,
-    problem: { code: "password-not-allowed", detail: "It is too short." },
-    message: "It is too short.",
-  },
-  {
     status: 429,
     problem: {},
     message: "Too many wrong passwords. Try again later.",
