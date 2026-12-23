@@ -136,7 +136,9 @@ test("the sign-in page is skipped only with a valid session", async () => {
 
 test.each([
   { proto: "https", secure: true },
+  { proto: "https, http", secure: true },
   { proto: "http", secure: false },
+  { proto: "http, https", secure: false },
   { proto: undefined, secure: false },
 ])(
   "signing in stores the session in a cookie, X-Forwarded-Proto: $proto",

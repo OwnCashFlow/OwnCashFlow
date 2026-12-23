@@ -39,13 +39,15 @@ export async function signIn(
     };
   }
 
+  // Several proxies in a row can send a list such as "https, http". The first entry is the browser's side.
+  // Next.js sets the header to "http" when no proxy sent it.
+  const protocol = (await headers()).get("X-Forwarded-Proto")?.split(",")[0];
   cookieStore.set(SESSION_COOKIE, sessionId, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: COOKIE_MAX_AGE_SECONDS,
-    // Next.js sets the header to "http" when no proxy sent it.
-    secure: (await headers()).get("X-Forwarded-Proto") === "https",
+    secure: protocol?.trim() === "https",
   });
   redirect("/");
 }
