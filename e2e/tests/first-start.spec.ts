@@ -1,0 +1,72 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test("the owner sets up the app and adds a member, who sees no owner actions", async ({
+  page: owner,
+  browser,
+}) => {
+  await signIn(owner, "owner", firstOwnerPassword());
+  await replacePassword(owner, "invented owner password");
+
+  await expect(
+    owner.getByRole("heading", { name: "Set up your household" }),
+  ).toBeVisible();
+  await owner.getByLabel("Your name").fill("Sam");
+  await owner.getByLabel("Household name").fill("Test household");
+  await owner.getByLabel("Base currency").selectOption("EUR");
+  await owner.getByRole("button", { name: "Finish" }).click();
+
+  await openMembers(owner);
+  await expect(owner.getByRole("listitem")).toHaveCount(1);
+  await owner.getByRole("button", { name: "Add member" }).click();
+  await owner.getByLabel("Name", { exact: true }).fill("Alex");
+  await owner.getByLabel("Username").fill("alex");
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
+  const result = owner.getByRole("dialog", { name: "Password for Alex" });
+  const memberPassword = await result.getByRole("code").innerText();
+  await result.getByRole("button", { name: "Done" }).click();
+  await expect(owner.getByRole("listitem")).toHaveCount(2);
+
+  // Shares no cookies with the owner's, like a browser on another phone.
+  const memberBrowser = await browser.newContext();
+  const member = await memberBrowser.newPage();
+  await signIn(member, "alex", memberPassword);
+  await replacePassword(member, "invented member password");
+
+  await openMembers(member);
+  await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
+  // The owner's page above proves that these roles and names find the actions.
+  await expect(member.getByRole("button", { name: "Add member" })).toBeHidden();
+  // Nothing but the menu in the header, so that later owner actions are noticed too.
+  await expect(member.getByRole("button")).toHaveCount(1);
+});
+
+/** The backend logs it once, at the first start. scripts/e2e reads it there. */
+function firstOwnerPassword() {
+  const password = process.env.E2E_OWNER_PASSWORD;
+  if (!password) {
+    throw new Error("E2E_OWNER_PASSWORD is missing. Run scripts/e2e.");
+  }
+  return password;
+}
+
+async function signIn(page: Page, username: string, password: string) {
+  await page.goto("/");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function replacePassword(page: Page, password: string) {
+  await expect(
+    page.getByRole("heading", { name: "Choose your own password" }),
+  ).toBeVisible();
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("Repeat new password").fill(password);
+  await page.getByRole("button", { name: "Save" }).click();
+}
+
+async function openMembers(page: Page) {
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Members" }).click();
+  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+}
