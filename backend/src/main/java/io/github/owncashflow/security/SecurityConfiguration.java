@@ -7,8 +7,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.session.web.http.HeaderHttpSessionIdResolver;
@@ -53,11 +51,5 @@ class SecurityConfiguration {
     @Bean
     HttpSessionIdResolver sessionIdResolver() {
         return HeaderHttpSessionIdResolver.xAuthToken();
-    }
-
-    /** Uses bcrypt, and stores the algorithm with each hash so that it can be changed later. */
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 }

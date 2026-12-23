@@ -55,6 +55,20 @@ Run these in the same folder:
 
 If the very first start is interrupted, the database can be left incomplete: the app doesn't start, and `docker compose logs database` says that the database "owncashflow" does not exist. There is no data to lose at that point, so run `docker compose down --volumes` and start again.
 
+### Lost owner password
+
+The first password of the owner is only in the log of the first start, as described in step 4 of the setup. If you missed it, or lost the password you chose later, set a new temporary one. This needs a version newer than 0.1.0. Run it in the folder with `compose.yaml`, whether the app is running or not:
+
+```sh
+docker compose run --rm backend reset-owner-password
+```
+
+It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. Other members aren't affected; the owner resets their passwords in the app.
+
+Sign in soon and change it: if Docker on your machine sends the output of containers to the system log, the password is there too.
+
+After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
+
 ### Behind a reverse proxy
 
 The app speaks only plain HTTP. Without encryption, others on the network can read passwords, so use it that way only on the machine itself. For everything else, let a reverse proxy handle HTTPS. In [Nginx Proxy Manager](https://nginxproxymanager.com):

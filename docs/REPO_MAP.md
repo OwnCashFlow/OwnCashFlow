@@ -21,7 +21,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `deploy/` | Reference Docker Compose setup for users, with the published images, and `.env.example` with its settings. `compose.build.yaml` builds the images from the clone instead |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
-| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page and removes it again. Reuses the Maven downloads of `scripts/check` |
+| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page and the command that resets the owner's password, and removes it again. Reuses the Maven downloads of `scripts/check` |
 | `scripts/e2e` | Builds the current code, starts it from scratch, runs the tests in `e2e/` and removes the app again |
 | `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke` and `scripts/e2e` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
-# the schema version, and removes everything again. Doesn't touch a running instance.
+# the schema version and that the owner's password can be reset, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -27,3 +27,11 @@ if ! grep -qF "<dt class=\"text-muted-foreground\">Schema version</dt><dd>$expec
     exit 1
 fi
 echo "==> The page shows schema version $expected"
+
+echo "==> Resetting the owner's password"
+result=$(compose run --rm backend reset-owner-password)
+if ! grep -q '^Temporary password: ' <<<"$result"; then
+    echo "The command does not print a new password:" >&2
+    printf '%s\n' "$result" >&2
+    exit 1
+fi
