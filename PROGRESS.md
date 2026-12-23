@@ -8,12 +8,12 @@
 ## Steps
 
 - [x] Backend: count failed sign-ins per username and answer 429; update the API description
-- [ ] Frontend: the sign-in page says to try again later
+- [x] Frontend: the sign-in page says to try again later
 - [ ] Try it in the running app
 
 ## Next step
 
-Frontend: show a message for 429.
+Try the limit in the running app, then finish the PR.
 
 ## Notes for the next session
 

@@ -30,6 +30,9 @@ export async function signIn(
   if (response?.status === 401) {
     return { username, error: "Wrong username or password." };
   }
+  if (response?.status === 429) {
+    return { username, error: "Too many failed attempts. Try again later." };
+  }
   const sessionId = response?.ok && response.headers.get(SESSION_HEADER);
   if (!sessionId) {
     console.error("Signing in at the backend failed:", response?.status, error);
