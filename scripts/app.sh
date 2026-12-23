@@ -22,6 +22,8 @@ finish() {
         compose logs --no-color >&2 || true
     fi
     echo "==> Removing $project"
+    # The tests of scripts/e2e, which still run when the script is stopped early.
+    docker rm --force "$project-tests" >/dev/null 2>&1 || true
     if ! compose down --volumes --rmi local --timeout 5; then
         echo "Not everything of $project could be removed." >&2
         result=1

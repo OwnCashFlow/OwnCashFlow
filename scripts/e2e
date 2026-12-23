@@ -18,7 +18,14 @@ fi
 
 start_app e2e
 
-password=$(compose logs --no-color backend | sed -nE 's/.*Username: owner Temporary password: ([^ ]+).*/\1/p')
+# The backend can be healthy a moment before it logs the password.
+for ((attempt = 0; attempt < 30; attempt++)); do
+    password=$(compose logs --no-color backend | sed -nE 's/.*Username: owner Temporary password: ([^ ]+).*/\1/p')
+    if [[ -n "$password" ]]; then
+        break
+    fi
+    sleep 1
+done
 if [[ -z "$password" ]]; then
     echo "The backend did not log the owner's first password." >&2
     exit 1
@@ -26,8 +33,10 @@ fi
 
 echo "==> Running the end-to-end tests with Playwright $version"
 mkdir -p .cache/npm
-docker run --rm --init "${user_args[@]}" --network "${project}_default" \
+# npm may need a proxy from the Docker client's settings, but the browser must not use it for the app.
+docker run --rm --init --name "$project-tests" "${user_args[@]}" --network "${project}_default" \
     -e HOME=/tmp -e npm_config_cache=/npm -e npm_config_update_notifier=false \
+    -e NO_PROXY=frontend -e no_proxy=frontend \
     -e E2E_BASE_URL=http://frontend:3000 -e E2E_OWNER_PASSWORD="$password" \
     -v "$PWD/e2e:/workspace" \
     -v "$PWD/.cache/npm:/npm" \

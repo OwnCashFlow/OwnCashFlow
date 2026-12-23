@@ -7,6 +7,8 @@ export default defineConfig({
   // A test that passes only sometimes should be fixed, not repeated.
   retries: 0,
   timeout: 60_000,
+  // The first requests after a start are slow, especially on a busy CI machine.
+  expect: { timeout: 15_000 },
   reporter: "list",
   use: {
     ...devices["Pixel 7"],
