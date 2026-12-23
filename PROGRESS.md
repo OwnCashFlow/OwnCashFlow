@@ -1,20 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #64
-- **Branch:** `feat/64-language`
-- **Updated:** 2026-12-23
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [ ] Add `next-intl`; prove the amd64 and ARM image builds and that its native build tools stay out of the image
-- [x] Choose the language from cookie and browser, with typed texts and the `lang` attribute
-- [x] Sign-in page, header and menu in both languages, with the choice on the page and in the menu
-- [ ] End-to-end test, documents, code review
+None.
 
 ## Next step
 
-Prove the ARM image build, then run `scripts/e2e` and `scripts/smoke`.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

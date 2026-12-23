@@ -45,7 +45,8 @@ export function SignInForm() {
               {t("submit")}
             </Button>
             {state.error && !pending && (
-              <Alert variant="destructive">
+              // Error messages are only in English for now.
+              <Alert variant="destructive" lang="en">
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             )}
