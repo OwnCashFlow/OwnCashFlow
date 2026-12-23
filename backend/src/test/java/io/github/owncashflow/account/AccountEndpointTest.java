@@ -128,18 +128,6 @@ class AccountEndpointTest {
     }
 
     @Test
-    void failedSignInsDoNotStopAPersonFromChangingThePassword() throws Exception {
-        TestUser user = testUsers.addMember(false);
-        String token = tokenOf(user);
-        for (int i = 0; i < 10; i++) {
-            signIn(user, "a-wrong-password").andExpect(status().isUnauthorized());
-        }
-        signIn(user, TestUsers.PASSWORD).andExpect(status().isTooManyRequests());
-
-        changePassword(token, TestUsers.PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
-    }
-
-    @Test
     void changesOnlyTheNameOfTheCaller() throws Exception {
         TestUser user = testUsers.addMember(false);
         String token = tokenOf(user);

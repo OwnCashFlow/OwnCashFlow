@@ -168,14 +168,6 @@ test("everyone sees the members, but only the owner can add or change them", asy
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-test("adding returns the password", async () => {
-  await startBackend(answer);
-
-  expect(await addMember(enteredForm())).toEqual({ ...ENTERED, added: ADDED });
-
-  expect(JSON.parse(received ?? "")).toEqual(ENTERED);
-});
-
 test("a failed attempt says why and keeps what was entered", async () => {
   await startBackend(answer);
   for (const status of [400, 409]) {
@@ -205,6 +197,7 @@ test("the dialog shows the password until Done, and then forgets it", async () =
   await addAlex();
 
   await screen.findByText(PASSWORD);
+  expect(JSON.parse(received ?? "")).toEqual(ENTERED);
   fireEvent.click(screen.getByRole("button", { name: "Copy password" }));
   await screen.findByText("Copied.");
   expect(writeText).toHaveBeenCalledWith(PASSWORD);

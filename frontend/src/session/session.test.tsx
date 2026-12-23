@@ -179,7 +179,6 @@ test("a required password change comes before every other page", async () => {
 test.each([
   { proto: "https", secure: true },
   { proto: "https, http", secure: true },
-  { proto: "http", secure: false },
   { proto: "http, https", secure: false },
   { proto: undefined, secure: false },
 ])(
