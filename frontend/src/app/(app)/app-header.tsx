@@ -32,6 +32,12 @@ export function AppHeader() {
             </DropdownMenuItem>
             <DropdownMenuItem
               className="py-2 text-base"
+              render={<Link href="/members" />}
+            >
+              Members
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-2 text-base"
               onClick={() => startTransition(() => signOut())}
             >
               Sign out

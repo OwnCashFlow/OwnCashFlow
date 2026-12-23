@@ -16,7 +16,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
-| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/`. `src/session/` signs people in and out, replaces their password and guards pages, `src/household/` sets up the household. Pages for members are in `src/app/(app)/`, which adds the header with the menu |
+| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/`. `src/session/` signs people in and out, replaces their password and guards pages, `src/household/` sets up the household and lists and adds its members. Pages for members are in `src/app/(app)/`, which adds the header with the menu |
 | `deploy/` | Reference Docker Compose setup for users, with the published images, and `.env.example` with its settings. `compose.build.yaml` builds the images from the clone instead |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |

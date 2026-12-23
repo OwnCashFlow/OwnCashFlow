@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AddMemberRequest = {
+    displayName: string;
+    username: string;
+};
+
+export type AddedMember = {
+    member: Member;
+    temporaryPassword: string;
+};
+
 export type ChangePasswordRequest = {
     currentPassword?: string | null;
     newPassword: string;
@@ -21,6 +31,14 @@ export type HouseholdResponse = {
     id: string;
     name: string;
     role: 'OWNER' | 'MEMBER';
+};
+
+export type Member = {
+    active: boolean;
+    displayName: string;
+    role: 'OWNER' | 'MEMBER';
+    userId: string;
+    username: string;
 };
 
 export type ProblemDetail = {
@@ -129,6 +147,64 @@ export type SetUpHouseholdResponses = {
 };
 
 export type SetUpHouseholdResponse = SetUpHouseholdResponses[keyof SetUpHouseholdResponses];
+
+export type MembersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/household/members';
+};
+
+export type MembersErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type MembersError = MembersErrors[keyof MembersErrors];
+
+export type MembersResponses = {
+    /**
+     * OK
+     */
+    200: Array<Member>;
+};
+
+export type MembersResponse = MembersResponses[keyof MembersResponses];
+
+export type AddMemberData = {
+    body: AddMemberRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/household/members';
+};
+
+export type AddMemberErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type AddMemberError = AddMemberErrors[keyof AddMemberErrors];
+
+export type AddMemberResponses = {
+    /**
+     * Created
+     */
+    201: AddedMember;
+};
+
+export type AddMemberResponse = AddMemberResponses[keyof AddMemberResponses];
 
 export type SignOutData = {
     body?: never;

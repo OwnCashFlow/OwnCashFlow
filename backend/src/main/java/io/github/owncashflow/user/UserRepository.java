@@ -22,16 +22,21 @@ public class UserRepository {
         return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM app_user)").query(Boolean.class).single();
     }
 
-    /** Adds an active user who has to change the password at the first sign-in. */
-    void create(String username, String displayName, String passwordHash) {
-        jdbcClient.sql("""
+    /**
+     * Adds an active user who has to change the password at the first sign-in, and returns the ID. Throws a
+     * DuplicateKeyException if the username is taken.
+     */
+    public UUID create(String username, String displayName, String passwordHash) {
+        return jdbcClient.sql("""
                         INSERT INTO app_user (username, display_name, password_hash, password_change_required)
                         VALUES (:username, :displayName, :passwordHash, TRUE)
+                        RETURNING id
                         """)
                 .param("username", username)
                 .param("displayName", displayName)
                 .param("passwordHash", passwordHash)
-                .update();
+                .query(UUID.class)
+                .single();
     }
 
     /** Also finds inactive users. The username must be in lower case. */
