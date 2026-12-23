@@ -29,6 +29,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   // Shares no cookies with the owner's, like a browser on another phone.
   const memberBrowser = await browser.newContext();
   const member = await memberBrowser.newPage();
+  await switchLanguageThereAndBack(member);
   await signIn(member, "alex", memberPassword);
   await replacePassword(member, "invented member password");
 
@@ -38,6 +39,15 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(member.getByRole("button", { name: "Add member" })).toBeHidden();
   // Nothing but the menu in the header, so that later owner actions are noticed too.
   await expect(member.getByRole("button")).toHaveCount(1);
+
+  // The menu offers the language too, and the choice outlasts loading the page again.
+  await member.getByRole("button", { name: "Menu" }).click();
+  await member.getByRole("menuitemradio", { name: "Українська" }).click();
+  await expect(member.getByRole("button", { name: "Меню" })).toBeVisible();
+  await member.reload();
+  await member.getByRole("button", { name: "Меню" }).click();
+  await member.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(member.getByRole("button", { name: "Menu" })).toBeVisible();
 
   // The list was open before, so this also proves that the browser doesn't show an old copy of it.
   await openFromMenu(member, "Account");
@@ -62,6 +72,20 @@ async function signIn(page: Page, username: string, password: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** On the sign-in page, before anyone has signed in. */
+async function switchLanguageThereAndBack(page: Page) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Username").fill("typed before");
+  await page.getByRole("button", { name: "Українська" }).click();
+  await expect(page.getByRole("button", { name: "Увійти" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "uk");
+  await expect(page.getByLabel("Ім’я користувача")).toHaveValue("typed before");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 }
 
 async function replacePassword(page: Page, password: string) {

@@ -13,7 +13,11 @@ export default async function StatusPage() {
   const status = await fetchStatus();
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col justify-center gap-6 p-4 sm:p-8">
+    // This page is only in English, whatever language the person chose.
+    <main
+      lang="en"
+      className="mx-auto flex min-h-svh w-full max-w-2xl flex-col justify-center gap-6 p-4 sm:p-8"
+    >
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           OwnCashFlow

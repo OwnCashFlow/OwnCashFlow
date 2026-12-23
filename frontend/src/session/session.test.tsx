@@ -6,6 +6,7 @@ import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import SignInPage from "@/app/sign-in/page";
 import { startBackend, stopBackend } from "@/test/backend";
+import { renderWithTexts } from "@/test/render";
 import { replaceTemporaryPassword, signIn, signOut } from "./actions";
 import { SESSION_COOKIE } from "./session";
 
@@ -145,7 +146,7 @@ test("the sign-in page is skipped only with a valid session", async () => {
   await expect(SignInPage()).rejects.toThrow(/^Redirect to \/$/);
 
   haveCookie("ended");
-  render(await SignInPage());
+  renderWithTexts(await SignInPage());
 
   expect(screen.getByLabelText("Username").getAttribute("autocomplete")).toBe(
     "username",
@@ -153,6 +154,18 @@ test("the sign-in page is skipped only with a valid session", async () => {
   expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe(
     "current-password",
   );
+});
+
+test("the sign-in page is in the chosen language and offers both", async () => {
+  renderWithTexts(await SignInPage(), "uk");
+
+  expect(screen.getByLabelText("Ім’я користувача")).toBeDefined();
+  expect(screen.getByLabelText("Пароль")).toBeDefined();
+  expect(screen.getByRole("button", { name: "Увійти" })).toBeDefined();
+  const pressed = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  expect(pressed("Українська")).toBe("true");
+  expect(pressed("English")).toBe("false");
 });
 
 test("a required password change comes before every other page", async () => {

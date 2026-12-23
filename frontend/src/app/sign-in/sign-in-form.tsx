@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { signIn } from "@/session/actions";
 
 export function SignInForm() {
+  const t = useTranslations("signIn");
   const [state, action, pending] = useActionState(signIn, { username: "" });
 
   return (
@@ -17,7 +19,7 @@ export function SignInForm() {
         <form action={action}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="username">Username</FieldLabel>
+              <FieldLabel htmlFor="username">{t("username")}</FieldLabel>
               <Input
                 id="username"
                 name="username"
@@ -30,7 +32,7 @@ export function SignInForm() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
               <Input
                 id="password"
                 name="password"
@@ -40,7 +42,7 @@ export function SignInForm() {
               />
             </Field>
             <Button type="submit" size="lg" disabled={pending}>
-              Sign in
+              {t("submit")}
             </Button>
             {state.error && !pending && (
               <Alert variant="destructive">

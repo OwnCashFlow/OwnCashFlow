@@ -8,13 +8,13 @@
 ## Steps
 
 - [ ] Add `next-intl`; prove the amd64 and ARM image builds and that its native build tools stay out of the image
-- [ ] Choose the language from cookie and browser, with typed texts and the `lang` attribute
-- [ ] Sign-in page, header and menu in both languages, with the choice on the page and in the menu
+- [x] Choose the language from cookie and browser, with typed texts and the `lang` attribute
+- [x] Sign-in page, header and menu in both languages, with the choice on the page and in the menu
 - [ ] End-to-end test, documents, code review
 
 ## Next step
 
-Add `next-intl` and build the images.
+Prove the ARM image build, then run `scripts/e2e` and `scripts/smoke`.
 
 ## Notes for the next session
 
