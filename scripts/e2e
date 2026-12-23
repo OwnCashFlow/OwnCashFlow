@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Builds the current code, starts it from scratch and runs the end-to-end tests in e2e/ against it, in a real
+# browser. Removes everything again, except e2e/test-results/, which holds a trace of each failed test.
+# Usage: scripts/e2e [playwright argument...]
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+source scripts/containers.sh
+source scripts/app.sh
+
+# The image holds the browsers for exactly this version of the package, so the version is only set there.
+version=$(sed -nE 's/^ *"@playwright\/test": "([0-9]+\.[0-9]+\.[0-9]+)",?$/\1/p' e2e/package.json)
+if [[ -z "$version" ]]; then
+    echo "e2e/package.json must set an exact version of @playwright/test." >&2
+    exit 1
+fi
+
+start_app e2e
+
+password=$(compose logs --no-color backend | sed -nE 's/.*Username: owner Temporary password: ([^ ]+).*/\1/p')
+if [[ -z "$password" ]]; then
+    echo "The backend did not log the owner's first password." >&2
+    exit 1
+fi
+
+echo "==> Running the end-to-end tests with Playwright $version"
+mkdir -p .cache/npm
+docker run --rm --init "${user_args[@]}" --network "${project}_default" \
+    -e HOME=/tmp -e npm_config_cache=/npm -e npm_config_update_notifier=false \
+    -e E2E_BASE_URL=http://frontend:3000 -e E2E_OWNER_PASSWORD="$password" \
+    -v "$PWD/e2e:/workspace" \
+    -v "$PWD/.cache/npm:/npm" \
+    -w /workspace \
+    "mcr.microsoft.com/playwright:v$version-noble" \
+    sh -c 'npm ci --no-audit --no-fund && npm run typecheck && npm test -- "$@"' sh "$@" || {
+    echo "==> To see what happened, drop the trace.zip from e2e/test-results/ on https://trace.playwright.dev." >&2
+    echo "    The page reads the file in your browser and doesn't upload it." >&2
+    exit 1
+}

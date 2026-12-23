@@ -6,37 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/containers.sh
-
-# Unique per run. Containers, networks, the volume and the built images all carry this name.
-project="owncashflow-smoke-$$-$RANDOM"
-
-# These win over the environment of the caller, and deploy/.env is not read.
-export DB_PASSWORD="smoke-$RANDOM$RANDOM"
-export BIND_ADDRESS=127.0.0.1
-export PORT=0 # any free port
-# Doesn't exist, so the test fails if it would use published images instead of the build.
-export APP_VERSION=smoke-builds-its-own
-
-compose() {
-    docker compose --project-name "$project" --env-file /dev/null \
-        --file deploy/compose.yaml --file deploy/compose.build.yaml "$@"
-}
-
-finish() {
-    local result=$?
-    trap - EXIT
-    if ((result != 0)); then
-        echo "==> The smoke test failed. Logs:" >&2
-        compose logs --no-color >&2 || true
-    fi
-    echo "==> Removing $project"
-    if ! compose down --volumes --rmi local --timeout 5; then
-        echo "Not everything of $project could be removed." >&2
-        result=1
-    fi
-    exit "$result"
-}
-trap finish EXIT
+source scripts/app.sh
 
 # V1_10__add_something.sql -> 1.10
 expected=$(find backend/src/main/resources/db/migration -name 'V*__*.sql' -printf '%f\n' |
@@ -46,23 +16,7 @@ if [[ -z "$expected" ]]; then
     exit 1
 fi
 
-# Copies what scripts/check downloaded into the cache mount of backend/Dockerfile. In CI, that
-# directory comes from a cache and the mount is always empty. Maven downloads what is missing.
-# Files already in the mount stay untouched, because another build may be reading them.
-if [[ -d .cache/m2 ]]; then
-    echo "==> Copying .cache/m2 into the build cache"
-    maven_image=$(image_in backend/Dockerfile maven)
-    docker build --quiet --output type=cacheonly --file - .cache/m2 <<EOF ||
-FROM $maven_image
-COPY . /seed
-RUN --mount=type=cache,target=/root/.m2 \
-    mkdir -p /root/.m2/repository && cp -r --update=none /seed/. /root/.m2/repository/
-EOF
-        echo "Could not copy .cache/m2. Maven downloads the dependencies instead." >&2
-fi
-
-echo "==> Starting $project"
-compose up --detach --build --wait --wait-timeout 300
+start_app smoke
 
 address=$(compose port frontend 3000)
 echo "==> Checking http://$address/status for schema version $expected"

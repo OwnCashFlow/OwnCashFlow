@@ -11,8 +11,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Move what `scripts/smoke` and the new script share into `scripts/app.sh`
-- [ ] `e2e/` with Playwright and the first test, run by `scripts/e2e`
+- [x] Move what `scripts/smoke` and the new script share into `scripts/app.sh`
+- [x] `e2e/` with Playwright and the first test, run by `scripts/e2e`
 - [ ] Prove that a failure is understandable and that everything is removed
 - [ ] Dependabot, `CLAUDE.md`, `docs/WORKFLOW.md`, `docs/REPO_MAP.md`
 - [ ] CI job for the maintainer and its duration in the PR
