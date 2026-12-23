@@ -4,18 +4,21 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #66
+- **Branch:** feat/66-starter-categories
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] Backend: migration `V1_4`, starter set during setup, `GET /api/v1/categories`, tests, API description and client
+- [ ] Frontend: setup sends the language, `/categories` with a menu entry, tests
+- [ ] End-to-end test, documents, `scripts/check`, `scripts/smoke`, `scripts/e2e`
+- [ ] Code review and PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The backend step.
 
 ## Notes for the next session
 
