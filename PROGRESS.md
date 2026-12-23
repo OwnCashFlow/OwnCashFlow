@@ -1,21 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #67
+- **Branch:** feat/67-manage-categories
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] Backend: `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`, tests, API description and client
+- [ ] Frontend: dialog to add and rename, menu to archive and restore, texts, tests
+- [ ] End-to-end test, documents, `scripts/check`, `scripts/e2e`
+- [ ] Code review and PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The backend step.
 
 ## Notes for the next session
 
