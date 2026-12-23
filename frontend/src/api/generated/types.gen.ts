@@ -34,6 +34,11 @@ export type ChangePasswordRequest = {
     newPassword: string;
 };
 
+export type CurrencyResponse = {
+    code: string;
+    decimals: number;
+};
+
 export type Household = {
     baseCurrency: string;
     id: string;
@@ -86,6 +91,40 @@ export type SetUpHouseholdRequest = {
 export type SignInRequest = {
     password: string;
     username: string;
+};
+
+export type SpendingCategory = {
+    id: string;
+    name: string;
+};
+
+export type SpendingPayer = {
+    displayName: string;
+    userId: string;
+};
+
+export type SpendingRequest = {
+    amount: string;
+    categoryId?: string | null;
+    currency: string;
+    exchangeRate?: string | null;
+    note?: string | null;
+    paidBy: string;
+    rateDirection?: 'TO_BASE' | 'FROM_BASE' | null;
+    spentOn: string;
+};
+
+export type SpendingResponse = {
+    amount: string;
+    baseAmount: string;
+    category?: SpendingCategory | null;
+    currency: string;
+    exchangeRate: string;
+    id: string;
+    note?: string | null;
+    paidBy: SpendingPayer;
+    rateDirection: 'TO_BASE' | 'FROM_BASE';
+    spentOn: string;
 };
 
 export type StatusResponse = {
@@ -192,7 +231,7 @@ export type CurrenciesResponses = {
     /**
      * OK
      */
-    200: Array<string>;
+    200: Array<CurrencyResponse>;
 };
 
 export type CurrenciesResponse = CurrenciesResponses[keyof CurrenciesResponses];
@@ -448,6 +487,56 @@ export type SignInResponses = {
 };
 
 export type SignInResponse = SignInResponses[keyof SignInResponses];
+
+export type AddSpendingData = {
+    body: SpendingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/spendings';
+};
+
+export type AddSpendingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+};
+
+export type AddSpendingError = AddSpendingErrors[keyof AddSpendingErrors];
+
+export type AddSpendingResponses = {
+    /**
+     * Created
+     */
+    201: SpendingResponse;
+};
+
+export type AddSpendingResponse = AddSpendingResponses[keyof AddSpendingResponses];
+
+export type RecentSpendingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/spendings/recent';
+};
+
+export type RecentSpendingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+};
+
+export type RecentSpendingsError = RecentSpendingsErrors[keyof RecentSpendingsErrors];
+
+export type RecentSpendingsResponses = {
+    /**
+     * OK
+     */
+    200: Array<SpendingResponse>;
+};
+
+export type RecentSpendingsResponse = RecentSpendingsResponses[keyof RecentSpendingsResponses];
 
 export type StatusData = {
     body?: never;

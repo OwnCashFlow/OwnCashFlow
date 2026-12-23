@@ -1,0 +1,92 @@
+package io.github.owncashflow.spending;
+
+import io.github.owncashflow.currency.Currencies;
+import io.github.owncashflow.input.InvalidInputException;
+import io.github.owncashflow.input.Names;
+import io.github.owncashflow.spending.SpendingRepository.NewSpending;
+import io.github.owncashflow.user.CurrentUser.Membership;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class SpendingService {
+
+    private static final int RECENT = 20;
+    private static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
+
+    private final SpendingRepository spendingRepository;
+
+    SpendingService(SpendingRepository spendingRepository) {
+        this.spendingRepository = spendingRepository;
+    }
+
+    /** The last ones entered, newest first, whatever their date. */
+    List<Spending> recent(UUID householdId) {
+        return spendingRepository.findRecent(householdId, RECENT);
+    }
+
+    @Transactional
+    Spending add(Membership household, SpendingRequest request) {
+        UUID id = spendingRepository.create(household.householdId(), checked(household, request));
+        return spendingRepository.find(household.householdId(), id).orElseThrow();
+    }
+
+    /** Archived categories and inactive members are accepted, because an old receipt may need them. */
+    private NewSpending checked(Membership household, SpendingRequest request) {
+        if (!Currencies.codes().contains(request.currency())) {
+            throw new InvalidInputException("Choose a currency from the list.");
+        }
+        BigDecimal amount = Money.parseAmount(request.amount(), Currencies.decimals(request.currency()));
+        ExchangeRate rate = checkedRate(household.baseCurrency(), request);
+        BigDecimal baseAmount = Money.convert(
+                amount, rate.value(), rate.direction(), Currencies.decimals(household.baseCurrency()));
+
+        // Tomorrow allows for people in time zones ahead of the server.
+        if (request.spentOn().isBefore(EARLIEST_DATE) || request.spentOn().isAfter(LocalDate.now().plusDays(1))) {
+            throw new InvalidInputException("The date must be between 1 January 2000 and today.");
+        }
+
+        String note = checkedNote(request.note());
+        UUID categoryId = request.categoryId();
+        if (categoryId == null && note == null) {
+            throw new InvalidInputException("Choose a category or add a note.");
+        }
+        if (categoryId != null && !spendingRepository.hasCategory(household.householdId(), categoryId)) {
+            throw new InvalidInputException("Your household has no such category.");
+        }
+        if (!spendingRepository.hasMember(household.householdId(), request.paidBy())) {
+            throw new InvalidInputException("Your household has no such member.");
+        }
+        return new NewSpending(
+                request.paidBy(), categoryId, request.spentOn(), amount, request.currency(),
+                rate.value(), rate.direction(), baseAmount, note);
+    }
+
+    private static ExchangeRate checkedRate(String baseCurrency, SpendingRequest request) {
+        String rate = request.exchangeRate();
+        RateDirection direction = request.rateDirection();
+        if (!request.currency().equals(baseCurrency)) {
+            if (rate == null || direction == null) {
+                throw new InvalidInputException("Enter the exchange rate and its direction.");
+            }
+            return new ExchangeRate(Money.parseRate(rate), direction);
+        }
+        boolean isOne = rate == null || Money.parseRate(rate).compareTo(BigDecimal.ONE) == 0;
+        if (!isOne || direction == RateDirection.FROM_BASE) {
+            throw new InvalidInputException("A spending in " + baseCurrency + " needs no exchange rate.");
+        }
+        return new ExchangeRate(BigDecimal.ONE, RateDirection.TO_BASE);
+    }
+
+    private static @Nullable String checkedNote(@Nullable String note) {
+        return note == null || note.isBlank() ? null : Names.checkedNote(note);
+    }
+
+    private record ExchangeRate(BigDecimal value, RateDirection direction) {
+    }
+}

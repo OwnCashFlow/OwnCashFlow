@@ -2,6 +2,7 @@ package io.github.owncashflow.household;
 
 import io.github.owncashflow.category.StarterCategories.Language;
 import io.github.owncashflow.household.HouseholdService.AlreadySetUpException;
+import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.Role;

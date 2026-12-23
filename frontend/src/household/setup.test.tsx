@@ -59,7 +59,13 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         household,
       },
     ],
-    "GET /api/v1/currencies": [200, ["CHF", "EUR"]],
+    "GET /api/v1/currencies": [
+      200,
+      [
+        { code: "CHF", decimals: 2 },
+        { code: "EUR", decimals: 2 },
+      ],
+    ],
     "POST /api/v1/household": [setupStatus, { detail: "The reason." }],
   };
   const known = answers[`${request.method} ${request.url}`];

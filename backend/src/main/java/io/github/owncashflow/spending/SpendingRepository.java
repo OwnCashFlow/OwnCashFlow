@@ -1,0 +1,126 @@
+package io.github.owncashflow.spending;
+
+import io.github.owncashflow.spending.Spending.SpendingCategory;
+import io.github.owncashflow.spending.Spending.SpendingPayer;
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class SpendingRepository {
+
+    private static final String SELECT = """
+            SELECT s.id, s.spent_on, s.amount, s.currency, s.exchange_rate, s.rate_direction, s.base_amount, s.note,
+                   s.category_id, c.name AS category_name, s.paid_by, u.display_name AS payer_name
+            FROM spending s
+            JOIN app_user u ON u.id = s.paid_by
+            LEFT JOIN category c ON c.id = s.category_id
+            WHERE s.household_id = :householdId
+            """;
+
+    private final JdbcClient jdbcClient;
+
+    SpendingRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    /** Finds nothing if the spending belongs to another household. */
+    Optional<Spending> find(UUID householdId, UUID id) {
+        return jdbcClient.sql(SELECT + "AND s.id = :id")
+                .param("householdId", householdId)
+                .param("id", id)
+                .query(SpendingRepository::spending)
+                .optional();
+    }
+
+    /** The last ones created come first, because the IDs are in creation order. */
+    List<Spending> findRecent(UUID householdId, int limit) {
+        return jdbcClient.sql(SELECT + "ORDER BY s.id DESC LIMIT :limit")
+                .param("householdId", householdId)
+                .param("limit", limit)
+                .query(SpendingRepository::spending)
+                .list();
+    }
+
+    /** Returns the ID. The database refuses a category or payer of another household. */
+    UUID create(UUID householdId, NewSpending spending) {
+        return jdbcClient.sql("""
+                        INSERT INTO spending (household_id, paid_by, category_id, spent_on, amount, currency,
+                                              exchange_rate, rate_direction, base_amount, note)
+                        VALUES (:householdId, :paidBy, :categoryId, :spentOn, :amount, :currency,
+                                :exchangeRate, :rateDirection, :baseAmount, :note)
+                        RETURNING id
+                        """)
+                .param("householdId", householdId)
+                .param("paidBy", spending.paidBy())
+                .param("categoryId", spending.categoryId())
+                .param("spentOn", spending.spentOn())
+                .param("amount", spending.amount())
+                .param("currency", spending.currency())
+                .param("exchangeRate", spending.exchangeRate())
+                .param("rateDirection", spending.rateDirection().name())
+                .param("baseAmount", spending.baseAmount())
+                .param("note", spending.note())
+                .query(UUID.class)
+                .single();
+    }
+
+    /** Also finds archived categories. */
+    boolean hasCategory(UUID householdId, UUID categoryId) {
+        return jdbcClient.sql("""
+                        SELECT EXISTS (SELECT 1 FROM category WHERE household_id = :householdId AND id = :categoryId)
+                        """)
+                .param("householdId", householdId)
+                .param("categoryId", categoryId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** Also finds inactive members. */
+    boolean hasMember(UUID householdId, UUID userId) {
+        return jdbcClient.sql("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM household_member WHERE household_id = :householdId AND user_id = :userId
+                        )
+                        """)
+                .param("householdId", householdId)
+                .param("userId", userId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    private static Spending spending(ResultSet row, int rowNumber) throws SQLException {
+        UUID categoryId = row.getObject("category_id", UUID.class);
+        return new Spending(
+                row.getObject("id", UUID.class),
+                row.getObject("spent_on", LocalDate.class),
+                row.getBigDecimal("amount"),
+                row.getString("currency"),
+                row.getBigDecimal("exchange_rate"),
+                RateDirection.valueOf(row.getString("rate_direction")),
+                row.getBigDecimal("base_amount"),
+                categoryId == null ? null : new SpendingCategory(categoryId, row.getString("category_name")),
+                new SpendingPayer(row.getObject("paid_by", UUID.class), row.getString("payer_name")),
+                row.getString("note"));
+    }
+
+    /** A spending whose values have been checked. */
+    record NewSpending(
+            UUID paidBy,
+            @Nullable UUID categoryId,
+            LocalDate spentOn,
+            BigDecimal amount,
+            String currency,
+            BigDecimal exchangeRate,
+            RateDirection rateDirection,
+            BigDecimal baseAmount,
+            @Nullable String note) {
+    }
+}

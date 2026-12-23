@@ -1,0 +1,263 @@
+package io.github.owncashflow.spending;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.user.TestUsers;
+import io.github.owncashflow.user.TestUsers.TestUser;
+import java.time.LocalDate;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestUsers.class)
+class SpendingEndpointTest {
+
+    private static final String SPENDINGS = "/api/v1/spendings";
+    private static final String TOKEN = "X-Auth-Token";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TestUsers testUsers;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    /** A member called Alex, of a household with the base currency EUR. */
+    private TestUser member;
+    private String token;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        member = testUsers.addMember(false);
+        token = tokenOf(member);
+    }
+
+    @Test
+    void storesAForeignSpendingAsEntered() throws Exception {
+        UUID category = addCategory(member, "Eating out", false);
+
+        String added = add(token, """
+                {"spentOn": "2026-12-20", "amount": "1000", "currency": "CZK",
+                 "exchangeRate": "25.30", "rateDirection": "FROM_BASE",
+                 "categoryId": "%s", "paidBy": "%s", "note": " Pizza "}
+                """.formatted(category, member.id()))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        String expected = """
+                {"id": "%s", "spentOn": "2026-12-20", "amount": "1000.00", "currency": "CZK",
+                 "exchangeRate": "25.3", "rateDirection": "FROM_BASE", "baseAmount": "39.53",
+                 "category": {"id": "%s", "name": "Eating out"},
+                 "paidBy": {"userId": "%s", "displayName": "Alex"}, "note": "Pizza"}
+                """.formatted(JsonPath.<String>read(added, "$.id"), category, member.id());
+        recent(token).andExpect(status().isOk())
+                .andExpect(content().json("[" + expected + "]", JsonCompareMode.STRICT))
+                .andExpect(content().json("[" + added + "]", JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "missing", value = {
+            "missing, missing", "'\"exchangeRate\": \"1.0\",', '\"rateDirection\": \"TO_BASE\",'"})
+    void theBaseCurrencyNeedsNoRate(String rate, String direction) throws Exception {
+        add(token, """
+                {"spentOn": "%s", "amount": "8.5", "currency": "EUR", %s %s "paidBy": "%s", "note": "Parcel"}
+                """.formatted(LocalDate.now().plusDays(1), rate == null ? "" : rate,
+                        direction == null ? "" : direction, member.id()))
+                .andExpect(status().isCreated())
+                .andExpect(content().json("""
+                        {"amount": "8.50", "exchangeRate": "1", "rateDirection": "TO_BASE", "baseAmount": "8.50",
+                         "category": null, "note": "Parcel"}
+                        """));
+    }
+
+    /** Each case replaces one field of a valid request with raw JSON. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "amount        | 100",
+            "amount        | 12.5",
+            "amount        | \"1e3\"",
+            "amount        | \"0\"",
+            "amount        | \"1.234\"",
+            "amount        | null",
+            "exchangeRate  | 0.92",
+            "exchangeRate  | \"0\"",
+            "exchangeRate  | null",
+            "rateDirection | null",
+            "rateDirection | \"SIDEWAYS\"",
+            // The rate and direction of the request don't fit the base currency.
+            "currency      | \"EUR\"",
+            "currency      | \"DEM\"",
+            "currency      | \"usd\"",
+            "spentOn       | \"1999-12-31\"",
+            "spentOn       | \"DAY_AFTER_TOMORROW\"",
+            "spentOn       | null",
+            "paidBy        | null",
+            "note          | null",
+            "note          | \" \"",
+            "note          | \"Pizza\\u0000\"",
+            "note          | \"TOO_LONG\"",
+    })
+    void refusesInvalidSpendings(String field, String value) throws Exception {
+        String valid = """
+                {"spentOn": "2000-01-01", "amount": "100", "currency": "USD", "exchangeRate": "0.92",
+                 "rateDirection": "TO_BASE", "categoryId": null, "paidBy": "%s", "note": "Pizza"}
+                """.formatted(member.id());
+        String invalid = valid.replaceFirst(
+                "\"" + field + "\": (null|\"[^\"]*\")",
+                Matcher.quoteReplacement("\"" + field + "\": " + value
+                        .replace("DAY_AFTER_TOMORROW", LocalDate.now().plusDays(2).toString())
+                        .replace("TOO_LONG", "a".repeat(501))));
+
+        add(token, invalid)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+        recent(token).andExpect(jsonPath("$", hasSize(0)));
+        add(token, valid).andExpect(status().isCreated());
+    }
+
+    @Test
+    void acceptsAnArchivedCategoryAndAnInactiveMember() throws Exception {
+        UUID archived = addCategory(member, "Hobbies", true);
+        TestUser inactive = testUsers.add(false);
+        jdbcClient.sql("""
+                        INSERT INTO household_member (household_id, user_id, role)
+                        SELECT household_id, ?, 'MEMBER' FROM household_member WHERE user_id = ?
+                        """)
+                .params(inactive.id(), member.id()).update();
+        testUsers.deactivate(inactive);
+
+        add(token, inEuros("2026-12-20", archived, inactive.id()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.category.name").value("Hobbies"))
+                .andExpect(jsonPath("$.paidBy.userId").value(inactive.id().toString()));
+    }
+
+    @Test
+    void recentAreTheLast20EnteredWhateverTheirDate() throws Exception {
+        UUID category = addCategory(member, "Groceries", false);
+        for (int day = 21; day >= 1; day--) {
+            add(token, inEuros("2026-12-%02d".formatted(day), category, member.id()))
+                    .andExpect(status().isCreated());
+        }
+
+        recent(token)
+                .andExpect(jsonPath("$", hasSize(20)))
+                .andExpect(jsonPath("$[0].spentOn").value("2026-12-01"))
+                .andExpect(jsonPath("$[19].spentOn").value("2026-12-20"));
+    }
+
+    @Test
+    void eachHouseholdSeesAndUsesOnlyItsOwn() throws Exception {
+        TestUser other = testUsers.addMember(false);
+        String otherToken = tokenOf(other);
+        UUID category = addCategory(member, "Pets", false);
+        UUID otherCategory = addCategory(other, "Pets", false);
+        add(token, inEuros("2026-12-20", category, member.id())).andExpect(status().isCreated());
+
+        recent(otherToken).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        // The same answers, so that nobody learns whether an ID exists in another household.
+        for (UUID foreignOrUnknown : new UUID[] {otherCategory, UUID.randomUUID()}) {
+            add(token, inEuros("2026-12-20", foreignOrUnknown, member.id()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Your household has no such category."));
+        }
+        for (UUID foreignOrUnknown : new UUID[] {other.id(), UUID.randomUUID()}) {
+            add(token, inEuros("2026-12-20", category, foreignOrUnknown))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Your household has no such member."));
+        }
+
+        recent(token).andExpect(jsonPath("$", hasSize(1)));
+        recent(otherToken).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void notesStayOutOfTheLog(CapturedOutput output) throws Exception {
+        String secret = "Surprise" + UUID.randomUUID().toString().replace("-", "");
+        String body = """
+                {"spentOn": "2026-12-20", "amount": "%s", "currency": "EUR", "paidBy": "%s", "note": %s}
+                """;
+
+        add(token, body.formatted("5", member.id(), "\"" + secret + "\"")).andExpect(status().isCreated());
+        add(token, body.formatted("0", member.id(), "\"" + secret + "\"")).andExpect(status().isBadRequest());
+        // Jackson's message about this contains the note.
+        add(token, body.formatted("5", member.id(), secret)).andExpect(status().isBadRequest());
+        // An unexpected error of the database would be logged with its message.
+        Exception exception = assertThrows(DataIntegrityViolationException.class, () -> jdbcClient.sql("""
+                        INSERT INTO spending (household_id, paid_by, spent_on, amount, currency, exchange_rate,
+                                              rate_direction, base_amount, note)
+                        SELECT household_id, user_id, '2026-12-20', -1, 'EUR', 1, 'TO_BASE', 1, ?
+                        FROM household_member WHERE user_id = ?
+                        """)
+                .params(secret, member.id()).update());
+
+        assertFalse(exception.getMessage().contains(secret), "The database error contains the note.");
+        assertFalse(output.getAll().contains(secret), "The log contains the note.");
+    }
+
+    private static String inEuros(String date, UUID categoryId, UUID paidBy) {
+        return """
+                {"spentOn": "%s", "amount": "43.10", "currency": "EUR", "categoryId": "%s", "paidBy": "%s"}
+                """.formatted(date, categoryId, paidBy);
+    }
+
+    private ResultActions add(String token, String spending) throws Exception {
+        return mockMvc.perform(post(SPENDINGS)
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(spending));
+    }
+
+    private ResultActions recent(String token) throws Exception {
+        return mockMvc.perform(get(SPENDINGS + "/recent").header(TOKEN, token));
+    }
+
+    /** Adds a category to the household of the user. */
+    private UUID addCategory(TestUser user, String name, boolean archived) {
+        return jdbcClient.sql("""
+                        INSERT INTO category (household_id, name, archived)
+                        SELECT household_id, ?, ? FROM household_member WHERE user_id = ?
+                        RETURNING id
+                        """)
+                .params(name, archived, user.id())
+                .query(UUID.class).single();
+    }
+
+    private String tokenOf(TestUser user) throws Exception {
+        return mockMvc.perform(post("/api/v1/session")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"%s\", \"password\": \"%s\"}"
+                                .formatted(user.username(), TestUsers.PASSWORD)))
+                .andReturn().getResponse().getHeader(TOKEN);
+    }
+}

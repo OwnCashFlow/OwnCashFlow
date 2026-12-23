@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] `GET /api/v1/currencies` with the number of decimals, and the setup page that uses it
-- [ ] Money rules with their table of cases
-- [ ] Migration `V1_5`, `POST /api/v1/spendings`, `GET /api/v1/spendings/recent`, endpoint tests, API description and client
+- [x] `GET /api/v1/currencies` with the number of decimals, and the setup page that uses it
+- [x] Money rules with their table of cases
+- [x] Migration `V1_5`, `POST /api/v1/spendings`, `GET /api/v1/spendings/recent`, endpoint tests, API description and client
 - [ ] `scripts/check`, `scripts/smoke`, `scripts/e2e`, code review, PR description
 
 ## Next step
 
-The currencies.
+`scripts/check frontend`, `scripts/smoke`, `scripts/e2e`, then the code review.
 
 ## Notes for the next session
 

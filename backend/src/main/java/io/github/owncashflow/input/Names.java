@@ -1,4 +1,4 @@
-package io.github.owncashflow.household;
+package io.github.owncashflow.input;
 
 /** The rules for the names of households and people. */
 public final class Names {
@@ -10,7 +10,7 @@ public final class Names {
     private Names() {
     }
 
-    static String checkedHouseholdName(String name) {
+    public static String checkedHouseholdName(String name) {
         return checked(name, "The household name", MAX_HOUSEHOLD_NAME_LENGTH);
     }
 
@@ -29,6 +29,11 @@ public final class Names {
             throw new InvalidInputException(label + " contains characters that can't be used.");
         }
         return stripped;
+    }
+
+    /** Notes on spendings follow the same rules, with the limit of the table spending. */
+    public static String checkedNote(String note) {
+        return checked(note, "The note", 500);
     }
 
     /** Line breaks and the like. PostgreSQL can't store some of them, nor halves of surrogate pairs. */

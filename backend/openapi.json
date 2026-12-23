@@ -149,7 +149,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "type" : "string"
+                    "$ref" : "#/components/schemas/CurrencyResponse"
                   }
                 }
               }
@@ -552,6 +552,75 @@
         "tags" : [ "session-controller" ]
       }
     },
+    "/api/v1/spendings" : {
+      "post" : {
+        "operationId" : "addSpending",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SpendingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpendingResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          }
+        },
+        "tags" : [ "spending-controller" ]
+      }
+    },
+    "/api/v1/spendings/recent" : {
+      "get" : {
+        "operationId" : "recentSpendings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SpendingResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          }
+        },
+        "tags" : [ "spending-controller" ]
+      }
+    },
     "/api/v1/status" : {
       "get" : {
         "operationId" : "status",
@@ -660,6 +729,19 @@
           }
         },
         "required" : [ "newPassword" ]
+      },
+      "CurrencyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "decimals" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "decimals" ]
       },
       "Household" : {
         "type" : "object",
@@ -811,6 +893,129 @@
           }
         },
         "required" : [ "password", "username" ]
+      },
+      "SpendingCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "SpendingPayer" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "displayName", "userId" ]
+      },
+      "SpendingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "format" : "uuid"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "exchangeRate" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "note" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "paidBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rateDirection" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "enum" : [ "TO_BASE", "FROM_BASE" ]
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "spentOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "amount", "currency", "paidBy", "spentOn" ]
+      },
+      "SpendingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "baseAmount" : {
+            "type" : "string"
+          },
+          "category" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SpendingCategory"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "exchangeRate" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "paidBy" : {
+            "$ref" : "#/components/schemas/SpendingPayer"
+          },
+          "rateDirection" : {
+            "type" : "string",
+            "enum" : [ "TO_BASE", "FROM_BASE" ]
+          },
+          "spentOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "amount", "baseAmount", "currency", "exchangeRate", "id", "paidBy", "rateDirection", "spentOn" ]
       },
       "StatusResponse" : {
         "type" : "object",
