@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #42
-- **Branch:** `feat/42-members`
-- **Updated:** 2026-12-23
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `GET` and `POST /api/v1/household/members`; update the API description
-- [x] Frontend: `/members` with adding a member and showing the temporary password; menu item
-- [x] Try it in the running app
+None.
 
 ## Next step
 
-Run `/code-review`, fix confirmed findings, finish the PR.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

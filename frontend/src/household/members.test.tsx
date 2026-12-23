@@ -7,7 +7,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import MembersPage from "@/app/(app)/members/page";
 import { startBackend, stopBackend } from "@/test/backend";
@@ -16,17 +15,27 @@ import { addMember } from "./actions";
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 const PASSWORD = "k7mq-x2vd-9hbt-w4nc";
 
+const { connection, refresh } = vi.hoisted(() => ({
+  connection: { lost: false },
+  refresh: vi.fn(),
+}));
+
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => ({ value: SESSION_ID }) }),
+  cookies: async () => {
+    if (connection.lost) {
+      throw new Error("Failed to fetch");
+    }
+    return { get: () => ({ value: SESSION_ID }) };
+  },
 }));
 
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
+  unstable_rethrow: () => {},
+  useRouter: () => ({ refresh }),
 }));
-
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const SAM = {
   userId: "1",
@@ -54,6 +63,7 @@ let received: string | undefined;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  connection.lost = false;
   role = "OWNER";
   addAnswer = [201, ADDED];
   received = undefined;
@@ -104,8 +114,9 @@ function enteredForm() {
 }
 
 /** Fills in the dialog on the page and sends it. */
-async function addAlex() {
+async function addAlex({ connectionLost = false } = {}) {
   render(await MembersPage());
+  connection.lost = connectionLost;
   fireEvent.click(screen.getByRole("button", { name: "Add member" }));
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Name"), {
@@ -135,13 +146,12 @@ test("everyone sees the members, but only the owner can add one", async () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-test("adding returns the password and updates the list", async () => {
+test("adding returns the password", async () => {
   await startBackend(answer);
 
   expect(await addMember(enteredForm())).toEqual({ ...ENTERED, added: ADDED });
 
   expect(JSON.parse(received ?? "")).toEqual(ENTERED);
-  expect(revalidatePath).toHaveBeenCalledWith("/members");
 });
 
 test("a failed attempt says why and keeps what was entered", async () => {
@@ -162,7 +172,7 @@ test("a failed attempt says why and keeps what was entered", async () => {
   await stopBackend();
   expect(await addMember(enteredForm())).toEqual({
     ...ENTERED,
-    error: "The server is unavailable. Try again in a moment.",
+    error: expect.stringContaining("may have been added anyway"),
   });
 });
 
@@ -179,8 +189,11 @@ test("the dialog shows the password until Done, and then forgets it", async () =
 
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByText(PASSWORD)).toBeDefined();
+  // A failing refresh would replace the page, so it has to wait.
+  expect(refresh).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(refresh).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Add member" }));
   const name = await screen.findByLabelText<HTMLInputElement>("Name");
@@ -197,4 +210,15 @@ test("without a clipboard, copying selects the password", async () => {
 
   await screen.findByText(/doesn't allow this button to copy/);
   expect(window.getSelection()?.toString()).toBe(PASSWORD);
+});
+
+test("a lost connection keeps the dialog and what was entered", async () => {
+  await startBackend(answer);
+  await addAlex({ connectionLost: true });
+
+  await screen.findByText(/connection failed.*may have been added anyway/);
+  const name = screen.getByLabelText<HTMLInputElement>("Name");
+  expect(name.value).toBe(ENTERED.displayName);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(refresh).toHaveBeenCalledOnce();
 });

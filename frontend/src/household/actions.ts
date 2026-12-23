@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
@@ -72,7 +71,7 @@ export async function addMember(form: FormData): Promise<AddMemberState> {
     body: entered,
   });
   if (data?.temporaryPassword) {
-    revalidatePath("/members");
+    // Doesn't refresh the page: if that failed, the error page would replace the password.
     return { ...entered, added: data };
   }
   if (response?.status === 401) {
@@ -92,6 +91,8 @@ export async function addMember(form: FormData): Promise<AddMemberState> {
   );
   return {
     ...entered,
-    error: "The server is unavailable. Try again in a moment.",
+    // The answer may have been lost after the member was added.
+    error:
+      "The server is unavailable. The member may have been added anyway, so check the list before you try again.",
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { useState, useTransition } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,25 +27,49 @@ const EMPTY: AddMemberState = { displayName: "", username: "" };
 /** A button that opens a dialog, which first asks for the new member and then shows the temporary password. */
 export function AddMember() {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(
-    (_previous: AddMemberState, form: FormData | "reset") =>
-      form === "reset" ? EMPTY : addMember(form),
-    EMPTY,
-  );
+  const [state, setState] = useState(EMPTY);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
   // Closing now would lose the password, which can't be shown again. Only Done closes the dialog then.
   const mustStay = pending || state.added !== undefined;
+
+  function openEmpty() {
+    setState(EMPTY);
+    setOpen(true);
+  }
+
+  function close() {
+    setOpen(false);
+    // After an error too, because the member may have been added.
+    if (state.added || state.error) {
+      router.refresh();
+    }
+  }
+
+  function submit(form: FormData) {
+    startTransition(async () => {
+      const result = await addMember(form).catch((error): AddMemberState => {
+        // Next.js redirects by throwing.
+        unstable_rethrow(error);
+        return {
+          displayName: String(form.get("displayName") ?? ""),
+          username: String(form.get("username") ?? ""),
+          error:
+            "The connection failed. The member may have been added anyway, so check the list before you try again.",
+        };
+      });
+      startTransition(() => setState(result));
+    });
+  }
 
   return (
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (nextOpen || !mustStay) {
-          setOpen(nextOpen);
-        }
-      }}
-      onOpenChangeComplete={(nowOpen) => {
-        if (!nowOpen) {
-          startTransition(() => action("reset"));
+        if (nextOpen) {
+          openEmpty();
+        } else if (!mustStay) {
+          close();
         }
       }}
     >
@@ -55,7 +80,7 @@ export function AddMember() {
             displayName={state.added.member.displayName}
             username={state.added.member.username}
             password={state.added.temporaryPassword}
-            onDone={() => setOpen(false)}
+            onDone={close}
           />
         ) : (
           <>
@@ -65,7 +90,7 @@ export function AddMember() {
                 You get a temporary password to pass on.
               </DialogDescription>
             </DialogHeader>
-            <form action={action}>
+            <form action={submit}>
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="display-name">Name</FieldLabel>
