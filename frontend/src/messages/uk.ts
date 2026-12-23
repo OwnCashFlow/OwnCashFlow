@@ -66,7 +66,7 @@ export const uk: Messages = {
     title: "Додати учасника",
     description: "Ви отримаєте тимчасовий пароль, який треба передати.",
     name: "Ім’я",
-    usernameRule: "Для входу. Змінити його пізніше не можна.",
+    usernameRule: "Для входу. Змінити його пізніше неможливо.",
     submit: "Додати",
   },
   memberActions: {
