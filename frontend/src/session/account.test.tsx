@@ -1,8 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AccountPage from "@/app/(app)/account/page";
 import { startBackend, stopBackend } from "@/test/backend";
+import { renderPage } from "@/test/render";
 import { SESSION_COOKIE } from "./session";
 
 const { cookieStore, revalidatePath } = vi.hoisted(() => ({
@@ -76,7 +77,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
 
 async function openPage() {
   await startBackend(answer);
-  render(await AccountPage());
+  await renderPage(AccountPage);
 }
 
 function enter(label: string, value: string) {
@@ -120,7 +121,10 @@ test("a rejected name stays in the form, with the reason", async () => {
 
   saveName(" ");
 
-  expect((await screen.findByRole("alert")).textContent).toBe("The reason.");
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("The reason.");
+  // Errors are in English whatever the language of the page is.
+  expect(alert.lang).toBe("en");
   expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe(" ");
 });
 

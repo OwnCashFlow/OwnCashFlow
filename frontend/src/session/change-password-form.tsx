@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +22,7 @@ export function ChangePasswordForm({
   username: string;
   askCurrent?: boolean;
 }) {
+  const t = useTranslations("password");
   const [state, action, pending] = useActionState(
     askCurrent ? changePassword : replaceTemporaryPassword,
     {},
@@ -42,7 +44,7 @@ export function ChangePasswordForm({
             {askCurrent && (
               <Field>
                 <FieldLabel htmlFor="current-password">
-                  Current password
+                  {t("current")}
                 </FieldLabel>
                 <Input
                   id="current-password"
@@ -54,7 +56,7 @@ export function ChangePasswordForm({
               </Field>
             )}
             <Field>
-              <FieldLabel htmlFor="new-password">New password</FieldLabel>
+              <FieldLabel htmlFor="new-password">{t("new")}</FieldLabel>
               <Input
                 id="new-password"
                 name="newPassword"
@@ -64,12 +66,12 @@ export function ChangePasswordForm({
                 required
               />
               <FieldDescription id="new-password-rule">
-                At least 12 characters
+                {t("rule")}
               </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="repeated-password">
-                Repeat new password
+                {t("repeat")}
               </FieldLabel>
               <Input
                 id="repeated-password"
@@ -80,18 +82,15 @@ export function ChangePasswordForm({
               />
             </Field>
             <Button type="submit" size="lg" disabled={pending}>
-              {askCurrent ? "Change password" : "Save"}
+              {askCurrent ? t("change") : t("save")}
             </Button>
             {state.changed && !pending && (
               <Alert role="status">
-                <AlertDescription>
-                  Your password is changed. You are signed out on all other
-                  devices.
-                </AlertDescription>
+                <AlertDescription>{t("changed")}</AlertDescription>
               </Alert>
             )}
             {state.error && !pending && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" lang="en">
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             )}

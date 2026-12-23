@@ -1,11 +1,14 @@
 import { backendOptions } from "@/api/backend";
 import { currencies } from "@/api/generated";
+import type { Language } from "@/i18n/language";
 import { sessionHeaders } from "@/session/session";
 
 export type Currency = { code: string; name: string };
 
-/** Runs on the server only. The backend knows the codes, and Node.js their English names. */
-export async function fetchCurrencies(): Promise<Currency[]> {
+/** Runs on the server only. The backend knows the codes, and Node.js their names. */
+export async function fetchCurrencies(
+  language: Language,
+): Promise<Currency[]> {
   const { data, error } = await currencies({
     ...backendOptions(),
     headers: await sessionHeaders(),
@@ -15,6 +18,6 @@ export async function fetchCurrencies(): Promise<Currency[]> {
       cause: error,
     });
   }
-  const names = new Intl.DisplayNames("en", { type: "currency" });
+  const names = new Intl.DisplayNames(language, { type: "currency" });
   return data.map((code) => ({ code, name: names.of(code) ?? code }));
 }

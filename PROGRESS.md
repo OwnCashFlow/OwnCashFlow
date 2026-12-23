@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Translate home, setup, change password, members and account; sort members and name currencies by language
+- [x] Translate home, setup, change password, members and account; sort members and name currencies by language
 - [ ] End-to-end test and check at phone size in both languages
 - [ ] Code review, PR description
 

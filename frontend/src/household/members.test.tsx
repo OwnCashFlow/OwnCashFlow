@@ -2,7 +2,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -10,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import MembersPage from "@/app/(app)/members/page";
 import { startBackend, stopBackend } from "@/test/backend";
+import { renderPage } from "@/test/render";
 import { addMember, resetPassword, setMemberActive } from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
@@ -64,6 +64,7 @@ const ADDED = {
   temporaryPassword: PASSWORD,
 };
 
+let members: object[];
 let role: string;
 let addAnswer: [number, unknown];
 let changeAnswer: [number, unknown];
@@ -74,6 +75,7 @@ let requests: string[];
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   connection.lost = false;
+  members = [SAM, KIM, ZOE];
   role = "OWNER";
   addAnswer = [201, ADDED];
   changeAnswer = [200, { ...ZOE, active: false }];
@@ -107,7 +109,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         household: { id: "9", name: "Our home", baseCurrency: "EUR", role },
       },
     ],
-    "GET /api/v1/household/members": [200, [SAM, KIM, ZOE]],
+    "GET /api/v1/household/members": [200, members],
     "POST /api/v1/household/members": addAnswer,
     "PATCH /api/v1/household/members/2": changeAnswer,
     "PATCH /api/v1/household/members/4": changeAnswer,
@@ -132,7 +134,7 @@ function enteredForm() {
 
 /** Fills in the dialog on the page and sends it. */
 async function addAlex({ connectionLost = false } = {}) {
-  render(await MembersPage());
+  await renderPage(MembersPage);
   connection.lost = connectionLost;
   fireEvent.click(screen.getByRole("button", { name: "Add member" }));
   const dialog = await screen.findByRole("dialog");
@@ -147,7 +149,7 @@ async function addAlex({ connectionLost = false } = {}) {
 
 test("everyone sees the members, but only the owner can add or change them", async () => {
   await startBackend(answer);
-  render(await MembersPage());
+  await renderPage(MembersPage);
 
   const [sam, kim] = screen
     .getAllByRole("listitem")
@@ -163,9 +165,29 @@ test("everyone sees the members, but only the owner can add or change them", asy
 
   cleanup();
   role = "MEMBER";
-  render(await MembersPage());
+  await renderPage(MembersPage);
   expect(screen.getAllByRole("listitem")).toHaveLength(3);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("the owner comes first, then the names in the order of the chosen language", async () => {
+  const named = (displayName: string) => ({
+    ...ZOE,
+    userId: displayName,
+    displayName,
+  });
+  // As PostgreSQL sorts them.
+  members = [SAM, ..."ГДЕЖИЙЯҐЄІЇ"].map((member) =>
+    typeof member === "string" ? named(member) : member,
+  );
+  await startBackend(answer);
+  await renderPage(MembersPage, "uk");
+
+  const names = screen
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector("[data-slot=item-title]")?.textContent);
+  expect(names.join("")).toBe("SamГҐДЕЄЖИІЇЙЯ");
+  expect(screen.getByText("Власник")).toBeDefined();
 });
 
 test("a failed attempt says why and keeps what was entered", async () => {
@@ -246,7 +268,7 @@ async function openActions(name: string) {
 
 /** Chooses an action for Zoe and returns the confirmation. */
 async function chooseForZoe(action: string) {
-  render(await MembersPage());
+  await renderPage(MembersPage);
   await openActions("Zoe");
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
   return screen.findByRole("alertdialog");
@@ -294,7 +316,7 @@ test("deactivating asks first, and Cancel changes nothing", async () => {
 
 test("an inactive member can only be reactivated, without a confirmation", async () => {
   await startBackend(answer);
-  render(await MembersPage());
+  await renderPage(MembersPage);
   const entries = await openActions("Kim");
   expect(entries.map((entry) => entry.textContent)).toEqual(["Reactivate"]);
 
@@ -306,7 +328,7 @@ test("an inactive member can only be reactivated, without a confirmation", async
 
 test("a failed reactivation opens a dialog with the reason", async () => {
   await startBackend(answer);
-  render(await MembersPage());
+  await renderPage(MembersPage);
   const [reactivate] = await openActions("Kim");
   connection.lost = true;
   fireEvent.click(reactivate);

@@ -1,9 +1,13 @@
 import { backendOptions } from "@/api/backend";
 import { members, type Member } from "@/api/generated";
+import type { Language } from "@/i18n/language";
 import { sessionHeaders } from "@/session/session";
 
-/** Runs on the server only. The members of the household of the person who is signed in. */
-export async function fetchMembers(): Promise<Member[]> {
+/**
+ * Runs on the server only. The members of the household of the person who is signed in: the owner first,
+ * then by name. The backend's order doesn't know the language, and puts Ґ, Є, І and Ї after Я.
+ */
+export async function fetchMembers(language: Language): Promise<Member[]> {
   const { data, error } = await members({
     ...backendOptions(),
     headers: await sessionHeaders(),
@@ -13,5 +17,11 @@ export async function fetchMembers(): Promise<Member[]> {
       cause: error,
     });
   }
-  return data;
+  const { compare } = new Intl.Collator(language);
+  return data.sort(
+    (a, b) =>
+      Number(b.role === "OWNER") - Number(a.role === "OWNER") ||
+      compare(a.displayName, b.displayName) ||
+      compare(a.username, b.username),
+  );
 }
