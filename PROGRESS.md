@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #40
+- **Branch:** `feat/40-replace-temporary-password`
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] Backend: `PUT /api/v1/account/password`; update the API description
+- [ ] Frontend: `/change-password`, and lead every other page there while a change is required
+- [ ] Try it in the running app
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Backend: add the `account` package with the endpoint.
 
 ## Notes for the next session
 
