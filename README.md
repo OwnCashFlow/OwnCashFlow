@@ -2,7 +2,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can start the app, but it only shows a status page so far.
+> **Status:** early development. You can start the app and sign in, but not log spendings yet.
 
 ## Planned for version 1.0
 
@@ -35,9 +35,15 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    docker compose up --detach --wait
    ```
 
-4. Open <http://localhost:3000>. The page shows the app version and the schema version.
+4. Open <http://localhost:3000>. Version 0.1.0 shows only its status there. Newer versions ask you to sign in: the username is `owner`, and this shows the password, which is logged only once, at the first start:
 
-By default the app is reachable only from the machine it runs on. It has no encryption of its own yet, so think twice before changing that.
+   ```sh
+   docker compose logs backend | grep "Temporary password"
+   ```
+
+The page `/status` shows the app version and the schema version without signing in.
+
+By default the app is reachable only from the machine it runs on. To use it from other devices, put a [reverse proxy](#behind-a-reverse-proxy) in front of it.
 
 Run these in the same folder:
 
@@ -48,6 +54,22 @@ Run these in the same folder:
 | `docker compose down --volumes` | Stops the app and **deletes all data** |
 
 If the very first start is interrupted, the database can be left incomplete: the app doesn't start, and `docker compose logs database` says that the database "owncashflow" does not exist. There is no data to lose at that point, so run `docker compose down --volumes` and start again.
+
+### Behind a reverse proxy
+
+The app speaks only plain HTTP. Without encryption, others on the network can read passwords, so use it that way only on the machine itself. For everything else, let a reverse proxy handle HTTPS. In [Nginx Proxy Manager](https://nginxproxymanager.com):
+
+1. Add a proxy host with your domain name. Choose the scheme `http`, and enter the address of the machine that runs the app and its port, 3000 by default.
+2. On the "SSL" tab, choose a certificate and turn on "Force SSL".
+
+The default `BIND_ADDRESS=127.0.0.1` can't be reached by a proxy in another container or on another machine. In `.env`, set it to an address of this machine that the proxy can reach, run `docker compose up --detach --wait`, and close the port to everyone but the proxy. Test that from another device, because ports published by Docker can bypass firewalls such as `ufw`.
+
+Any other proxy works too if it passes on the original `Host` header and sends `X-Forwarded-Proto: https`. Nginx Proxy Manager does both by default. A wrong setup fails in two ways:
+
+| What is missing | What happens |
+|---|---|
+| The original `Host` | Pages open, but every form fails, including signing in. `docker compose logs frontend` shows an error about the `origin` header |
+| `X-Forwarded-Proto: https` | Everything seems to work, but the session cookie isn't marked `Secure`, so the browser would also send it without encryption. The browser's developer tools show the mark next to the cookie `owncashflow_session` |
 
 ### Updating
 

@@ -69,7 +69,7 @@ services:
     healthcheck:
       # The page also loads when the backend is down, after up to 5 seconds.
       # wget would use a proxy from the Docker client's settings even for this address.
-      test: wget -Y off --quiet --output-document /dev/null http://127.0.0.1:3000/
+      test: wget -Y off --quiet --output-document /dev/null http://127.0.0.1:3000/status
       timeout: 10s
       start_period: 60s
       start_interval: 1s

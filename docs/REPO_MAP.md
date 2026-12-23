@@ -16,11 +16,11 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
-| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/` |
+| `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/`. `src/session/` signs people in and out and guards pages |
 | `deploy/` | Reference Docker Compose setup for users, with the published images, and `.env.example` with its settings. `compose.build.yaml` builds the images from the clone instead |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
-| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the page and removes it again. Reuses the Maven downloads of `scripts/check` |
+| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page and removes it again. Reuses the Maven downloads of `scripts/check` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |
 | `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |

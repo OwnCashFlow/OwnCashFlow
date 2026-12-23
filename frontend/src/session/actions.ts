@@ -1,0 +1,71 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { backendOptions } from "@/api/backend";
+import * as api from "@/api/generated";
+import { SESSION_COOKIE, SESSION_HEADER } from "./session";
+
+// The most that browsers allow. The backend decides when the session ends.
+const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
+
+export type SignInState = { username: string; error?: string };
+
+export async function signIn(
+  _previous: SignInState,
+  form: FormData,
+): Promise<SignInState> {
+  // Phone keyboards add a space after a suggested word.
+  const username = String(form.get("username") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+
+  const cookieStore = await cookies();
+  const previousId = cookieStore.get(SESSION_COOKIE)?.value;
+  const { error, response } = await api.signIn({
+    ...backendOptions(),
+    // The backend ends the previous session, whose ID is about to be lost.
+    headers: previousId ? { [SESSION_HEADER]: previousId } : {},
+    body: { username, password },
+  });
+  if (response?.status === 401) {
+    return { username, error: "Wrong username or password." };
+  }
+  const sessionId = response?.ok && response.headers.get(SESSION_HEADER);
+  if (!sessionId) {
+    console.error("Signing in at the backend failed:", response?.status, error);
+    return {
+      username,
+      error: "The server is unavailable. Try again in a moment.",
+    };
+  }
+
+  // Several proxies in a row can send a list such as "https, http". The first entry is the browser's side.
+  // Next.js sets the header to "http" when no proxy sent it.
+  const protocol = (await headers()).get("X-Forwarded-Proto")?.split(",")[0];
+  cookieStore.set(SESSION_COOKIE, sessionId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: COOKIE_MAX_AGE_SECONDS,
+    secure: protocol?.trim() === "https",
+  });
+  redirect("/");
+}
+
+export async function signOut() {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get(SESSION_COOKIE)?.value;
+  if (sessionId) {
+    const { error, response } = await api.signOut({
+      ...backendOptions(),
+      headers: { [SESSION_HEADER]: sessionId },
+    });
+    // 401 means that the session has already ended.
+    if (!response?.ok && response?.status !== 401) {
+      // Without the cookie nobody can use the session any more, and it ends by itself.
+      console.error("Ending the session failed:", response?.status, error);
+    }
+  }
+  cookieStore.delete(SESSION_COOKIE);
+  redirect("/sign-in");
+}
