@@ -1,0 +1,45 @@
+import { Badge } from "@/components/ui/badge";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { fetchMembers } from "@/household/members";
+import { requireSession } from "@/session/session";
+import { AddMember } from "./add-member";
+
+export default async function MembersPage() {
+  const { household } = await requireSession();
+  const members = await fetchMembers();
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Members</h1>
+        {household.role === "OWNER" && <AddMember />}
+      </header>
+      <ItemGroup className="gap-2">
+        {members.map((member) => (
+          <Item key={member.userId} variant="outline" role="listitem">
+            {/* Lets long names wrap instead of pushing the badge out. */}
+            <ItemContent className="min-w-0">
+              <ItemTitle className="line-clamp-none text-base wrap-anywhere">
+                {member.displayName}
+              </ItemTitle>
+              <ItemDescription className="wrap-anywhere">
+                {member.username}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              {member.role === "OWNER" && <Badge>Owner</Badge>}
+              {!member.active && <Badge variant="outline">Inactive</Badge>}
+            </ItemActions>
+          </Item>
+        ))}
+      </ItemGroup>
+    </main>
+  );
+}

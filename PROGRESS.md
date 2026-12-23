@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: `GET` and `POST /api/v1/household/members`; update the API description
-- [ ] Frontend: `/members` with adding a member and showing the temporary password; menu item
-- [ ] Try it in the running app
+- [x] Frontend: `/members` with adding a member and showing the temporary password; menu item
+- [x] Try it in the running app
 
 ## Next step
 
-Frontend: `/members` in `src/app/(app)/members/`, the action in `src/household/actions.ts`.
+Run `/code-review`, fix confirmed findings, finish the PR.
 
 ## Notes for the next session
 

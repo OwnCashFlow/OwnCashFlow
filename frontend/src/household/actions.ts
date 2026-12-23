@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
+import type { AddedMember } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 
 /** What was entered, so that the form can show it again next to the error. */
@@ -41,6 +43,50 @@ export async function setUpHousehold(
   }
   console.error(
     "Setting up the household at the backend failed:",
+    response?.status,
+    error,
+  );
+  return {
+    ...entered,
+    error: "The server is unavailable. Try again in a moment.",
+  };
+}
+
+/** What was entered, so that the form can show it again next to the error, or the new member. */
+export type AddMemberState = {
+  displayName: string;
+  username: string;
+  error?: string;
+  added?: AddedMember;
+};
+
+export async function addMember(form: FormData): Promise<AddMemberState> {
+  const entered = {
+    displayName: String(form.get("displayName") ?? ""),
+    username: String(form.get("username") ?? ""),
+  };
+
+  const { data, error, response } = await api.addMember({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    body: entered,
+  });
+  if (data?.temporaryPassword) {
+    revalidatePath("/members");
+    return { ...entered, added: data };
+  }
+  if (response?.status === 401) {
+    redirect("/sign-in");
+  }
+  // The backend knows the rules, and its reason is written for people.
+  if (
+    (response?.status === 400 || response?.status === 409) &&
+    error?.detail
+  ) {
+    return { ...entered, error: error.detail };
+  }
+  console.error(
+    "Adding a member at the backend failed:",
     response?.status,
     error,
   );

@@ -7,13 +7,15 @@ vi.mock("@/session/actions", () => ({ signOut: vi.fn() }));
 
 afterEach(cleanup);
 
-test("the menu leads home and signs out", async () => {
+test("the menu leads to the pages and signs out", async () => {
   render(<AppHeader />);
 
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 
   const home = await screen.findByRole("menuitem", { name: "Home" });
   expect(home.getAttribute("href")).toBe("/");
+  const members = screen.getByRole("menuitem", { name: "Members" });
+  expect(members.getAttribute("href")).toBe("/members");
   fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   expect(signOut).toHaveBeenCalledOnce();
 });
