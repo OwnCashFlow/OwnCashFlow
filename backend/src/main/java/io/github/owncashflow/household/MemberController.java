@@ -4,6 +4,7 @@ import io.github.owncashflow.household.MemberService.IsOwnerException;
 import io.github.owncashflow.household.MemberService.MemberNotFoundException;
 import io.github.owncashflow.household.MemberService.MemberWithPassword;
 import io.github.owncashflow.household.MemberService.UsernameTakenException;
+import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser;
 import java.util.List;
 import java.util.Objects;

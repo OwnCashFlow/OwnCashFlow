@@ -103,17 +103,18 @@ class OpenApiDescriptionTest {
                             && javaType.isRecord()) {
                         String name = schema.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length());
                         Schema<?> model = context.getDefinedModels().get(name);
-                        model.setRequired(requiredFields(javaType));
-                        allowNull(model);
+                        List<String> required = requiredFields(javaType);
+                        model.setRequired(required);
+                        allowNull(model, required);
                     }
                     return schema;
                 }
             };
         }
 
-        private static void allowNull(Schema<?> model) {
+        private static void allowNull(Schema<?> model, List<String> required) {
             model.getProperties().replaceAll((name, field) ->
-                    model.getRequired().contains(name) || field.getAnyOf() != null
+                    required.contains(name) || field.getAnyOf() != null
                             ? field
                             : new Schema<>().anyOf(List.of(field, new Schema<>().types(Set.of("null")))));
         }

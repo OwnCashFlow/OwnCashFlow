@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] Backend: `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`, tests, API description and client
+- [x] Backend: `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`, tests, API description and client
 - [ ] Frontend: dialog to add and rename, menu to archive and restore, texts, tests
 - [ ] End-to-end test, documents, `scripts/check`, `scripts/e2e`
 - [ ] Code review and PR description
 
 ## Next step
 
-The backend step.
+The frontend step.
 
 ## Notes for the next session
 
