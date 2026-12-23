@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import type { AddedMember } from "@/api/generated";
+import type { MemberWithPassword, ProblemDetail } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 
 /** What was entered, so that the form can show it again next to the error. */
@@ -56,7 +56,7 @@ export type AddMemberState = {
   displayName: string;
   username: string;
   error?: string;
-  added?: AddedMember;
+  added?: MemberWithPassword;
 };
 
 export async function addMember(form: FormData): Promise<AddMemberState> {
@@ -94,5 +94,67 @@ export async function addMember(form: FormData): Promise<AddMemberState> {
     // The answer may have been lost after the member was added.
     error:
       "The server is unavailable. The member may have been added anyway, so check the list before you try again.",
+  };
+}
+
+/** Empty after a success without anything to show. */
+export type ManageMemberState = {
+  error?: string;
+  reset?: MemberWithPassword;
+};
+
+export async function resetPassword(
+  userId: string,
+): Promise<ManageMemberState> {
+  const { data, error, response } = await api.resetPassword({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { userId },
+  });
+  if (data?.temporaryPassword) {
+    return { reset: data };
+  }
+  return managingFailed(response, error);
+}
+
+export async function setMemberActive(
+  userId: string,
+  active: boolean,
+): Promise<ManageMemberState> {
+  const { data, error, response } = await api.changeMember({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { userId },
+    body: { active },
+  });
+  if (data) {
+    return {};
+  }
+  return managingFailed(response, error);
+}
+
+function managingFailed(
+  response: Response | undefined,
+  error: ProblemDetail | undefined,
+): ManageMemberState {
+  if (response?.status === 401) {
+    redirect("/sign-in");
+  }
+  // The backend knows the rules, and its reason is written for people.
+  if (
+    (response?.status === 404 || response?.status === 409) &&
+    error?.detail
+  ) {
+    return { error: error.detail };
+  }
+  console.error(
+    "Changing a member at the backend failed:",
+    response?.status,
+    error,
+  );
+  return {
+    // The answer may have been lost. Every change can be repeated: a second reset gives another password.
+    error:
+      "The server is unavailable. The change may have been made anyway. You can safely try again.",
   };
 }

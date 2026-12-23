@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /** Limits how often someone can try to guess the password of a username. Forgotten when the app restarts. */
 @Component
-class SignInAttempts {
+public class SignInAttempts {
 
     static final int MAX_FAILURES = 10;
     static final Duration PERIOD = Duration.ofMinutes(15);
@@ -61,6 +61,11 @@ class SignInAttempts {
             latest.pollLast();
             return latest.isEmpty() ? null : latest;
         });
+    }
+
+    /** Lifts the block of a username, if there is one. */
+    public synchronized void forget(String username) {
+        failures.remove(shorten(username));
     }
 
     /** Anyone can send names of any length. */

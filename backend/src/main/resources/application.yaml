@@ -17,6 +17,8 @@ spring:
     jdbc:
       # Flyway creates the tables.
       initialize-schema: never
+      # Stores a new session at once instead of at the end of the request, so while its user is still locked.
+      flush-mode: immediate
   mvc:
     # Nothing uses these events, and creating one reads the session, also for public endpoints.
     publish-request-handled-events: false

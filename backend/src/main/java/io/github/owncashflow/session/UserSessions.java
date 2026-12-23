@@ -14,6 +14,13 @@ public class UserSessions {
         this.jdbcClient = jdbcClient;
     }
 
+    public boolean exists(String sessionId) {
+        return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM spring_session WHERE session_id = :sessionId)")
+                .param("sessionId", sessionId)
+                .query(Boolean.class)
+                .single();
+    }
+
     /**
      * Takes part in the caller's transaction, unlike Spring Session's repository. Requests that are still
      * running can't bring a deleted session back: Spring Session only updates it.

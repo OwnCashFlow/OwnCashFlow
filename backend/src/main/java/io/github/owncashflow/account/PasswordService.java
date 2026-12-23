@@ -1,8 +1,10 @@
 package io.github.owncashflow.account;
 
+import io.github.owncashflow.session.SessionUser;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.StoredPassword;
+import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -28,11 +30,17 @@ class PasswordService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /** Also ends all sessions of the user, including the current one. */
+    /** Also ends all sessions of the user, and starts a new one for the request. */
     @Transactional
-    void change(UUID userId, @Nullable String currentPassword, String newPassword) {
+    void change(
+            UUID userId, @Nullable String currentPassword, String newPassword, HttpServletRequest request) {
         // Not taken from the request's user: another request may have changed the password since.
         StoredPassword current = userRepository.lockPassword(userId);
+
+        // The owner may have reset the password since the request started. This person doesn't know the new one.
+        if (!userSessions.exists(request.getSession().getId())) {
+            throw new SessionEndedException();
+        }
 
         // Someone who has to change the password has signed in with it before.
         boolean accepted = currentPassword == null
@@ -54,10 +62,14 @@ class PasswordService {
 
         userRepository.changePassword(userId, passwordEncoder.encode(newPassword));
         userSessions.endAll(userId);
+        SessionUser.startSession(userId, request);
     }
 
     private static PasswordRejectedException notAllowed(String reason) {
         return new PasswordRejectedException("password-not-allowed", reason);
+    }
+
+    static class SessionEndedException extends RuntimeException {
     }
 
     /** The message is shown to the person. */

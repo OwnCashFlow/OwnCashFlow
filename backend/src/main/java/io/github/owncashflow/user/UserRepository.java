@@ -72,6 +72,26 @@ public class UserRepository {
                 .update();
     }
 
+    /** Stores a temporary password, which the user has to change at the next sign-in. */
+    public void resetPassword(UUID id, String passwordHash) {
+        jdbcClient.sql("""
+                        UPDATE app_user
+                        SET password_hash = :passwordHash, password_change_required = TRUE
+                        WHERE id = :id
+                        """)
+                .param("id", id)
+                .param("passwordHash", passwordHash)
+                .update();
+    }
+
+    /** Inactive users can't sign in, but keep their password. */
+    public void setActive(UUID id, boolean active) {
+        jdbcClient.sql("UPDATE app_user SET active = :active WHERE id = :id")
+                .param("id", id)
+                .param("active", active)
+                .update();
+    }
+
     public void changeDisplayName(UUID id, String displayName) {
         jdbcClient.sql("UPDATE app_user SET display_name = :displayName WHERE id = :id")
                 .param("id", id)

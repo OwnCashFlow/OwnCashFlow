@@ -2,7 +2,11 @@ package io.github.owncashflow.household;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -12,16 +16,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -37,6 +51,12 @@ class MemberEndpointTest {
 
     @Autowired
     private TestUsers testUsers;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void aNewMemberReplacesTheTemporaryPasswordAndNeedsNoSetup() throws Exception {
@@ -94,12 +114,172 @@ class MemberEndpointTest {
     }
 
     @Test
-    void onlyTheOwnerAddsMembers() throws Exception {
-        String token = tokenOf(testUsers.addMember(false));
+    void onlyTheOwnerManagesMembers() throws Exception {
+        TestUser member = testUsers.addMember(false);
+        String token = tokenOf(member);
 
         expectForbidden(add(token, uniqueUsername(), "Kim"), "not-allowed");
+        expectForbidden(resetPassword(token, member.id()), "not-allowed");
+        expectForbidden(setActive(token, member.id(), false), "not-allowed");
 
         list(token).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void aResetEndsAllSessionsAndReplacesThePassword() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        String phone = signIn(kim.username(), kim.password());
+        String laptop = signIn(kim.username(), kim.password());
+
+        String reset = resetPassword(ownerToken, kim.id())
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"member": {"userId": "%s", "username": "%s", "displayName": "Kim", "role": "MEMBER",
+                                    "active": true}}
+                        """.formatted(kim.id(), kim.username())))
+                .andReturn().getResponse().getContentAsString();
+
+        expectSignedOut(phone);
+        expectSignedOut(laptop);
+        list(ownerToken).andExpect(status().isOk());
+        assertNull(signIn(kim.username(), kim.password()));
+        String newToken = signIn(kim.username(), JsonPath.read(reset, "$.temporaryPassword"));
+        expectForbidden(list(newToken), "password-change-required");
+    }
+
+    @Test
+    void aResetLiftsTheBlockAfterTooManyFailedAttempts() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        for (int i = 0; i < 10; i++) {
+            assertNull(signIn(kim.username(), "a-wrong-password"));
+        }
+        assertNull(signIn(kim.username(), kim.password()));
+
+        String reset = resetPassword(ownerToken, kim.id()).andReturn().getResponse().getContentAsString();
+
+        assertNotNull(signIn(kim.username(), JsonPath.read(reset, "$.temporaryPassword")));
+    }
+
+    @Test
+    void aSignInDuringAResetStartsNoSession() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+
+        assertEquals(401, statusDuringReset(ownerToken, kim, () -> mockMvc.perform(post(SESSION)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"%s\", \"password\": \"%s\"}"
+                        .formatted(kim.username(), kim.password())))));
+    }
+
+    @Test
+    void aPasswordChangeDuringAResetDoesNotReplaceTheNewPassword() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        String token = signIn(kim.username(), kim.password());
+
+        // Kim still has the first temporary password, so the current one may be missing.
+        assertEquals(401, statusDuringReset(ownerToken, kim, () -> mockMvc.perform(put("/api/v1/account/password")
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newPassword\": \"%s\"}".formatted(TestUsers.PASSWORD)))));
+        assertNull(signIn(kim.username(), TestUsers.PASSWORD));
+    }
+
+    /** Sends the request while a reset is not committed yet, and commits once the request waits for it. */
+    private int statusDuringReset(String ownerToken, AddedMember member, Callable<ResultActions> request)
+            throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<ResultActions> result = new TransactionTemplate(transactionManager).execute(transaction -> {
+                try {
+                    resetPassword(ownerToken, member.id()).andExpect(status().isOk());
+                    Future<ResultActions> running = executor.submit(request);
+                    awaitWaitingQuery();
+                    return running;
+                } catch (Exception exception) {
+                    return CompletableFuture.failedFuture(exception);
+                }
+            });
+            return result.get(10, TimeUnit.SECONDS).andReturn().getResponse().getStatus();
+        }
+    }
+
+    private void awaitWaitingQuery() throws InterruptedException {
+        for (int attempt = 0; attempt < 200; attempt++) {
+            if (jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)")
+                    .query(Boolean.class).single()) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("The request did not wait for the reset.");
+    }
+
+    @Test
+    void anInactiveMemberCanNotSignInUntilReactivated() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+        String token = signIn(kim.username(), kim.password());
+
+        setActive(ownerToken, kim.id(), false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(kim.id().toString()))
+                .andExpect(jsonPath("$.active").value(false));
+        expectSignedOut(token);
+        assertNull(signIn(kim.username(), kim.password()));
+
+        setActive(ownerToken, kim.id(), true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+        // Deactivation has deleted the session, not just blocked it.
+        expectSignedOut(token);
+        assertNotNull(signIn(kim.username(), kim.password()));
+    }
+
+    @Test
+    void theOwnerCanNotBeResetOrDeactivated() throws Exception {
+        TestUser owner = testUsers.addOwner();
+        String token = tokenOf(owner);
+
+        for (ResultActions result : List.of(
+                resetPassword(token, owner.id()), setActive(token, owner.id(), false))) {
+            result.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("is-owner"));
+        }
+
+        list(token).andExpect(status().isOk()).andExpect(jsonPath("$[0].active").value(true));
+        assertNotNull(tokenOf(owner));
+    }
+
+    @Test
+    void membersOfAnotherHouseholdAreNotFoundAndStayUnchanged() throws Exception {
+        String token = tokenOf(testUsers.addOwner());
+        TestUser otherOwner = testUsers.addOwner();
+        AddedMember otherMember = addMember(tokenOf(otherOwner));
+        String otherOwnerToken = tokenOf(otherOwner);
+        String otherMemberToken = signIn(otherMember.username(), otherMember.password());
+
+        for (UUID id : List.of(otherMember.id(), otherOwner.id())) {
+            resetPassword(token, id).andExpect(status().isNotFound());
+            setActive(token, id, false).andExpect(status().isNotFound());
+        }
+
+        // Both are still active and signed in, and their passwords still work.
+        for (String unaffected : List.of(otherOwnerToken, otherMemberToken)) {
+            mockMvc.perform(get(SESSION).header(TOKEN, unaffected)).andExpect(status().isOk());
+        }
+        assertNotNull(tokenOf(otherOwner));
+        assertNotNull(signIn(otherMember.username(), otherMember.password()));
+    }
+
+    @Test
+    void aChangeWithoutAValueIsABadRequest() throws Exception {
+        String ownerToken = tokenOf(testUsers.addOwner());
+        AddedMember kim = addMember(ownerToken);
+
+        change(ownerToken, kim.id(), "{}").andExpect(status().isBadRequest());
+
+        assertNotNull(signIn(kim.username(), kim.password()));
     }
 
     @Test
@@ -144,6 +324,36 @@ class MemberEndpointTest {
                 .andExpect(jsonPath("$.detail").value(containsString(reason)));
     }
 
+    private void expectSignedOut(String token) throws Exception {
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(status().isUnauthorized());
+    }
+
+    private record AddedMember(UUID id, String username, String password) {
+    }
+
+    /** Adds Kim, who still has the temporary password. */
+    private AddedMember addMember(String ownerToken) throws Exception {
+        String username = uniqueUsername();
+        ResultActions added = add(ownerToken, username, "Kim");
+        String password = JsonPath.read(added.andReturn().getResponse().getContentAsString(), "$.temporaryPassword");
+        return new AddedMember(UUID.fromString(idOf(added)), username, password);
+    }
+
+    private ResultActions resetPassword(String token, UUID userId) throws Exception {
+        return mockMvc.perform(post(MEMBERS + "/{userId}/password-reset", userId).header(TOKEN, token));
+    }
+
+    private ResultActions setActive(String token, UUID userId, boolean active) throws Exception {
+        return change(token, userId, "{\"active\": %s}".formatted(active));
+    }
+
+    private ResultActions change(String token, UUID userId, String body) throws Exception {
+        return mockMvc.perform(patch(MEMBERS + "/{userId}", userId)
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
     private ResultActions list(String token) throws Exception {
         return mockMvc.perform(get(MEMBERS).header(TOKEN, token));
     }
@@ -159,6 +369,7 @@ class MemberEndpointTest {
         return signIn(user.username(), TestUsers.PASSWORD);
     }
 
+    /** Returns null when signing in is refused. */
     private String signIn(String username, String password) throws Exception {
         return mockMvc.perform(post(SESSION)
                         .contentType(MediaType.APPLICATION_JSON)

@@ -1,15 +1,20 @@
 package io.github.owncashflow.household;
 
-import io.github.owncashflow.household.MemberService.AddedMember;
+import io.github.owncashflow.household.MemberService.IsOwnerException;
+import io.github.owncashflow.household.MemberService.MemberNotFoundException;
+import io.github.owncashflow.household.MemberService.MemberWithPassword;
 import io.github.owncashflow.household.MemberService.UsernameTakenException;
 import io.github.owncashflow.user.CurrentUser;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,8 +39,22 @@ class MemberController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    AddedMember addMember(@RequestBody AddMemberRequest member, @AuthenticationPrincipal CurrentUser user) {
+    MemberWithPassword addMember(
+            @RequestBody AddMemberRequest member, @AuthenticationPrincipal CurrentUser user) {
         return memberService.add(user.membership().householdId(), member.username(), member.displayName());
+    }
+
+    @PatchMapping("/{userId}")
+    Member changeMember(
+            @PathVariable UUID userId,
+            @RequestBody ChangeMemberRequest change,
+            @AuthenticationPrincipal CurrentUser user) {
+        return memberService.setActive(user.membership().householdId(), userId, change.active());
+    }
+
+    @PostMapping("/{userId}/password-reset")
+    MemberWithPassword resetPassword(@PathVariable UUID userId, @AuthenticationPrincipal CurrentUser user) {
+        return memberService.resetPassword(user.membership().householdId(), userId);
     }
 
     @ExceptionHandler
@@ -51,6 +70,28 @@ class MemberController {
                 HttpStatus.CONFLICT, "This username is already taken. Choose another one.");
         problem.setProperty("code", "username-taken");
         return problem;
+    }
+
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    ProblemDetail memberNotFound(MemberNotFoundException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Your household has no such member.");
+    }
+
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.CONFLICT)
+    ProblemDetail isOwner(IsOwnerException exception) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "This can't be done to the owner.");
+        problem.setProperty("code", "is-owner");
+        return problem;
+    }
+
+    record ChangeMemberRequest(Boolean active) {
+
+        ChangeMemberRequest {
+            Objects.requireNonNull(active, "active");
+        }
     }
 
     record AddMemberRequest(String username, String displayName) {

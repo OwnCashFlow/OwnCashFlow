@@ -9,9 +9,8 @@ export type AddMemberRequest = {
     username: string;
 };
 
-export type AddedMember = {
-    member: Member;
-    temporaryPassword: string;
+export type ChangeMemberRequest = {
+    active: boolean;
 };
 
 export type ChangePasswordRequest = {
@@ -39,6 +38,11 @@ export type Member = {
     role: 'OWNER' | 'MEMBER';
     userId: string;
     username: string;
+};
+
+export type MemberWithPassword = {
+    member: Member;
+    temporaryPassword: string;
 };
 
 export type ProblemDetail = {
@@ -90,6 +94,10 @@ export type ChangePasswordErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
 };
 
 export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
@@ -161,6 +169,10 @@ export type MembersErrors = {
      */
     400: ProblemDetail;
     /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
      * Conflict
      */
     409: ProblemDetail;
@@ -190,6 +202,10 @@ export type AddMemberErrors = {
      */
     400: ProblemDetail;
     /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
      * Conflict
      */
     409: ProblemDetail;
@@ -201,10 +217,80 @@ export type AddMemberResponses = {
     /**
      * Created
      */
-    201: AddedMember;
+    201: MemberWithPassword;
 };
 
 export type AddMemberResponse = AddMemberResponses[keyof AddMemberResponses];
+
+export type ChangeMemberData = {
+    body: ChangeMemberRequest;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/household/members/{userId}';
+};
+
+export type ChangeMemberErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type ChangeMemberError = ChangeMemberErrors[keyof ChangeMemberErrors];
+
+export type ChangeMemberResponses = {
+    /**
+     * OK
+     */
+    200: Member;
+};
+
+export type ChangeMemberResponse = ChangeMemberResponses[keyof ChangeMemberResponses];
+
+export type ResetPasswordData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/household/members/{userId}/password-reset';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * OK
+     */
+    200: MemberWithPassword;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
 
 export type SignOutData = {
     body?: never;
