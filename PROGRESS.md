@@ -12,13 +12,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: migration `V1_4`, starter set during setup, `GET /api/v1/categories`, tests, API description and client
-- [ ] Frontend: setup sends the language, `/categories` with a menu entry, tests
-- [ ] End-to-end test, documents, `scripts/check`, `scripts/smoke`, `scripts/e2e`
+- [x] Frontend: setup sends the language, `/categories` with a menu entry, tests
+- [x] End-to-end test, documents, `scripts/check`, `scripts/smoke`, `scripts/e2e`
 - [ ] Code review and PR description
 
 ## Next step
 
-The frontend step.
+The code review, then the PR description.
 
 ## Notes for the next session
 

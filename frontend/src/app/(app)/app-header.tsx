@@ -48,6 +48,12 @@ export function AppHeader() {
             </DropdownMenuItem>
             <DropdownMenuItem
               className="py-2 text-base"
+              render={<Link href="/categories" />}
+            >
+              {t("menu.categories")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-2 text-base"
               render={<Link href="/members" />}
             >
               {t("menu.members")}

@@ -15,6 +15,11 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await owner.getByLabel("Base currency").selectOption("EUR");
   await owner.getByRole("button", { name: "Finish" }).click();
 
+  // Only the whole app proves that the language of the page reaches the starter categories.
+  await openFromMenu(owner, "Categories");
+  await expect(owner.getByRole("listitem")).toHaveCount(12);
+  await expect(owner.getByRole("listitem").first()).toHaveText("Clothing");
+
   await openMembers(owner);
   await expect(owner.getByRole("listitem")).toHaveCount(1);
   await owner.getByRole("button", { name: "Add member" }).click();

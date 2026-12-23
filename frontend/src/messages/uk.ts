@@ -11,6 +11,7 @@ export const uk: Messages = {
   menu: {
     open: "Меню",
     home: "Головна",
+    categories: "Категорії",
     members: "Учасники",
     account: "Обліковий запис",
     signOut: "Вийти",
@@ -55,6 +56,10 @@ export const uk: Messages = {
     name: "Ваше ім’я",
     save: "Зберегти",
     saved: "Ваше ім’я збережено.",
+  },
+  categories: {
+    title: "Категорії",
+    archived: "Архів",
   },
   members: {
     title: "Учасники",
