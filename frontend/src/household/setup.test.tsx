@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import { startBackend, stopBackend } from "@/test/backend";
+import { renderPage } from "@/test/render";
 import { setUpHousehold } from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
@@ -87,7 +88,7 @@ test("setup comes before home, and only once", async () => {
   await startBackend(answer);
 
   await expect(HomePage()).rejects.toThrow("Redirect to /setup");
-  render(await SetupPage());
+  await renderPage(SetupPage);
 
   const currency = screen.getByLabelText("Base currency");
   expect(
@@ -100,6 +101,18 @@ test("setup comes before home, and only once", async () => {
 
   household = { id: "2", name: "Our home", baseCurrency: "EUR", role: "OWNER" };
   await expect(SetupPage()).rejects.toThrow(/^Redirect to \/$/);
+});
+
+test("setup names the currencies in the chosen language", async () => {
+  await startBackend(answer);
+  await renderPage(SetupPage, "uk");
+
+  const currency = screen.getByLabelText("Основна валюта");
+  expect(
+    within(currency)
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+  ).toEqual(["Виберіть…", "CHF – швейцарський франк", "EUR – євро"]);
 });
 
 test.each([

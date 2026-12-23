@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DialogDescription,
@@ -22,21 +23,20 @@ export function TemporaryPassword({
   password,
   onDone,
 }: Props) {
+  const t = useTranslations();
   const passwordRef = useRef<HTMLElement>(null);
-  const [copyResult, setCopyResult] = useState("");
+  const [copyResult, setCopyResult] = useState<"copied" | "copyYourself">();
 
   async function copy() {
     try {
       // Browsers offer no clipboard to pages opened over plain HTTP. That throws here too.
       await navigator.clipboard.writeText(password);
-      setCopyResult("Copied.");
+      setCopyResult("copied");
     } catch {
       if (passwordRef.current) {
         window.getSelection()?.selectAllChildren(passwordRef.current);
       }
-      setCopyResult(
-        "Your browser doesn't allow this button to copy. The password is now selected, so you can copy it yourself.",
-      );
+      setCopyResult("copyYourself");
     }
   }
 
@@ -44,16 +44,17 @@ export function TemporaryPassword({
     <>
       <DialogHeader>
         <DialogTitle className="leading-snug wrap-anywhere">
-          Password for {displayName}
+          {t("temporaryPassword.title", { name: displayName })}
         </DialogTitle>
         <DialogDescription className="wrap-anywhere">
-          Shown only now. {displayName} has to change it at the next sign-in.
+          {t("temporaryPassword.description", { name: displayName })}
         </DialogDescription>
       </DialogHeader>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
-        <dt className="text-muted-foreground">Username</dt>
-        <dd className="min-w-0 wrap-anywhere">{username}</dd>
-        <dt className="text-muted-foreground">Password</dt>
+      {/* On phones the labels are above the values, so that the password stays on one line in every language. */}
+      <dl className="grid gap-x-4 text-base sm:grid-cols-[auto_1fr] sm:gap-y-2">
+        <dt className="text-muted-foreground">{t("signIn.username")}</dt>
+        <dd className="mb-2 min-w-0 wrap-anywhere sm:mb-0">{username}</dd>
+        <dt className="text-muted-foreground">{t("signIn.password")}</dt>
         <dd className="min-w-0">
           <code ref={passwordRef} className="select-all">
             {password}
@@ -61,13 +62,13 @@ export function TemporaryPassword({
         </dd>
       </dl>
       <Button variant="outline" size="lg" onClick={copy}>
-        Copy password
+        {t("temporaryPassword.copy")}
       </Button>
       <p role="status" className="text-muted-foreground empty:hidden">
-        {copyResult}
+        {copyResult && t(`temporaryPassword.${copyResult}`)}
       </p>
       <Button size="lg" onClick={onDone}>
-        Done
+        {t("temporaryPassword.done")}
       </Button>
     </>
   );

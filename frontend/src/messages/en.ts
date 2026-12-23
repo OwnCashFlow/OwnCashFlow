@@ -10,10 +10,89 @@ export const en = {
     account: "Account",
     signOut: "Sign out",
   },
+  dialog: {
+    close: "Close",
+    cancel: "Cancel",
+  },
   signIn: {
     username: "Username",
     password: "Password",
     submit: "Sign in",
+  },
+  home: {
+    greeting: "Hello, {name}",
+    constructionTitle: "Under construction",
+    constructionText: "Logging spendings will follow in the next versions.",
+  },
+  setup: {
+    title: "Set up your household",
+    ownerName: "Your name",
+    householdName: "Household name",
+    baseCurrency: "Base currency",
+    chooseCurrency: "Choose…",
+    baseCurrencyRule: "Reports use this currency. You can't change it later.",
+    submit: "Finish",
+  },
+  password: {
+    replaceTitle: "Choose your own password",
+    changeTitle: "Change password",
+    current: "Current password",
+    new: "New password",
+    rule: "At least 12 characters",
+    repeat: "Repeat new password",
+    save: "Save",
+    change: "Change password",
+    changed:
+      "Your password is changed. You are signed out on all other devices.",
+  },
+  account: {
+    title: "Account",
+    name: "Your name",
+    save: "Save",
+    saved: "Your name is saved.",
+  },
+  members: {
+    title: "Members",
+    owner: "Owner",
+    inactive: "Inactive",
+    actionsFor: "Actions for {name}",
+  },
+  addMember: {
+    title: "Add member",
+    description: "You get a temporary password to pass on.",
+    name: "Name",
+    usernameRule: "For signing in. It can't be changed later.",
+    submit: "Add",
+  },
+  /** What the owner can do with a member. The label is on the menu entry and the button that confirms. */
+  memberActions: {
+    reset: {
+      label: "Reset password",
+      title: "Reset the password of {name}?",
+      description:
+        "{name} is signed out everywhere and needs a new temporary password, which you get to pass on.",
+    },
+    deactivate: {
+      label: "Deactivate",
+      title: "Deactivate {name}?",
+      description:
+        "{name} is signed out everywhere and can't sign in until you reactivate the account. Nothing is deleted.",
+    },
+    reactivate: {
+      label: "Reactivate",
+      title: "Reactivate {name}?",
+      description: "{name} can then sign in again with the same password.",
+    },
+  },
+  temporaryPassword: {
+    title: "Password for {name}",
+    description:
+      "Shown only now. {name} has to change it at the next sign-in.",
+    copy: "Copy password",
+    copied: "Copied.",
+    copyYourself:
+      "Your browser doesn't allow this button to copy. The password is now selected, so you can copy it yourself.",
+    done: "Done",
   },
 };
 

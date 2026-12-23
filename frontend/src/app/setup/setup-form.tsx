@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import { setUpHousehold } from "@/household/actions";
 import type { Currency } from "@/household/currencies";
 
 export function SetupForm({ currencies }: { currencies: Currency[] }) {
+  const t = useTranslations("setup");
   const [state, action, pending] = useActionState(setUpHousehold, {
     ownerDisplayName: "",
     name: "",
@@ -31,7 +33,7 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
         <form action={action}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="owner-display-name">Your name</FieldLabel>
+              <FieldLabel htmlFor="owner-display-name">{t("ownerName")}</FieldLabel>
               <Input
                 id="owner-display-name"
                 name="ownerDisplayName"
@@ -42,7 +44,9 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="household-name">Household name</FieldLabel>
+              <FieldLabel htmlFor="household-name">
+                {t("householdName")}
+              </FieldLabel>
               <Input
                 id="household-name"
                 name="name"
@@ -53,7 +57,7 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="base-currency">Base currency</FieldLabel>
+              <FieldLabel htmlFor="base-currency">{t("baseCurrency")}</FieldLabel>
               {/* Safari on iPhones zooms in on fields with smaller text. */}
               <NativeSelect
                 // React resets the form after an attempt, and a select only follows a new default when it is new itself.
@@ -65,7 +69,9 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
                 required
                 defaultValue={state.baseCurrency}
               >
-                <NativeSelectOption value="">Choose…</NativeSelectOption>
+                <NativeSelectOption value="">
+                  {t("chooseCurrency")}
+                </NativeSelectOption>
                 {currencies.map(({ code, name }) => (
                   <NativeSelectOption key={code} value={code}>
                     {code} – {name}
@@ -73,14 +79,14 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
                 ))}
               </NativeSelect>
               <FieldDescription id="base-currency-rule">
-                Reports use this currency. You can&apos;t change it later.
+                {t("baseCurrencyRule")}
               </FieldDescription>
             </Field>
             <Button type="submit" size="lg" disabled={pending}>
-              Finish
+              {t("submit")}
             </Button>
             {state.error && !pending && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" lang="en">
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             )}

@@ -1,6 +1,9 @@
 import type { Messages } from "./en";
 
-/** The Ukrainian texts. The type makes the build fail when one is missing. */
+/**
+ * The Ukrainian texts. The type makes the build fail when one is missing.
+ * Word them so that a {name} can stay in its basic form: the app can't put it into another case.
+ */
 export const uk: Messages = {
   language: {
     label: "Мова",
@@ -12,9 +15,87 @@ export const uk: Messages = {
     account: "Обліковий запис",
     signOut: "Вийти",
   },
+  dialog: {
+    close: "Закрити",
+    cancel: "Скасувати",
+  },
   signIn: {
     username: "Ім’я користувача",
     password: "Пароль",
     submit: "Увійти",
+  },
+  home: {
+    greeting: "Вітаємо, {name}",
+    constructionTitle: "У розробці",
+    constructionText: "Облік витрат з’явиться в наступних версіях.",
+  },
+  setup: {
+    title: "Налаштуйте своє домогосподарство",
+    ownerName: "Ваше ім’я",
+    householdName: "Назва домогосподарства",
+    baseCurrency: "Основна валюта",
+    chooseCurrency: "Виберіть…",
+    baseCurrencyRule:
+      "Ця валюта буде використовуватися для звітів. Змінити її пізніше неможливо.",
+    submit: "Завершити",
+  },
+  password: {
+    replaceTitle: "Придумайте власний пароль",
+    changeTitle: "Зміна пароля",
+    current: "Поточний пароль",
+    new: "Новий пароль",
+    rule: "Щонайменше 12 символів",
+    repeat: "Повторіть новий пароль",
+    save: "Зберегти",
+    change: "Змінити пароль",
+    changed: "Пароль змінено. На всіх інших пристроях виконано вихід.",
+  },
+  account: {
+    title: "Обліковий запис",
+    name: "Ваше ім’я",
+    save: "Зберегти",
+    saved: "Ваше ім’я збережено.",
+  },
+  members: {
+    title: "Учасники",
+    owner: "Власник",
+    inactive: "Неактивний",
+    actionsFor: "Дії: {name}",
+  },
+  addMember: {
+    title: "Додати учасника",
+    description: "Ви отримаєте тимчасовий пароль, який треба передати.",
+    name: "Ім’я",
+    usernameRule: "Для входу. Змінити його пізніше неможливо.",
+    submit: "Додати",
+  },
+  memberActions: {
+    reset: {
+      label: "Скинути пароль",
+      title: "{name}: скинути пароль?",
+      description:
+        "{name} вийде із системи на всіх пристроях. Для входу знадобиться новий тимчасовий пароль, який ви отримаєте, щоб передати.",
+    },
+    deactivate: {
+      label: "Деактивувати",
+      title: "{name}: деактивувати обліковий запис?",
+      description:
+        "{name} вийде із системи на всіх пристроях і не зможе увійти, доки ви знову не активуєте обліковий запис. Нічого не буде видалено.",
+    },
+    reactivate: {
+      label: "Активувати знову",
+      title: "{name}: знову активувати обліковий запис?",
+      description: "{name} знову зможе увійти з тим самим паролем.",
+    },
+  },
+  temporaryPassword: {
+    title: "Тимчасовий пароль: {name}",
+    description:
+      "Пароль показано лише зараз. {name} має змінити його під час наступного входу.",
+    copy: "Копіювати пароль",
+    copied: "Скопійовано.",
+    copyYourself:
+      "Ваш браузер не дозволяє цій кнопці копіювати. Пароль уже виділено, тож ви можете скопіювати його самостійно.",
+    done: "Готово",
   },
 };

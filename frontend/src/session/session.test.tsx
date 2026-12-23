@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import ChangePasswordPage from "@/app/change-password/page";
 import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import SignInPage from "@/app/sign-in/page";
 import { startBackend, stopBackend } from "@/test/backend";
-import { renderWithTexts } from "@/test/render";
+import { renderPage } from "@/test/render";
 import { replaceTemporaryPassword, signIn, signOut } from "./actions";
 import { SESSION_COOKIE } from "./session";
 
@@ -119,7 +119,7 @@ test("home greets the person and names the household", async () => {
   await startBackend(answer);
   haveCookie(SESSION_ID);
 
-  render(await HomePage());
+  await renderPage(HomePage);
 
   expect(screen.getByRole("heading").textContent).toBe("Hello, Alex Example");
   expect(screen.getByText("Our home")).toBeDefined();
@@ -146,7 +146,7 @@ test("the sign-in page is skipped only with a valid session", async () => {
   await expect(SignInPage()).rejects.toThrow(/^Redirect to \/$/);
 
   haveCookie("ended");
-  renderWithTexts(await SignInPage());
+  await renderPage(SignInPage);
 
   expect(screen.getByLabelText("Username").getAttribute("autocomplete")).toBe(
     "username",
@@ -157,7 +157,7 @@ test("the sign-in page is skipped only with a valid session", async () => {
 });
 
 test("the sign-in page is in the chosen language and offers both", async () => {
-  renderWithTexts(await SignInPage(), "uk");
+  await renderPage(SignInPage, "uk");
 
   expect(screen.getByLabelText("Ім’я користувача")).toBeDefined();
   expect(screen.getByLabelText("Пароль")).toBeDefined();
@@ -179,7 +179,7 @@ test("a required password change comes before every other page", async () => {
   hasHousehold = false;
   await expect(SetupPage()).rejects.toThrow("Redirect to /change-password");
   await expect(HomePage()).rejects.toThrow("Redirect to /change-password");
-  render(await ChangePasswordPage());
+  await renderPage(ChangePasswordPage);
 
   for (const label of ["New password", "Repeat new password"]) {
     expect(screen.getByLabelText(label).getAttribute("autocomplete")).toBe(

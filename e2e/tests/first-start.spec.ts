@@ -44,6 +44,9 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await member.getByRole("button", { name: "Menu" }).click();
   await member.getByRole("menuitemradio", { name: "Українська" }).click();
   await expect(member.getByRole("button", { name: "Меню" })).toBeVisible();
+  await expect(
+    member.getByRole("heading", { name: "Учасники" }),
+  ).toBeVisible();
   await member.reload();
   await member.getByRole("button", { name: "Меню" }).click();
   await member.getByRole("menuitemradio", { name: "English" }).click();

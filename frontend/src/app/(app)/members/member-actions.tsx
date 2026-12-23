@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { EllipsisVerticalIcon } from "lucide-react";
 import { unstable_rethrow, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import type { Member } from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -38,38 +39,16 @@ function run(action: Action, userId: string): Promise<ManageMemberState> {
     : setMemberActive(userId, action === "reactivate");
 }
 
-function textsOf(action: Action, name: string) {
-  switch (action) {
-    case "reset":
-      return {
-        title: `Reset the password of ${name}?`,
-        description: `${name} is signed out everywhere and needs a new temporary password, which you get to pass on.`,
-        confirm: "Reset password",
-      };
-    case "deactivate":
-      return {
-        title: `Deactivate ${name}?`,
-        description: `${name} is signed out everywhere and can't sign in until you reactivate the account. Nothing is deleted.`,
-        confirm: "Deactivate",
-      };
-    case "reactivate":
-      return {
-        title: `Reactivate ${name}?`,
-        description: `${name} can then sign in again with the same password.`,
-        confirm: "Reactivate",
-      };
-  }
-}
-
 /** The menu of a member for the owner, with the dialogs that its actions open. */
 export function MemberActions({ member }: { member: Member }) {
+  const t = useTranslations();
   const [action, setAction] = useState<Action>("reset");
   // Separate from the content, which stays visible while a dialog fades out.
   const [open, setOpen] = useState<"confirmation" | "password">();
   const [state, setState] = useState<ManageMemberState>({});
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const texts = textsOf(action, member.displayName);
+  const name = member.displayName;
 
   function choose(chosen: Action) {
     setAction(chosen);
@@ -122,7 +101,7 @@ export function MemberActions({ member }: { member: Member }) {
             <Button
               variant="ghost"
               size="icon-lg"
-              aria-label={`Actions for ${member.displayName}`}
+              aria-label={t("members.actionsFor", { name })}
             />
           }
         >
@@ -135,14 +114,14 @@ export function MemberActions({ member }: { member: Member }) {
                 className="py-2 text-base"
                 onClick={() => choose("reset")}
               >
-                Reset password
+                {t("memberActions.reset.label")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="py-2 text-base"
                 variant="destructive"
                 onClick={() => choose("deactivate")}
               >
-                Deactivate
+                {t("memberActions.deactivate.label")}
               </DropdownMenuItem>
             </>
           ) : (
@@ -150,7 +129,7 @@ export function MemberActions({ member }: { member: Member }) {
               className="py-2 text-base"
               onClick={() => choose("reactivate")}
             >
-              Reactivate
+              {t("memberActions.reactivate.label")}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -173,20 +152,20 @@ export function MemberActions({ member }: { member: Member }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="wrap-anywhere">
-              {texts.title}
+              {t(`memberActions.${action}.title`, { name })}
             </AlertDialogTitle>
             <AlertDialogDescription className="wrap-anywhere">
-              {texts.description}
+              {t(`memberActions.${action}.description`, { name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {state.error && !pending && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" lang="en">
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel size="lg" disabled={pending}>
-              Cancel
+              {t("dialog.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               size="lg"
@@ -194,7 +173,7 @@ export function MemberActions({ member }: { member: Member }) {
               disabled={pending}
               onClick={() => perform(action)}
             >
-              {texts.confirm}
+              {t(`memberActions.${action}.label`)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

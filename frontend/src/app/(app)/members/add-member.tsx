@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ const EMPTY: AddMemberState = { displayName: "", username: "" };
 
 /** A button that opens a dialog, which first asks for the new member and then shows the temporary password. */
 export function AddMember() {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(EMPTY);
   const [pending, startTransition] = useTransition();
@@ -73,7 +75,9 @@ export function AddMember() {
         }
       }}
     >
-      <DialogTrigger render={<Button size="lg" />}>Add member</DialogTrigger>
+      <DialogTrigger render={<Button size="lg" />}>
+        {t("addMember.title")}
+      </DialogTrigger>
       <DialogContent showCloseButton={!mustStay}>
         {state.added ? (
           <TemporaryPassword
@@ -85,15 +89,17 @@ export function AddMember() {
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Add member</DialogTitle>
+              <DialogTitle>{t("addMember.title")}</DialogTitle>
               <DialogDescription>
-                You get a temporary password to pass on.
+                {t("addMember.description")}
               </DialogDescription>
             </DialogHeader>
             <form action={submit}>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="display-name">Name</FieldLabel>
+                  <FieldLabel htmlFor="display-name">
+                    {t("addMember.name")}
+                  </FieldLabel>
                   <Input
                     id="display-name"
                     name="displayName"
@@ -104,7 +110,9 @@ export function AddMember() {
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="username">Username</FieldLabel>
+                  <FieldLabel htmlFor="username">
+                    {t("signIn.username")}
+                  </FieldLabel>
                   <Input
                     id="username"
                     name="username"
@@ -117,14 +125,14 @@ export function AddMember() {
                     defaultValue={state.username}
                   />
                   <FieldDescription id="username-rule">
-                    For signing in. It can&apos;t be changed later.
+                    {t("addMember.usernameRule")}
                   </FieldDescription>
                 </Field>
                 <Button type="submit" size="lg" disabled={pending}>
-                  Add
+                  {t("addMember.submit")}
                 </Button>
                 {state.error && !pending && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" lang="en">
                     <AlertDescription>{state.error}</AlertDescription>
                   </Alert>
                 )}
