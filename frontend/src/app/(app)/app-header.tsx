@@ -3,50 +3,87 @@
 import { startTransition } from "react";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { chooseLanguage } from "@/i18n/actions";
+import { LANGUAGES, type Language } from "@/i18n/language";
 import { signOut } from "@/session/actions";
 
 export function AppHeader() {
+  const t = useTranslations();
+  const current = useLocale();
+
   return (
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-2 sm:px-8">
         <span className="font-semibold tracking-tight">OwnCashFlow</span>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<Button variant="ghost" size="icon-lg" aria-label="Menu" />}
+            render={
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label={t("menu.open")}
+              />
+            }
           >
             <MenuIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem
               className="py-2 text-base"
               render={<Link href="/" />}
             >
-              Home
+              {t("menu.home")}
             </DropdownMenuItem>
             <DropdownMenuItem
               className="py-2 text-base"
               render={<Link href="/members" />}
             >
-              Members
+              {t("menu.members")}
             </DropdownMenuItem>
             <DropdownMenuItem
               className="py-2 text-base"
               render={<Link href="/account" />}
             >
-              Account
+              {t("menu.account")}
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup
+              value={current}
+              onValueChange={(language: Language) =>
+                startTransition(() => chooseLanguage(language))
+              }
+            >
+              <DropdownMenuLabel>{t("language.label")}</DropdownMenuLabel>
+              {Object.entries(LANGUAGES).map(([language, name]) => (
+                <DropdownMenuRadioItem
+                  key={language}
+                  className="py-2 text-base"
+                  value={language}
+                  lang={language}
+                  closeOnClick
+                >
+                  {name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               className="py-2 text-base"
               onClick={() => startTransition(() => signOut())}
             >
-              Sign out
+              {t("menu.signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

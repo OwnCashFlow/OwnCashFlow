@@ -1,14 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
+import { setCookie } from "@/lib/cookies";
 import { SESSION_COOKIE, SESSION_HEADER, sessionHeaders } from "./session";
-
-// The most that browsers allow. The backend decides when the session ends.
-const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 export type SignInState = { username: string; error?: string };
 
@@ -41,7 +39,7 @@ export async function signIn(
     };
   }
 
-  await storeSessionId(sessionId);
+  await setCookie(SESSION_COOKIE, sessionId);
   redirect("/");
 }
 
@@ -104,7 +102,7 @@ async function sendNewPassword(
     };
   }
 
-  await storeSessionId(sessionId);
+  await setCookie(SESSION_COOKIE, sessionId);
   return { changed: true };
 }
 
@@ -147,19 +145,6 @@ export async function changeName(
     displayName,
     error: "The server is unavailable. Try again in a moment.",
   };
-}
-
-async function storeSessionId(sessionId: string) {
-  // Several proxies in a row can send a list such as "https, http". The first entry is the browser's side.
-  // Next.js sets the header to "http" when no proxy sent it.
-  const protocol = (await headers()).get("X-Forwarded-Proto")?.split(",")[0];
-  (await cookies()).set(SESSION_COOKIE, sessionId, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: COOKIE_MAX_AGE_SECONDS,
-    secure: protocol?.trim() === "https",
-  });
 }
 
 export async function signOut() {

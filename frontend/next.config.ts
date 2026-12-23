@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   // Copies only the files needed at runtime, for the Dockerfile.
@@ -19,4 +20,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Finds src/i18n/request.ts by itself.
+export default createNextIntlPlugin()(nextConfig);
