@@ -1,0 +1,62 @@
+package io.github.owncashflow.account;
+
+import io.github.owncashflow.account.PasswordService.PasswordRejectedException;
+import io.github.owncashflow.session.SessionUser;
+import io.github.owncashflow.user.CurrentUser;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** What people change about their own account. */
+@RestController
+@RequestMapping("/api/v1/account")
+class AccountController {
+
+    private final PasswordService passwordService;
+
+    AccountController(PasswordService passwordService) {
+        this.passwordService = passwordService;
+    }
+
+    /** Spring Session sends the ID of the new session in the X-Auth-Token header. */
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePassword(
+            @RequestBody ChangePasswordRequest change,
+            @AuthenticationPrincipal CurrentUser user,
+            HttpServletRequest request) {
+        passwordService.change(user.id(), change.currentPassword(), change.newPassword());
+        SessionUser.startSession(user.id(), request);
+    }
+
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    ProblemDetail passwordRejected(PasswordRejectedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        problem.setProperty("code", exception.code());
+        return problem;
+    }
+
+    /** The current password may be missing only while a change is required. */
+    record ChangePasswordRequest(@Nullable String currentPassword, String newPassword) {
+
+        ChangePasswordRequest {
+            Objects.requireNonNull(newPassword, "newPassword");
+        }
+
+        /** Spring logs request bodies at debug level, so the passwords are left out. */
+        @Override
+        public String toString() {
+            return "ChangePasswordRequest[]";
+        }
+    }
+}

@@ -42,17 +42,64 @@ export async function signIn(
     };
   }
 
+  await storeSessionId(sessionId);
+  redirect("/");
+}
+
+export type ChangePasswordState = { error?: string };
+
+/** Replaces a temporary password. The backend doesn't ask for the current one while a change is required. */
+export async function changePassword(
+  _previous: ChangePasswordState,
+  form: FormData,
+): Promise<ChangePasswordState> {
+  const newPassword = String(form.get("newPassword") ?? "");
+  if (newPassword !== form.get("repeatedPassword")) {
+    return { error: "The two passwords are not the same." };
+  }
+
+  const currentId = (await cookies()).get(SESSION_COOKIE)?.value;
+  const { error, response } = await api.changePassword({
+    ...backendOptions(),
+    headers: currentId ? { [SESSION_HEADER]: currentId } : {},
+    body: { newPassword },
+  });
+  if (response?.status === 401) {
+    redirect("/sign-in");
+  }
+  // The backend knows the rules, and its reason is written for people.
+  if (response?.status === 400 && error?.code && error.detail) {
+    return { error: error.detail };
+  }
+  const sessionId = response?.ok && response.headers.get(SESSION_HEADER);
+  if (!sessionId) {
+    console.error(
+      "Changing the password at the backend failed:",
+      response?.status,
+      error,
+    );
+    // The answer may have been lost after the change, which has then ended the session.
+    return {
+      error:
+        "The server is unavailable. If trying again leads to the sign-in page, use your new password there.",
+    };
+  }
+
+  await storeSessionId(sessionId);
+  redirect("/");
+}
+
+async function storeSessionId(sessionId: string) {
   // Several proxies in a row can send a list such as "https, http". The first entry is the browser's side.
   // Next.js sets the header to "http" when no proxy sent it.
   const protocol = (await headers()).get("X-Forwarded-Proto")?.split(",")[0];
-  cookieStore.set(SESSION_COOKIE, sessionId, {
+  (await cookies()).set(SESSION_COOKIE, sessionId, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: COOKIE_MAX_AGE_SECONDS,
     secure: protocol?.trim() === "https",
   });
-  redirect("/");
 }
 
 export async function signOut() {

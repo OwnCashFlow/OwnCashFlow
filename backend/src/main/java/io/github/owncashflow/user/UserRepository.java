@@ -42,6 +42,31 @@ public class UserRepository {
                 .optional();
     }
 
+    /** Makes other changes of this password wait until the caller's transaction ends. */
+    public StoredPassword lockPassword(UUID id) {
+        return jdbcClient.sql("""
+                        SELECT password_hash AS hash, password_change_required AS change_required
+                        FROM app_user
+                        WHERE id = :id
+                        FOR UPDATE
+                        """)
+                .param("id", id)
+                .query(StoredPassword.class)
+                .single();
+    }
+
+    /** Stores a password that the user has chosen, so no further change is required. */
+    public void changePassword(UUID id, String passwordHash) {
+        jdbcClient.sql("""
+                        UPDATE app_user
+                        SET password_hash = :passwordHash, password_change_required = FALSE
+                        WHERE id = :id
+                        """)
+                .param("id", id)
+                .param("passwordHash", passwordHash)
+                .update();
+    }
+
     public Optional<CurrentUser> findActive(UUID id) {
         return jdbcClient.sql("""
                         SELECT u.id, u.username, u.display_name, u.password_change_required,
@@ -74,5 +99,8 @@ public class UserRepository {
     }
 
     public record Credentials(UUID id, String passwordHash) {
+    }
+
+    public record StoredPassword(String hash, boolean changeRequired) {
     }
 }

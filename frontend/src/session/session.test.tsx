@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import ChangePasswordPage from "@/app/change-password/page";
 import HomePage from "@/app/page";
 import SignInPage from "@/app/sign-in/page";
 import { startBackend, stopBackend } from "@/test/backend";
-import { signIn, signOut } from "./actions";
+import { changePassword, signIn, signOut } from "./actions";
 import { SESSION_COOKIE } from "./session";
 
 const { cookieStore, requestHeaders } = vi.hoisted(() => ({
@@ -25,12 +26,16 @@ vi.mock("next/navigation", () => ({
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 const PASSWORD = "k7mq-x2vd-9hbt-w4nc";
+const NEW_SESSION_ID = "5b1d7c90-3e4f-4a68-9c02-d7e8f1a2b3c4";
+const NEW_PASSWORD = "an-invented-password";
 
 let requests: string[];
+let passwordChangeRequired: boolean;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   requests = [];
+  passwordChangeRequired = false;
 });
 
 afterEach(async () => {
@@ -60,6 +65,15 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.end('{"title":"Unauthorized","status":401}');
   } else if (request.method === "DELETE") {
     response.writeHead(204).end();
+  } else if (request.method === "PUT") {
+    if (body === JSON.stringify({ newPassword: NEW_PASSWORD })) {
+      response.writeHead(204, { "X-Auth-Token": NEW_SESSION_ID }).end();
+    } else {
+      response.writeHead(400, { "Content-Type": "application/problem+json" });
+      response.end(
+        '{"status":400,"detail":"The reason.","code":"password-not-allowed"}',
+      );
+    }
   } else {
     response.writeHead(200, {
       "Content-Type": "application/json",
@@ -68,7 +82,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.end(
       JSON.stringify({
         user: { id: "1", username: "alex", displayName: "Alex Example" },
-        passwordChangeRequired: false,
+        passwordChangeRequired,
         household: null,
       }),
     );
@@ -134,6 +148,25 @@ test("the sign-in page is skipped only with a valid session", async () => {
   );
 });
 
+test("a required password change comes before every other page", async () => {
+  await startBackend(answer);
+  await expect(ChangePasswordPage()).rejects.toThrow("Redirect to /sign-in");
+
+  haveCookie(SESSION_ID);
+  await expect(ChangePasswordPage()).rejects.toThrow(/^Redirect to \/$/);
+
+  passwordChangeRequired = true;
+  await expect(HomePage()).rejects.toThrow("Redirect to /change-password");
+  render(await ChangePasswordPage());
+
+  for (const label of ["New password", "Repeat new password"]) {
+    expect(screen.getByLabelText(label).getAttribute("autocomplete")).toBe(
+      "new-password",
+    );
+  }
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
+});
+
 test.each([
   { proto: "https", secure: true },
   { proto: "https, http", secure: true },
@@ -194,6 +227,54 @@ test("signing in tells wrong credentials, too many attempts and an unavailable b
   expect(await submitSignIn(PASSWORD)).toEqual({
     username: "alex",
     error: "The server is unavailable. Try again in a moment.",
+  });
+  expect(cookieStore.set).not.toHaveBeenCalled();
+});
+
+function submitNewPassword(newPassword: string, repeatedPassword: string) {
+  const form = new FormData();
+  form.set("newPassword", newPassword);
+  form.set("repeatedPassword", repeatedPassword);
+  return changePassword({}, form);
+}
+
+test("changing the password stores the new session", async () => {
+  await startBackend(answer);
+  haveCookie(SESSION_ID);
+
+  await expect(submitNewPassword(NEW_PASSWORD, NEW_PASSWORD)).rejects.toThrow(
+    /^Redirect to \/$/,
+  );
+
+  expect(requests).toEqual([`PUT /api/v1/account/password ${SESSION_ID}`]);
+  expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith(
+    SESSION_COOKIE,
+    NEW_SESSION_ID,
+    expect.objectContaining({ httpOnly: true }),
+  );
+});
+
+test("changing the password explains why it failed", async () => {
+  await startBackend(answer);
+  haveCookie(SESSION_ID);
+
+  expect(await submitNewPassword(NEW_PASSWORD, "something else")).toEqual({
+    error: "The two passwords are not the same.",
+  });
+  expect(requests).toEqual([]);
+  expect(await submitNewPassword("short", "short")).toEqual({
+    error: "The reason.",
+  });
+
+  haveCookie("ended");
+  await expect(submitNewPassword(NEW_PASSWORD, NEW_PASSWORD)).rejects.toThrow(
+    "Redirect to /sign-in",
+  );
+
+  await stopBackend();
+  expect(await submitNewPassword(NEW_PASSWORD, NEW_PASSWORD)).toEqual({
+    error:
+      "The server is unavailable. If trying again leads to the sign-in page, use your new password there.",
   });
   expect(cookieStore.set).not.toHaveBeenCalled();
 });

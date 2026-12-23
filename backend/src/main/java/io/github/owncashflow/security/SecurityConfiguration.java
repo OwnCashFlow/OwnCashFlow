@@ -28,6 +28,7 @@ class SecurityConfiguration {
                         .requestMatchers("/actuator/health", "/api/v1/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/session").permitAll()
                         .requestMatchers("/api/v1/session").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/account/password").authenticated()
                         .anyRequest().hasAuthority(CurrentUserFilter.MEMBER))
                 .addFilterAfter(new CurrentUserFilter(userRepository), SecurityContextHolderFilter.class)
                 .exceptionHandling(exceptions -> exceptions
