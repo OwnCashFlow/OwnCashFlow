@@ -1,19 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #39
-- **Branch:** `feat/39-limit-password-guessing`
-- **Updated:** 2026-12-23
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: count failed sign-ins per username and answer 429; update the API description
-- [x] Frontend: the sign-in page says to try again later
-- [ ] Try it in the running app
+None.
 
 ## Next step
 
-Try the limit in the running app, then finish the PR.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
