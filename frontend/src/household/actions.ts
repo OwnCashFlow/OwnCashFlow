@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
 import type { MemberWithPassword, ProblemDetail } from "@/api/generated";
@@ -27,7 +28,8 @@ export async function setUpHousehold(
   const { error, response } = await api.setUpHousehold({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    body: entered,
+    // The starter categories get names in the language the person is reading.
+    body: { ...entered, language: await getLocale() },
   });
   if (response?.status === 401) {
     redirect("/sign-in");

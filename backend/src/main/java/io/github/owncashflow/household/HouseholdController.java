@@ -1,5 +1,6 @@
 package io.github.owncashflow.household;
 
+import io.github.owncashflow.category.StarterCategories.Language;
 import io.github.owncashflow.household.HouseholdService.AlreadySetUpException;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
@@ -31,7 +32,7 @@ class HouseholdController {
     HouseholdResponse setUpHousehold(
             @RequestBody SetUpHouseholdRequest setup, @AuthenticationPrincipal CurrentUser user) {
         Membership membership = householdService.setUp(
-                user.id(), setup.name(), setup.baseCurrency(), setup.ownerDisplayName());
+                user.id(), setup.name(), setup.baseCurrency(), setup.ownerDisplayName(), setup.language());
         return new HouseholdResponse(
                 membership.householdId(),
                 membership.householdName(),
@@ -55,12 +56,14 @@ class HouseholdController {
         return problem;
     }
 
-    record SetUpHouseholdRequest(String name, String baseCurrency, String ownerDisplayName) {
+    /** The language is that of the starter categories. It is not stored. */
+    record SetUpHouseholdRequest(String name, String baseCurrency, String ownerDisplayName, Language language) {
 
         SetUpHouseholdRequest {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(baseCurrency, "baseCurrency");
             Objects.requireNonNull(ownerDisplayName, "ownerDisplayName");
+            Objects.requireNonNull(language, "language");
         }
     }
 

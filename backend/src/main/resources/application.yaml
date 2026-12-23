@@ -11,6 +11,11 @@ spring:
         # Seconds. Ends a query when the database stops answering without closing the connection.
         # Also applies to each statement of a migration, so it can't be very short.
         socketTimeout: 30
+  jackson:
+    datatype:
+      enum:
+        # Otherwise 0 in a request means the first value of an enum.
+        fail-on-numbers-for-enums: true
   session:
     # Since the last use.
     timeout: 30d

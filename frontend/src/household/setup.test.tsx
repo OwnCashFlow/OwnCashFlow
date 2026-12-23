@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import { startBackend, stopBackend } from "@/test/backend";
+import { request as nextIntlRequest } from "@/test/next-intl-server";
 import { renderPage } from "@/test/render";
 import { setUpHousehold } from "./actions";
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   household = null;
   received = undefined;
+  nextIntlRequest.language = "en";
 });
 
 afterEach(async () => {
@@ -122,10 +124,11 @@ test.each([
 ])("finishing setup leads to $target after $status", async ({ status, target }) => {
   await startBackend(answer);
   setupStatus = status;
+  nextIntlRequest.language = "uk";
 
   await expect(submit()).rejects.toThrow(new Error(`Redirect to ${target}`));
 
-  expect(JSON.parse(received ?? "")).toEqual(ENTERED);
+  expect(JSON.parse(received ?? "")).toEqual({ ...ENTERED, language: "uk" });
 });
 
 test("a failed setup says why and keeps what was entered", async () => {

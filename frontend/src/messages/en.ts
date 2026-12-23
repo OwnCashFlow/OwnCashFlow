@@ -6,6 +6,7 @@ export const en = {
   menu: {
     open: "Menu",
     home: "Home",
+    categories: "Categories",
     members: "Members",
     account: "Account",
     signOut: "Sign out",
@@ -50,6 +51,10 @@ export const en = {
     name: "Your name",
     save: "Save",
     saved: "Your name is saved.",
+  },
+  categories: {
+    title: "Categories",
+    archived: "Archived",
   },
   members: {
     title: "Members",
