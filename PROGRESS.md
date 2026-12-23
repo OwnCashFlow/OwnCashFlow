@@ -1,20 +1,22 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #32 Cache Maven downloads in CI
-- **Branch:** ci/32-maven-cache
-- **Updated:** 2026-12-23
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] `scripts/smoke` hands `.cache/m2` to the image build
-- [x] Workflow YAML in the PR, documents updated
-- [ ] Checks, durations, review
+None.
 
 ## Next step
 
-Run `/code-review`, then finish the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
-Tried in an empty BuildKit builder: with networking off, the backend image builds from a copied `.cache/m2`, and fails without it.
+None. <!-- Failed attempts, open questions, anything not visible in the diff. -->

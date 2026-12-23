@@ -48,15 +48,17 @@ fi
 
 # Copies what scripts/check downloaded into the cache mount of backend/Dockerfile. In CI, that
 # directory comes from a cache and the mount is always empty. Maven downloads what is missing.
+# Files already in the mount stay untouched, because another build may be reading them.
 if [[ -d .cache/m2 ]]; then
     echo "==> Copying .cache/m2 into the build cache"
     maven_image=$(image_in backend/Dockerfile maven)
-    docker build --quiet --output type=cacheonly --file - .cache/m2 <<EOF
+    docker build --quiet --output type=cacheonly --file - .cache/m2 <<EOF ||
 FROM $maven_image
 COPY . /seed
 RUN --mount=type=cache,target=/root/.m2 \
-    mkdir -p /root/.m2/repository && cp -r /seed/. /root/.m2/repository/
+    mkdir -p /root/.m2/repository && cp -r --update=none /seed/. /root/.m2/repository/
 EOF
+        echo "Could not copy .cache/m2. Maven downloads the dependencies instead." >&2
 fi
 
 echo "==> Starting $project"

@@ -79,7 +79,7 @@ Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new version
 
 ### Maven cache in CI
 
-CI keeps the downloaded Maven dependencies in a GitHub cache, because Maven Central limits downloads. Only the `check` job on `main` saves it; pull requests and releases read it. GitHub deletes a cache that hasn't been used for 7 days; the next run then downloads everything again. If a cache is broken, delete those starting with `maven-` under "Actions", "Caches".
+CI keeps the downloaded Maven dependencies in a GitHub cache, because Maven Central limits downloads. Only the `check` job on `main` saves it; pull requests and the `check` job of a release read it. The release images are built without it, because test code could have changed it. If Maven Central refuses a download there, choose "Re-run failed jobs". GitHub deletes a cache that hasn't been used for 7 days; the next run then downloads everything again. If a cache is broken, delete those starting with `maven-` under "Actions", "Caches".
 
 ### Test optimisation
 
