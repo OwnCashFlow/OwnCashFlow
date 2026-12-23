@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #45
-- **Branch:** feat/45-reset-owner-password
-- **Updated:** 2026-12-23
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Command in the backend, with its test
-- [x] README, design and a check in `scripts/smoke`
-- [ ] Verify with Docker Compose, review, finish the PR
+None.
 
 ## Next step
 
-Run `/code-review`, fix findings, then complete the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

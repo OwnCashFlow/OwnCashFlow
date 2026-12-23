@@ -65,6 +65,8 @@ docker compose run --rm backend reset-owner-password
 
 It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. Other members aren't affected; the owner resets their passwords in the app.
 
+Sign in soon and change it: if Docker on your machine sends the output of containers to the system log, the password is there too.
+
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
 
 ### Behind a reverse proxy
