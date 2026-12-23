@@ -7,11 +7,12 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.springframework.stereotype.Component;
 
-/** Limits how often someone can try to guess the password of a username. Forgotten when the app restarts. */
-@Component
-public class SignInAttempts {
+/**
+ * Limits how often someone can try to guess a password. Counts by username, or by another name for who is trying,
+ * such as a session ID. Forgotten when the app restarts.
+ */
+public class PasswordAttempts {
 
     static final int MAX_FAILURES = 10;
     static final Duration PERIOD = Duration.ofMinutes(15);
@@ -30,11 +31,11 @@ public class SignInAttempts {
         }
     };
 
-    SignInAttempts() {
+    public PasswordAttempts() {
         this(InstantSource.system());
     }
 
-    SignInAttempts(InstantSource clock) {
+    PasswordAttempts(InstantSource clock) {
         this.clock = clock;
     }
 
@@ -42,7 +43,7 @@ public class SignInAttempts {
      * Returns false if the username is blocked. Otherwise the attempt counts as failed until {@link #takeBack} is
      * called, so that attempts at the same moment can't exceed the limit together.
      */
-    synchronized boolean tryStart(String username) {
+    public synchronized boolean tryStart(String username) {
         Instant now = clock.instant();
         Deque<Instant> latest = failures.computeIfAbsent(shorten(username), name -> new ArrayDeque<>());
         if (latest.size() == MAX_FAILURES) {
@@ -55,8 +56,8 @@ public class SignInAttempts {
         return true;
     }
 
-    /** The latest attempt for the username didn't fail because of wrong credentials. */
-    synchronized void takeBack(String username) {
+    /** The latest attempt for the username didn't fail because of a wrong password or username. */
+    public synchronized void takeBack(String username) {
         failures.computeIfPresent(shorten(username), (name, latest) -> {
             latest.pollLast();
             return latest.isEmpty() ? null : latest;

@@ -16,6 +16,8 @@ test("the menu leads to the pages and signs out", async () => {
   expect(home.getAttribute("href")).toBe("/");
   const members = screen.getByRole("menuitem", { name: "Members" });
   expect(members.getAttribute("href")).toBe("/members");
+  const account = screen.getByRole("menuitem", { name: "Account" });
+  expect(account.getAttribute("href")).toBe("/account");
   fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   expect(signOut).toHaveBeenCalledOnce();
 });

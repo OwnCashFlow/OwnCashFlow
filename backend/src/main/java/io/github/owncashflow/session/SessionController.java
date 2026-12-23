@@ -32,14 +32,14 @@ class SessionController {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final SignInAttempts signInAttempts;
+    private final PasswordAttempts signInAttempts;
     private final SessionStarter sessionStarter;
     private final String hashForUnknownUsers;
 
     SessionController(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            SignInAttempts signInAttempts,
+            PasswordAttempts signInAttempts,
             SessionStarter sessionStarter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -118,7 +118,7 @@ class SessionController {
 
         /**
          * A missing field or an empty password gives 400. The password encoder rejects an empty one without the
-         * usual work, so made-up names could otherwise quickly push a blocked one out of {@link SignInAttempts}.
+         * usual work, so made-up names could otherwise quickly push a blocked one out of {@link PasswordAttempts}.
          */
         SignInRequest {
             Objects.requireNonNull(username, "username");

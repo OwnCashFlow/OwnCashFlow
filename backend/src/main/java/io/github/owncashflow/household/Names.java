@@ -1,7 +1,7 @@
 package io.github.owncashflow.household;
 
 /** The rules for the names of households and people. */
-final class Names {
+public final class Names {
 
     /** The same limits as in the tables household and app_user. */
     private static final int MAX_HOUSEHOLD_NAME_LENGTH = 100;
@@ -15,7 +15,7 @@ final class Names {
     }
 
     /** The label starts the message about an invalid name. */
-    static String checkedDisplayName(String name, String label) {
+    public static String checkedDisplayName(String name, String label) {
         return checked(name, label, MAX_DISPLAY_NAME_LENGTH);
     }
 

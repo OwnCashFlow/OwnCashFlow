@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
@@ -44,12 +45,30 @@ export async function signIn(
   redirect("/");
 }
 
-export type ChangePasswordState = { error?: string };
+export type ChangePasswordState = { error?: string; changed?: boolean };
 
-/** Replaces a temporary password. The backend doesn't ask for the current one while a change is required. */
+/** The backend doesn't ask for the current password while a change is required. */
+export async function replaceTemporaryPassword(
+  _previous: ChangePasswordState,
+  form: FormData,
+): Promise<ChangePasswordState> {
+  const state = await sendNewPassword(form);
+  if (state.changed) {
+    redirect("/");
+  }
+  return state;
+}
+
 export async function changePassword(
   _previous: ChangePasswordState,
   form: FormData,
+): Promise<ChangePasswordState> {
+  return sendNewPassword(form, String(form.get("currentPassword") ?? ""));
+}
+
+async function sendNewPassword(
+  form: FormData,
+  currentPassword?: string,
 ): Promise<ChangePasswordState> {
   const newPassword = String(form.get("newPassword") ?? "");
   if (newPassword !== form.get("repeatedPassword")) {
@@ -59,7 +78,7 @@ export async function changePassword(
   const { error, response } = await api.changePassword({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    body: { newPassword },
+    body: { currentPassword, newPassword },
   });
   if (response?.status === 401) {
     redirect("/sign-in");
@@ -67,6 +86,9 @@ export async function changePassword(
   // The backend knows the rules, and its reason is written for people.
   if (response?.status === 400 && error?.code && error.detail) {
     return { error: error.detail };
+  }
+  if (response?.status === 429) {
+    return { error: "Too many wrong passwords. Try again later." };
   }
   const sessionId = response?.ok && response.headers.get(SESSION_HEADER);
   if (!sessionId) {
@@ -83,7 +105,48 @@ export async function changePassword(
   }
 
   await storeSessionId(sessionId);
-  redirect("/");
+  return { changed: true };
+}
+
+/** The name to show in the form: the stored one, or what was entered next to the error. */
+export type ChangeNameState = {
+  displayName: string;
+  error?: string;
+  saved?: boolean;
+};
+
+export async function changeName(
+  _previous: ChangeNameState,
+  form: FormData,
+): Promise<ChangeNameState> {
+  const displayName = String(form.get("displayName") ?? "");
+
+  const { data, error, response } = await api.changeAccount({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    body: { displayName },
+  });
+  if (data) {
+    // Home and the member list show the name too, and the browser may have kept them.
+    revalidatePath("/", "layout");
+    return { displayName: data.displayName, saved: true };
+  }
+  if (response?.status === 401) {
+    redirect("/sign-in");
+  }
+  // The backend knows the rules, and its reason is written for people.
+  if (response?.status === 400 && error?.detail) {
+    return { displayName, error: error.detail };
+  }
+  console.error(
+    "Changing the name at the backend failed:",
+    response?.status,
+    error,
+  );
+  return {
+    displayName,
+    error: "The server is unavailable. Try again in a moment.",
+  };
 }
 
 async function storeSessionId(sessionId: string) {

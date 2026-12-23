@@ -4,9 +4,19 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AccountResponse = {
+    displayName: string;
+    id: string;
+    username: string;
+};
+
 export type AddMemberRequest = {
     displayName: string;
     username: string;
+};
+
+export type ChangeAccountRequest = {
+    displayName: string;
 };
 
 export type ChangeMemberRequest = {
@@ -82,6 +92,39 @@ export type User = {
     username: string;
 };
 
+export type ChangeAccountData = {
+    body: ChangeAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type ChangeAccountErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type ChangeAccountError = ChangeAccountErrors[keyof ChangeAccountErrors];
+
+export type ChangeAccountResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ChangeAccountResponse = ChangeAccountResponses[keyof ChangeAccountResponses];
+
 export type ChangePasswordData = {
     body: ChangePasswordRequest;
     path?: never;
@@ -98,6 +141,10 @@ export type ChangePasswordErrors = {
      * Unauthorized
      */
     401: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
 };
 
 export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];

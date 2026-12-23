@@ -1,12 +1,13 @@
 package io.github.owncashflow.account;
 
+import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.SessionUser;
 import io.github.owncashflow.session.UserSessions;
+import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.StoredPassword;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,12 @@ class PasswordService {
     private final UserSessions userSessions;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Counted by session, and not together with sign-ins. Otherwise someone at the sign-in page, or with a stolen
+     * phone, could stop the person from changing the password on another device.
+     */
+    private final PasswordAttempts attempts = new PasswordAttempts();
+
     PasswordService(UserRepository userRepository, UserSessions userSessions, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.userSessions = userSessions;
@@ -33,9 +40,9 @@ class PasswordService {
     /** Also ends all sessions of the user, and starts a new one for the request. */
     @Transactional
     void change(
-            UUID userId, @Nullable String currentPassword, String newPassword, HttpServletRequest request) {
+            CurrentUser user, @Nullable String currentPassword, String newPassword, HttpServletRequest request) {
         // Not taken from the request's user: another request may have changed the password since.
-        StoredPassword current = userRepository.lockPassword(userId);
+        StoredPassword current = userRepository.lockPassword(user.id());
 
         // The owner may have reset the password since the request started. This person doesn't know the new one.
         if (!userSessions.exists(request.getSession().getId())) {
@@ -45,7 +52,7 @@ class PasswordService {
         // Someone who has to change the password has signed in with it before.
         boolean accepted = currentPassword == null
                 ? current.changeRequired()
-                : passwordEncoder.matches(currentPassword, current.hash());
+                : matchesWithinLimit(request.getSession().getId(), currentPassword, current.hash());
         if (!accepted) {
             throw new PasswordRejectedException("wrong-password", "The current password is missing or wrong.");
         }
@@ -60,9 +67,20 @@ class PasswordService {
             throw notAllowed("The new password must be different from the old one.");
         }
 
-        userRepository.changePassword(userId, passwordEncoder.encode(newPassword));
-        userSessions.endAll(userId);
-        SessionUser.startSession(userId, request);
+        userRepository.changePassword(user.id(), passwordEncoder.encode(newPassword));
+        userSessions.endAll(user.id());
+        SessionUser.startSession(user.id(), request);
+    }
+
+    private boolean matchesWithinLimit(String sessionId, String password, String hash) {
+        if (!attempts.tryStart(sessionId)) {
+            throw new TooManyAttemptsException();
+        }
+        boolean matches = passwordEncoder.matches(password, hash);
+        if (matches) {
+            attempts.takeBack(sessionId);
+        }
+        return matches;
     }
 
     private static PasswordRejectedException notAllowed(String reason) {
@@ -70,6 +88,9 @@ class PasswordService {
     }
 
     static class SessionEndedException extends RuntimeException {
+    }
+
+    static class TooManyAttemptsException extends RuntimeException {
     }
 
     /** The message is shown to the person. */

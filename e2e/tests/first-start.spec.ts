@@ -38,6 +38,14 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(member.getByRole("button", { name: "Add member" })).toBeHidden();
   // Nothing but the menu in the header, so that later owner actions are noticed too.
   await expect(member.getByRole("button")).toHaveCount(1);
+
+  // The list was open before, so this also proves that the browser doesn't show an old copy of it.
+  await openFromMenu(member, "Account");
+  await member.getByLabel("Your name").fill("Robin");
+  await member.getByRole("button", { name: "Save" }).click();
+  await expect(member.getByRole("status")).toBeVisible();
+  await openMembers(member);
+  await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Robin/]);
 });
 
 /** The backend logs it once, at the first start. scripts/e2e reads it there. */
@@ -65,8 +73,12 @@ async function replacePassword(page: Page, password: string) {
   await page.getByRole("button", { name: "Save" }).click();
 }
 
-async function openMembers(page: Page) {
+async function openFromMenu(page: Page, name: string) {
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menuitem", { name: "Members" }).click();
+  await page.getByRole("menuitem", { name }).click();
+}
+
+async function openMembers(page: Page) {
+  await openFromMenu(page, "Members");
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 }
