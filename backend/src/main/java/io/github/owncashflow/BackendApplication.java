@@ -13,6 +13,11 @@ public class BackendApplication {
         if (args.length > 0 && args[0].equals(ResetOwnerPasswordCommand.NAME)) {
             System.exit(ResetOwnerPasswordCommand.run());
         }
+        // Otherwise a mistyped command would start the app a second time. Spring's own options start with --.
+        if (args.length > 0 && !args[0].startsWith("--")) {
+            System.err.printf("Unknown command: %s. Available: %s%n", args[0], ResetOwnerPasswordCommand.NAME);
+            System.exit(2);
+        }
         SpringApplication.run(BackendApplication.class, args);
     }
 }

@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.owncashflow.BackendApplication;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.flywaydb.core.Flyway;
@@ -77,6 +81,25 @@ class ResetOwnerPasswordCommandTest {
         assertTrue(output.getErr().contains("The password was not reset"), output.getErr());
         assertTrue(output.getErr().contains("Connection refused"), output.getErr());
         assertFalse(output.getAll().contains("\tat "), output.getAll());
+    }
+
+    /** In a process of its own, because it ends the JVM. */
+    @Test
+    void aMistypedCommandDoesNotStartTheApp() throws Exception {
+        Process process = new ProcessBuilder(
+                        Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-cp", System.getProperty("java.class.path"),
+                        BackendApplication.class.getName(), "reset-owner-pasword")
+                .redirectErrorStream(true)
+                .start();
+        try {
+            assertTrue(process.waitFor(20, TimeUnit.SECONDS), "The app was started");
+            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals(2, process.exitValue(), output);
+            assertTrue(output.contains("Unknown command: reset-owner-pasword"), output);
+        } finally {
+            process.destroyForcibly();
+        }
     }
 
     private static void assertOwnerWasReset(JdbcClient database, UUID owner, String output) {
