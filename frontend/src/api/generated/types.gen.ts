@@ -54,6 +54,10 @@ export type SignOutErrors = {
      * Unauthorized
      */
     401: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
 };
 
 export type SignOutError = SignOutErrors[keyof SignOutErrors];
@@ -79,6 +83,10 @@ export type SessionErrors = {
      * Unauthorized
      */
     401: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
 };
 
 export type SessionError = SessionErrors[keyof SessionErrors];
@@ -104,6 +112,10 @@ export type SignInErrors = {
      * Unauthorized
      */
     401: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
 };
 
 export type SignInError = SignInErrors[keyof SignInErrors];

@@ -173,11 +173,21 @@ test("signing in passes on the previous session, so that the backend ends it", a
   expect(requests).toEqual(["POST /api/v1/session previous"]);
 });
 
-test("signing in tells wrong credentials from an unavailable backend", async () => {
+test("signing in tells wrong credentials, too many attempts and an unavailable backend apart", async () => {
   await startBackend(answer);
   expect(await submitSignIn("wrong")).toEqual({
     username: "alex",
     error: "Wrong username or password.",
+  });
+  await stopBackend();
+
+  await startBackend((_request, response) => {
+    response.writeHead(429, { "Content-Type": "application/problem+json" });
+    response.end('{"title":"Too Many Requests","status":429}');
+  });
+  expect(await submitSignIn(PASSWORD)).toEqual({
+    username: "alex",
+    error: "Too many failed attempts. Try again later.",
   });
 
   await stopBackend();
