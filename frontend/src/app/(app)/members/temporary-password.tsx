@@ -50,9 +50,10 @@ export function TemporaryPassword({
           {t("temporaryPassword.description", { name: displayName })}
         </DialogDescription>
       </DialogHeader>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
+      {/* On phones the labels are above the values, so that the password stays on one line in every language. */}
+      <dl className="grid gap-x-4 text-base sm:grid-cols-[auto_1fr] sm:gap-y-2">
         <dt className="text-muted-foreground">{t("signIn.username")}</dt>
-        <dd className="min-w-0 wrap-anywhere">{username}</dd>
+        <dd className="mb-2 min-w-0 wrap-anywhere sm:mb-0">{username}</dd>
         <dt className="text-muted-foreground">{t("signIn.password")}</dt>
         <dd className="min-w-0">
           <code ref={passwordRef} className="select-all">
