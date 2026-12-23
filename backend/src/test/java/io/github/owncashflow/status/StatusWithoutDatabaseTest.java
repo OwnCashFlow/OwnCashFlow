@@ -6,9 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +25,10 @@ class StatusWithoutDatabaseTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    /** Replaced, because it needs a database when the app starts. */
+    @MockitoBean(name = "firstOwner")
+    private ApplicationRunner firstOwner;
 
     @Test
     void returns503WithoutInternalDetails() throws Exception {

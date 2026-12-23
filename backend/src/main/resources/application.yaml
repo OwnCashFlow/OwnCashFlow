@@ -11,6 +11,15 @@ spring:
         # Seconds. Ends a query when the database stops answering without closing the connection.
         # Also applies to each statement of a migration, so it can't be very short.
         socketTimeout: 30
+  session:
+    # Since the last use.
+    timeout: 30d
+    jdbc:
+      # Flyway creates the tables.
+      initialize-schema: never
+  mvc:
+    problemdetails:
+      enabled: true
 
 management:
   endpoints:

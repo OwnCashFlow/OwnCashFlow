@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] 1. Users: migration `V1_2`, repository, generated password, owner on first start
-- [ ] 2. Sessions: migration `V1_3`, `/api/v1/session`, access rules, API description and client
-- [ ] 3. Restart and upgrade test, `scripts/check`, `scripts/smoke`
+- [x] 1. Users: migration `V1_2`, repository, generated password, owner on first start
+- [x] 2. Sessions: migration `V1_3`, `/api/v1/session`, access rules, API description and client
+- [x] 3. Restart and upgrade test, `scripts/check`, `scripts/smoke`
 - [ ] 4. Review, PR description
 
 ## Next step
 
-Step 1.
+Step 4: run `/code-review`, fix confirmed findings, complete the PR description, reset this file, mark the PR ready.
 
 ## Notes for the next session
 

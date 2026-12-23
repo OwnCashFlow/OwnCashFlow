@@ -21,11 +21,13 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.ResolvableType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JavaType;
 
@@ -48,6 +50,10 @@ class OpenApiDescriptionTest {
     @Autowired
     private MockMvc mockMvc;
 
+    /** Replaced, because it needs a database when the app starts. */
+    @MockitoBean(name = "firstOwner")
+    private ApplicationRunner firstOwner;
+
     @Test
     void writesTheDescription() throws Exception {
         byte[] description = mockMvc.perform(get("/v3/api-docs"))
@@ -63,7 +69,11 @@ class OpenApiDescriptionTest {
         @Bean
         OpenAPI openApi() {
             return new OpenAPI()
-                    .info(new Info().title("OwnCashFlow API").version("v1"))
+                    .info(new Info().title("OwnCashFlow API").version("v1").description("""
+                            Signing in returns a session ID in the X-Auth-Token response header. Send it in a \
+                            request header of the same name. Without a valid session, every endpoint except the \
+                            public ones answers 401. 403 comes with a code: password-change-required, \
+                            setup-required or not-allowed."""))
                     .servers(List.of(new Server().url("/")));
         }
 

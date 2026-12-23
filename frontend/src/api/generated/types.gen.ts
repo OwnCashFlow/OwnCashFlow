@@ -4,6 +4,13 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type Household = {
+    baseCurrency: string;
+    id: string;
+    name: string;
+    role: 'OWNER' | 'MEMBER';
+};
+
 export type ProblemDetail = {
     detail?: string;
     instance?: string;
@@ -15,10 +22,102 @@ export type ProblemDetail = {
     type?: string;
 };
 
+export type SessionResponse = {
+    household?: Household;
+    passwordChangeRequired: boolean;
+    user: User;
+};
+
+export type SignInRequest = {
+    password: string;
+    username: string;
+};
+
 export type StatusResponse = {
     schemaVersion: string;
     version: string;
 };
+
+export type User = {
+    displayName: string;
+    id: string;
+    username: string;
+};
+
+export type SignOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/session';
+};
+
+export type SignOutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+};
+
+export type SignOutError = SignOutErrors[keyof SignOutErrors];
+
+export type SignOutResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type SessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/session';
+};
+
+export type SessionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+};
+
+export type SessionError = SessionErrors[keyof SessionErrors];
+
+export type SessionResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type SessionResponse2 = SessionResponses[keyof SessionResponses];
+
+export type SignInData = {
+    body: SignInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/session';
+};
+
+export type SignInErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+};
+
+export type SignInError = SignInErrors[keyof SignInErrors];
+
+export type SignInResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type SignInResponse = SignInResponses[keyof SignInResponses];
 
 export type StatusData = {
     body?: never;

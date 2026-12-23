@@ -1,0 +1,78 @@
+package io.github.owncashflow.user;
+
+import io.github.owncashflow.user.CurrentUser.Membership;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class UserRepository {
+
+    private final JdbcClient jdbcClient;
+
+    UserRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    boolean hasUsers() {
+        return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM app_user)").query(Boolean.class).single();
+    }
+
+    /** Adds an active user who has to change the password at the first sign-in. */
+    void create(String username, String displayName, String passwordHash) {
+        jdbcClient.sql("""
+                        INSERT INTO app_user (username, display_name, password_hash, password_change_required)
+                        VALUES (:username, :displayName, :passwordHash, TRUE)
+                        """)
+                .param("username", username)
+                .param("displayName", displayName)
+                .param("passwordHash", passwordHash)
+                .update();
+    }
+
+    /** Also finds inactive users. The username must be in lower case. */
+    public Optional<Credentials> findCredentials(String username) {
+        return jdbcClient.sql("SELECT id, password_hash FROM app_user WHERE username = :username")
+                .param("username", username)
+                .query(Credentials.class)
+                .optional();
+    }
+
+    public Optional<CurrentUser> findActive(UUID id) {
+        return jdbcClient.sql("""
+                        SELECT u.id, u.username, u.display_name, u.password_change_required,
+                               h.id AS household_id, h.name AS household_name, h.base_currency, m.role
+                        FROM app_user u
+                        LEFT JOIN household_member m ON m.user_id = u.id
+                        LEFT JOIN household h ON h.id = m.household_id
+                        WHERE u.id = :id AND u.active
+                        """)
+                .param("id", id)
+                .query((row, rowNumber) -> new CurrentUser(
+                        row.getObject("id", UUID.class),
+                        row.getString("username"),
+                        row.getString("display_name"),
+                        row.getBoolean("password_change_required"),
+                        membership(row)))
+                .optional();
+    }
+
+    private static @Nullable Membership membership(ResultSet row) throws SQLException {
+        UUID householdId = row.getObject("household_id", UUID.class);
+        if (householdId == null) {
+            return null;
+        }
+        return new Membership(
+                householdId,
+                row.getString("household_name"),
+                row.getString("base_currency"),
+                Role.valueOf(row.getString("role")));
+    }
+
+    public record Credentials(UUID id, String passwordHash) {
+    }
+}
