@@ -69,7 +69,7 @@ Any other proxy works too if it passes on the original `Host` header and sends `
 | What is missing | What happens |
 |---|---|
 | The original `Host` | Pages open, but every form fails, including signing in. `docker compose logs frontend` shows an error about the `origin` header |
-| `X-Forwarded-Proto: https` | Everything seems to work, but the session cookie isn't marked `Secure`, so the browser would also send it without encryption. The browser's developer tools show the mark next to the cookie `owncashflow_session` |
+| `X-Forwarded-Proto: https`, or several proxies in a row send a list such as `https, http` | Everything seems to work, but the session cookie isn't marked `Secure`, so the browser would also send it without encryption. The browser's developer tools show the mark next to the cookie `owncashflow_session` |
 
 ### Updating
 

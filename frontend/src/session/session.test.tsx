@@ -44,7 +44,9 @@ afterEach(async () => {
 
 /** Knows one user and one session, as the real backend would. */
 async function answer(request: IncomingMessage, response: ServerResponse) {
-  requests.push(`${request.method} ${request.url}`);
+  requests.push(
+    `${request.method} ${request.url} ${request.headers["x-auth-token"] ?? "-"}`,
+  );
   let body = "";
   for await (const chunk of request) {
     body += chunk;
@@ -86,7 +88,7 @@ function haveCookie(value: string) {
 
 function submitSignIn(password: string) {
   const form = new FormData();
-  form.set("username", "alex");
+  form.set("username", "alex ");
   form.set("password", password);
   return signIn({ username: "" }, form);
 }
@@ -160,6 +162,15 @@ test.each([
   },
 );
 
+test("signing in passes on the previous session, so that the backend ends it", async () => {
+  await startBackend(answer);
+  haveCookie("previous");
+
+  await expect(submitSignIn(PASSWORD)).rejects.toThrow(/^Redirect to \/$/);
+
+  expect(requests).toEqual(["POST /api/v1/session previous"]);
+});
+
 test("signing in tells wrong credentials from an unavailable backend", async () => {
   await startBackend(answer);
   expect(await submitSignIn("wrong")).toEqual({
@@ -181,7 +192,7 @@ test("signing out ends the session in the backend and removes the cookie", async
 
   await expect(signOut()).rejects.toThrow("Redirect to /sign-in");
 
-  expect(requests).toEqual(["DELETE /api/v1/session"]);
+  expect(requests).toEqual([`DELETE /api/v1/session ${SESSION_ID}`]);
   expect(cookieStore.delete).toHaveBeenCalledExactlyOnceWith(SESSION_COOKIE);
 });
 

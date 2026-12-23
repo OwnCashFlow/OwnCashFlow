@@ -15,11 +15,16 @@ export async function signIn(
   _previous: SignInState,
   form: FormData,
 ): Promise<SignInState> {
-  const username = String(form.get("username") ?? "");
+  // Phone keyboards add a space after a suggested word.
+  const username = String(form.get("username") ?? "").trim();
   const password = String(form.get("password") ?? "");
 
+  const cookieStore = await cookies();
+  const previousId = cookieStore.get(SESSION_COOKIE)?.value;
   const { error, response } = await api.signIn({
     ...backendOptions(),
+    // The backend ends the previous session, whose ID is about to be lost.
+    headers: previousId ? { [SESSION_HEADER]: previousId } : {},
     body: { username, password },
   });
   if (response?.status === 401) {
@@ -34,7 +39,7 @@ export async function signIn(
     };
   }
 
-  (await cookies()).set(SESSION_COOKIE, sessionId, {
+  cookieStore.set(SESSION_COOKIE, sessionId, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
