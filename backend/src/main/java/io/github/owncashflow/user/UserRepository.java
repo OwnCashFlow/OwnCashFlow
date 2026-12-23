@@ -47,6 +47,20 @@ public class UserRepository {
                 .optional();
     }
 
+    /**
+     * The owner of the household. Before it is set up, the first account is the only one and will become its owner.
+     */
+    public Optional<Owner> findOwner() {
+        return jdbcClient.sql("""
+                        SELECT u.id, u.username
+                        FROM app_user u
+                        LEFT JOIN household_member m ON m.user_id = u.id
+                        WHERE m.role = 'OWNER' OR NOT EXISTS (SELECT 1 FROM household_member)
+                        """)
+                .query(Owner.class)
+                .optional();
+    }
+
     /** Makes other changes of this password wait until the caller's transaction ends. */
     public StoredPassword lockPassword(UUID id) {
         return jdbcClient.sql("""
@@ -131,6 +145,9 @@ public class UserRepository {
     }
 
     public record Credentials(UUID id, String passwordHash) {
+    }
+
+    public record Owner(UUID id, String username) {
     }
 
     public record StoredPassword(String hash, boolean changeRequired) {

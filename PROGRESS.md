@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Command in the backend, with its test
-- [ ] README, design and a check in `scripts/smoke`
+- [x] Command in the backend, with its test
+- [x] README, design and a check in `scripts/smoke`
 - [ ] Verify with Docker Compose, review, finish the PR
 
 ## Next step
 
-Write `account/ResetOwnerPasswordCommand` and call it from `BackendApplication`.
+Run `/code-review`, fix findings, then complete the PR description.
 
 ## Notes for the next session
 
