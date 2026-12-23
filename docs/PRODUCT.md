@@ -15,10 +15,12 @@ Planning spending requires a history that can be analysed. A Google Sheet did th
 - **Categories:** managed by the household.
 - **Currencies:** a spending keeps its original currency and is converted to the household's base currency at a rate the user can enter.
 - **Analysis:** filter by date range, category and member; totals and charts by category and over time.
+- **Languages:** the user interface in Ukrainian and English. Error messages are English only for now.
 - **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy.
 
 ## Later, not in the MVP
 
+- Translated error messages, and further languages
 - Income tracking alongside spending. This is a definite goal, so avoid designs that rule it out.
 - Planning: budgets, forecasts extrapolated from past data, and regular payments such as subscriptions
 - Invite links with a limited lifetime
