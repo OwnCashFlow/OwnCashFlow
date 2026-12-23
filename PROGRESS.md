@@ -8,12 +8,12 @@
 ## Steps
 
 - [x] Backend: both endpoints, with tests and the generated API client
-- [ ] Frontend: member menu, confirmations and the new password, with tests
+- [x] Frontend: member menu, confirmations and the new password, with tests
 - [ ] Definition of done, `scripts/e2e`, `/code-review`
 
 ## Next step
 
-Frontend member menu.
+Run `/code-review`, then finish the PR description.
 
 ## Notes for the next session
 

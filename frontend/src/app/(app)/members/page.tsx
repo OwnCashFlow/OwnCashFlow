@@ -10,6 +10,7 @@ import {
 import { fetchMembers } from "@/household/members";
 import { requireSession } from "@/session/session";
 import { AddMember } from "./add-member";
+import { MemberActions } from "./member-actions";
 
 export default async function MembersPage() {
   const { household } = await requireSession();
@@ -36,6 +37,9 @@ export default async function MembersPage() {
             <ItemActions>
               {member.role === "OWNER" && <Badge>Owner</Badge>}
               {!member.active && <Badge variant="outline">Inactive</Badge>}
+              {household.role === "OWNER" && member.role !== "OWNER" && (
+                <MemberActions member={member} />
+              )}
             </ItemActions>
           </Item>
         ))}
