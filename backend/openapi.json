@@ -40,6 +40,75 @@
         "tags" : [ "account-controller" ]
       }
     },
+    "/api/v1/currencies" : {
+      "get" : {
+        "operationId" : "currencies",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "currency-controller" ]
+      }
+    },
+    "/api/v1/household" : {
+      "post" : {
+        "operationId" : "setUpHousehold",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetUpHouseholdRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
     "/api/v1/session" : {
       "delete" : {
         "operationId" : "signOut",
@@ -220,6 +289,26 @@
         },
         "required" : [ "baseCurrency", "id", "name", "role" ]
       },
+      "HouseholdResponse" : {
+        "type" : "object",
+        "properties" : {
+          "baseCurrency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "MEMBER" ]
+          }
+        },
+        "required" : [ "baseCurrency", "id", "name", "role" ]
+      },
       "ProblemDetail" : {
         "type" : "object",
         "properties" : {
@@ -264,6 +353,21 @@
           }
         },
         "required" : [ "passwordChangeRequired", "user" ]
+      },
+      "SetUpHouseholdRequest" : {
+        "type" : "object",
+        "properties" : {
+          "baseCurrency" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ownerDisplayName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "baseCurrency", "name", "ownerDisplayName" ]
       },
       "SignInRequest" : {
         "type" : "object",

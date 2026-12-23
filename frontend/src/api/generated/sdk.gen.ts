@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, SessionData, SessionErrors, SessionResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,6 +20,17 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => (options.client ?? client).put<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
     url: '/api/v1/account/password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
+
+export const setUpHousehold = <ThrowOnError extends boolean = false>(options: Options<SetUpHouseholdData, ThrowOnError>): RequestResult<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError> => (options.client ?? client).post<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError>({
+    url: '/api/v1/household',
     ...options,
     headers: {
         'Content-Type': 'application/json',

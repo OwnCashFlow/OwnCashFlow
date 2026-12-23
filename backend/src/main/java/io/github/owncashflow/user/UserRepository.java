@@ -67,6 +67,13 @@ public class UserRepository {
                 .update();
     }
 
+    public void changeDisplayName(UUID id, String displayName) {
+        jdbcClient.sql("UPDATE app_user SET display_name = :displayName WHERE id = :id")
+                .param("id", id)
+                .param("displayName", displayName)
+                .update();
+    }
+
     public Optional<CurrentUser> findActive(UUID id) {
         return jdbcClient.sql("""
                         SELECT u.id, u.username, u.display_name, u.password_change_required,

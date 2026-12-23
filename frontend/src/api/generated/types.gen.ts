@@ -16,6 +16,13 @@ export type Household = {
     role: 'OWNER' | 'MEMBER';
 };
 
+export type HouseholdResponse = {
+    baseCurrency: string;
+    id: string;
+    name: string;
+    role: 'OWNER' | 'MEMBER';
+};
+
 export type ProblemDetail = {
     code?: string;
     detail?: string;
@@ -29,6 +36,12 @@ export type SessionResponse = {
     household?: Household | null;
     passwordChangeRequired: boolean;
     user: User;
+};
+
+export type SetUpHouseholdRequest = {
+    baseCurrency: string;
+    name: string;
+    ownerDisplayName: string;
 };
 
 export type SignInRequest = {
@@ -71,6 +84,51 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type CurrenciesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/currencies';
+};
+
+export type CurrenciesResponses = {
+    /**
+     * OK
+     */
+    200: Array<string>;
+};
+
+export type CurrenciesResponse = CurrenciesResponses[keyof CurrenciesResponses];
+
+export type SetUpHouseholdData = {
+    body: SetUpHouseholdRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/household';
+};
+
+export type SetUpHouseholdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+};
+
+export type SetUpHouseholdError = SetUpHouseholdErrors[keyof SetUpHouseholdErrors];
+
+export type SetUpHouseholdResponses = {
+    /**
+     * Created
+     */
+    201: HouseholdResponse;
+};
+
+export type SetUpHouseholdResponse = SetUpHouseholdResponses[keyof SetUpHouseholdResponses];
 
 export type SignOutData = {
     body?: never;
