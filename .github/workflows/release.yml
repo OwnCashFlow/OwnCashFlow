@@ -16,6 +16,12 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/release-images check "$GITHUB_REF_NAME"
+      # Saved by the CI workflow on main. Nothing built in this job is published.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/m2
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/Dockerfile') }}
+          restore-keys: maven-
       - run: scripts/check
 
   build:
@@ -29,6 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # No Maven cache here: tests on main could have changed it, and these images are published.
       - run: scripts/smoke
       # Reuses the layers that the smoke test has just built and started.
       - run: scripts/release-images build "$GITHUB_REF_NAME" images

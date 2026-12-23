@@ -45,5 +45,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 39 | The session cookie is `Secure` when the proxy sends `X-Forwarded-Proto: https` | Accepted | No setting to forget, and `http://localhost` keeps working |
 | 40 | Passwords are hashed with bcrypt, 12 characters to 72 bytes long | Accepted | Built into Spring Security; Argon2 would need another library |
 | 41 | Membership is a table of its own, limited to one household per person for now | Accepted | Several households later means dropping a constraint instead of moving data |
+| 42 | CI caches the Maven repository `.cache/m2`. Only the `check` job on `main` saves it; pull requests and the `check` job of a release read it. `scripts/smoke` copies it into the image build. Published images are built without it | Accepted | Maven Central limits downloads. No change to `backend/Dockerfile`, and a pull request can't affect what `main` or a release uses. Test code can write to the cache, so it must not reach published images |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
