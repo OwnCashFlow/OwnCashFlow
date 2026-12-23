@@ -2,6 +2,7 @@ package io.github.owncashflow.household;
 
 import io.github.owncashflow.user.Role;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -40,6 +41,20 @@ class HouseholdRepository {
                 .param("householdId", householdId)
                 .query(Member.class)
                 .list();
+    }
+
+    /** Finds nobody if the user belongs to another household. */
+    Optional<Member> findMember(UUID householdId, UUID userId) {
+        return jdbcClient.sql("""
+                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active
+                        FROM household_member m
+                        JOIN app_user u ON u.id = m.user_id
+                        WHERE m.household_id = :householdId AND m.user_id = :userId
+                        """)
+                .param("householdId", householdId)
+                .param("userId", userId)
+                .query(Member.class)
+                .optional();
     }
 
     /** Throws a DuplicateKeyException if the user already belongs to a household. */

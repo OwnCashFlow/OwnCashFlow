@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -12,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.owncashflow.account.PasswordService.PasswordRejectedException;
+import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
+import io.github.owncashflow.user.UserRepository;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -42,6 +46,12 @@ class AccountEndpointTest {
 
     @Autowired
     private TestUsers testUsers;
+
+    @Autowired
+    private PasswordService passwordService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Test
     void replacingATemporaryPasswordEndsAllOtherSessionsOfThatPerson() throws Exception {
@@ -96,6 +106,17 @@ class AccountEndpointTest {
         }
 
         assertEquals(1, successes);
+    }
+
+    @Test
+    void aResetDuringAChangeDoesNotMakeTheCurrentPasswordOptional() {
+        CurrentUser beforeReset = userRepository.findActive(testUsers.addMember(false).id()).orElseThrow();
+        userRepository.resetPassword(beforeReset.id(), "{noop}a-temporary-password");
+
+        PasswordRejectedException rejection = assertThrows(
+                PasswordRejectedException.class, () -> passwordService.change(beforeReset, null, NEW_PASSWORD));
+
+        assertEquals("wrong-password", rejection.code());
     }
 
     private int statusOfChange(String token, String newPassword) throws Exception {

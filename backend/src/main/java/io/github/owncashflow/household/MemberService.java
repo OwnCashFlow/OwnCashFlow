@@ -1,5 +1,6 @@
 package io.github.owncashflow.household;
 
+import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.TemporaryPassword;
 import io.github.owncashflow.user.UserRepository;
@@ -16,12 +17,17 @@ class MemberService {
 
     private final HouseholdRepository householdRepository;
     private final UserRepository userRepository;
+    private final UserSessions userSessions;
     private final PasswordEncoder passwordEncoder;
 
     MemberService(
-            HouseholdRepository householdRepository, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+            HouseholdRepository householdRepository,
+            UserRepository userRepository,
+            UserSessions userSessions,
+            PasswordEncoder passwordEncoder) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
+        this.userSessions = userSessions;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -32,7 +38,7 @@ class MemberService {
 
     /** Creates an account in the household, with a password that has to be changed at the first sign-in. */
     @Transactional
-    AddedMember add(UUID householdId, String username, String displayName) {
+    MemberWithPassword add(UUID householdId, String username, String displayName) {
         String checkedUsername = Username.normalize(username.strip());
         if (!Username.isValid(checkedUsername)) {
             throw new InvalidInputException("The username must have 1 to 32 characters: letters from a to z, digits, "
@@ -48,20 +54,57 @@ class MemberService {
             throw new UsernameTakenException();
         }
         householdRepository.addMember(householdId, userId, Role.MEMBER);
-        return new AddedMember(
+        return new MemberWithPassword(
                 new Member(userId, checkedUsername, checkedDisplayName, Role.MEMBER, true), password);
     }
 
-    record AddedMember(Member member, String temporaryPassword) {
+    /** Replaces a lost password with one that has to be changed at the next sign-in, and ends all sessions. */
+    @Transactional
+    MemberWithPassword resetPassword(UUID householdId, UUID userId) {
+        Member member = findManageable(householdId, userId);
+        String password = TemporaryPassword.generate();
+        userRepository.resetPassword(userId, passwordEncoder.encode(password));
+        userSessions.endAll(userId);
+        return new MemberWithPassword(member, password);
+    }
+
+    /** Deactivating also ends all sessions. The password stays the same. */
+    @Transactional
+    Member setActive(UUID householdId, UUID userId, boolean active) {
+        Member member = findManageable(householdId, userId);
+        userRepository.setActive(userId, active);
+        if (!active) {
+            userSessions.endAll(userId);
+        }
+        return new Member(userId, member.username(), member.displayName(), member.role(), active);
+    }
+
+    private Member findManageable(UUID householdId, UUID userId) {
+        Member member = householdRepository.findMember(householdId, userId).orElseThrow(MemberNotFoundException::new);
+        if (member.role() == Role.OWNER) {
+            throw new IsOwnerException();
+        }
+        return member;
+    }
+
+    record MemberWithPassword(Member member, String temporaryPassword) {
 
         /** Keeps the password out of logs. */
         @Override
         public String toString() {
-            return "AddedMember[member=" + member + "]";
+            return "MemberWithPassword[member=" + member + "]";
         }
     }
 
     /** Usernames are unique on the whole instance, so the account may belong to another household. */
     static class UsernameTakenException extends RuntimeException {
+    }
+
+    /** Also for members of other households, so that nobody learns that they exist. */
+    static class MemberNotFoundException extends RuntimeException {
+    }
+
+    /** The owner would be locked out, with nobody left to undo it. */
+    static class IsOwnerException extends RuntimeException {
     }
 }

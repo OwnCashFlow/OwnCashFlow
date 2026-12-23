@@ -7,13 +7,13 @@
 
 ## Steps
 
-- [ ] Backend: both endpoints, with tests and the generated API client
+- [x] Backend: both endpoints, with tests and the generated API client
 - [ ] Frontend: member menu, confirmations and the new password, with tests
 - [ ] Definition of done, `scripts/e2e`, `/code-review`
 
 ## Next step
 
-Backend endpoints.
+Frontend member menu.
 
 ## Notes for the next session
 

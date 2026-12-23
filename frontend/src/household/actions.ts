@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import type { AddedMember } from "@/api/generated";
+import type { MemberWithPassword } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 
 /** What was entered, so that the form can show it again next to the error. */
@@ -56,7 +56,7 @@ export type AddMemberState = {
   displayName: string;
   username: string;
   error?: string;
-  added?: AddedMember;
+  added?: MemberWithPassword;
 };
 
 export async function addMember(form: FormData): Promise<AddMemberState> {

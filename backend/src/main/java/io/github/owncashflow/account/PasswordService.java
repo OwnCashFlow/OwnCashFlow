@@ -1,6 +1,7 @@
 package io.github.owncashflow.account;
 
 import io.github.owncashflow.session.UserSessions;
+import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.StoredPassword;
 import java.nio.charset.StandardCharsets;
@@ -30,13 +31,15 @@ class PasswordService {
 
     /** Also ends all sessions of the user, including the current one. */
     @Transactional
-    void change(UUID userId, @Nullable String currentPassword, String newPassword) {
-        // Not taken from the request's user: another request may have changed the password since.
+    void change(CurrentUser user, @Nullable String currentPassword, String newPassword) {
+        UUID userId = user.id();
+        // The request's user is not enough: another request may have changed the password since.
         StoredPassword current = userRepository.lockPassword(userId);
 
-        // Someone who has to change the password has signed in with it before.
+        // Someone who has to change the password has signed in with it before. If only the stored state requires
+        // it, the owner has just reset the password, and this person doesn't know the new one.
         boolean accepted = currentPassword == null
-                ? current.changeRequired()
+                ? user.passwordChangeRequired() && current.changeRequired()
                 : passwordEncoder.matches(currentPassword, current.hash());
         if (!accepted) {
             throw new PasswordRejectedException("wrong-password", "The current password is missing or wrong.");
