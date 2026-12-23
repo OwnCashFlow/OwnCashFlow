@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #65 Translate the existing pages
+- **Branch:** `feat/65-translate-pages`
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] Translate home, setup, change password, members and account; sort members and name currencies by language
+- [ ] End-to-end test and check at phone size in both languages
+- [ ] Code review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first open step above.
 
 ## Notes for the next session
 
