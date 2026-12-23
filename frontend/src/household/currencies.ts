@@ -19,5 +19,5 @@ export async function fetchCurrencies(
     });
   }
   const names = new Intl.DisplayNames(language, { type: "currency" });
-  return data.map((code) => ({ code, name: names.of(code) ?? code }));
+  return data.map(({ code }) => ({ code, name: names.of(code) ?? code }));
 }

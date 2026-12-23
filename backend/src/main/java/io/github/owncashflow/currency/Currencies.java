@@ -26,4 +26,9 @@ public final class Currencies {
     public static List<String> codes() {
         return CODES;
     }
+
+    /** How many digits an amount has after the decimal point: 2 for EUR, none for JPY. Also knows former currencies. */
+    public static int decimals(String code) {
+        return Currency.getInstance(code).getDefaultFractionDigits();
+    }
 }

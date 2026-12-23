@@ -8,7 +8,12 @@ import org.springframework.web.bind.annotation.RestController;
 class CurrencyController {
 
     @GetMapping("/api/v1/currencies")
-    List<String> currencies() {
-        return Currencies.codes();
+    List<CurrencyResponse> currencies() {
+        return Currencies.codes().stream()
+                .map(code -> new CurrencyResponse(code, Currencies.decimals(code)))
+                .toList();
+    }
+
+    record CurrencyResponse(String code, int decimals) {
     }
 }

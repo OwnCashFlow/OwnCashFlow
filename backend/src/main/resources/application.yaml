@@ -11,6 +11,8 @@ spring:
         # Seconds. Ends a query when the database stops answering without closing the connection.
         # Also applies to each statement of a migration, so it can't be very short.
         socketTimeout: 30
+        # Otherwise the message of a failed statement can contain the whole row, and so a private note in the log.
+        logServerErrorDetail: false
   jackson:
     datatype:
       enum:

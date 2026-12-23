@@ -78,11 +78,14 @@ class HouseholdSetupTest {
         for (TestUser user : List.of(testUsers.add(false), testUsers.addMember(false))) {
             mockMvc.perform(get(CURRENCIES).header(TOKEN, tokenOf(user)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasItems("CHF", "EUR", "JPY", "USD")))
+                    .andExpect(jsonPath("$[*].code", hasItems("CHF", "EUR", "JPY", "USD")))
                     // The former German mark, gold and "no currency".
-                    .andExpect(jsonPath("$", not(hasItems("DEM"))))
-                    .andExpect(jsonPath("$", not(hasItems("XAU"))))
-                    .andExpect(jsonPath("$", not(hasItems("XXX"))));
+                    .andExpect(jsonPath("$[*].code", not(hasItems("DEM"))))
+                    .andExpect(jsonPath("$[*].code", not(hasItems("XAU"))))
+                    .andExpect(jsonPath("$[*].code", not(hasItems("XXX"))))
+                    .andExpect(jsonPath("$[?(@.code == 'JPY')].decimals").value(0))
+                    .andExpect(jsonPath("$[?(@.code == 'EUR')].decimals").value(2))
+                    .andExpect(jsonPath("$[?(@.code == 'KWD')].decimals").value(3));
         }
     }
 

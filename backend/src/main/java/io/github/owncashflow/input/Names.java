@@ -36,6 +36,11 @@ public final class Names {
         return stripped;
     }
 
+    /** Notes on spendings follow the same rules, with the limit of the table spending. */
+    public static String checkedNote(String note) {
+        return checked(note, "The note", 500);
+    }
+
     /** Line breaks and the like. PostgreSQL can't store some of them, nor halves of surrogate pairs. */
     private static boolean isUnprintable(int character) {
         int type = Character.getType(character);
