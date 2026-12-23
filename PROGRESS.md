@@ -1,20 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #67
-- **Branch:** feat/67-manage-categories
-- **Updated:** 2026-12-23
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`, tests, API description and client
-- [x] Frontend: dialog to add and rename, menu to archive and restore, texts, tests
-- [ ] End-to-end test, documents, `scripts/check`, `scripts/e2e`
-- [ ] Code review and PR description
+None.
 
 ## Next step
 
-Run `scripts/e2e`, then the code review.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
