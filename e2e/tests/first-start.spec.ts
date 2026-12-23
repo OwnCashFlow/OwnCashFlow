@@ -19,6 +19,15 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await openFromMenu(owner, "Categories");
   await expect(owner.getByRole("listitem")).toHaveCount(12);
   await expect(owner.getByRole("listitem").first()).toHaveText("Clothing");
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
+  const newCategory = owner.getByRole("dialog", { name: "Add category" });
+  await newCategory.getByLabel("Name").fill("Hobbies");
+  await newCategory.getByRole("button", { name: "Add" }).click();
+  await expect(owner.getByRole("listitem")).toHaveCount(13);
+  await owner.getByRole("button", { name: "Actions for Hobbies" }).click();
+  await owner.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(owner.getByRole("heading", { name: "Archived" })).toBeVisible();
+  await expect(owner.getByRole("listitem").last()).toHaveText("Hobbies");
 
   await openMembers(owner);
   await expect(owner.getByRole("listitem")).toHaveCount(1);

@@ -60,6 +60,15 @@ export const uk: Messages = {
   categories: {
     title: "Категорії",
     archived: "Архів",
+    add: "Додати",
+    addTitle: "Додати категорію",
+    name: "Назва",
+    save: "Зберегти",
+    actionsFor: "Дії: {name}",
+    rename: "Перейменувати",
+    renameTitle: "Перейменувати категорію",
+    archive: "Архівувати",
+    restore: "Відновити",
   },
   members: {
     title: "Учасники",

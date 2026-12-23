@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -36,7 +36,25 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
     }
 });
 
-export const categories = <ThrowOnError extends boolean = false>(options?: Options<CategoriesData, ThrowOnError>): RequestResult<CategoriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CategoriesResponses, unknown, ThrowOnError>({ url: '/api/v1/categories', ...options });
+export const categories = <ThrowOnError extends boolean = false>(options?: Options<CategoriesData, ThrowOnError>): RequestResult<CategoriesResponses, CategoriesErrors, ThrowOnError> => (options?.client ?? client).get<CategoriesResponses, CategoriesErrors, ThrowOnError>({ url: '/api/v1/categories', ...options });
+
+export const addCategory = <ThrowOnError extends boolean = false>(options: Options<AddCategoryData, ThrowOnError>): RequestResult<AddCategoryResponses, AddCategoryErrors, ThrowOnError> => (options.client ?? client).post<AddCategoryResponses, AddCategoryErrors, ThrowOnError>({
+    url: '/api/v1/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const changeCategory = <ThrowOnError extends boolean = false>(options: Options<ChangeCategoryData, ThrowOnError>): RequestResult<ChangeCategoryResponses, ChangeCategoryErrors, ThrowOnError> => (options.client ?? client).patch<ChangeCategoryResponses, ChangeCategoryErrors, ThrowOnError>({
+    url: '/api/v1/categories/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
 

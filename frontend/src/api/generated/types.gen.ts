@@ -10,6 +10,10 @@ export type AccountResponse = {
     username: string;
 };
 
+export type AddCategoryRequest = {
+    name: string;
+};
+
 export type AddMemberRequest = {
     displayName: string;
     username: string;
@@ -23,6 +27,11 @@ export type Category = {
 
 export type ChangeAccountRequest = {
     displayName: string;
+};
+
+export type ChangeCategoryRequest = {
+    archived?: boolean | null;
+    name?: string | null;
 };
 
 export type ChangeMemberRequest = {
@@ -211,6 +220,23 @@ export type CategoriesData = {
     url: '/api/v1/categories';
 };
 
+export type CategoriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type CategoriesError = CategoriesErrors[keyof CategoriesErrors];
+
 export type CategoriesResponses = {
     /**
      * OK
@@ -219,6 +245,74 @@ export type CategoriesResponses = {
 };
 
 export type CategoriesResponse = CategoriesResponses[keyof CategoriesResponses];
+
+export type AddCategoryData = {
+    body: AddCategoryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/categories';
+};
+
+export type AddCategoryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type AddCategoryError = AddCategoryErrors[keyof AddCategoryErrors];
+
+export type AddCategoryResponses = {
+    /**
+     * Created
+     */
+    201: Category;
+};
+
+export type AddCategoryResponse = AddCategoryResponses[keyof AddCategoryResponses];
+
+export type ChangeCategoryData = {
+    body: ChangeCategoryRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/categories/{id}';
+};
+
+export type ChangeCategoryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type ChangeCategoryError = ChangeCategoryErrors[keyof ChangeCategoryErrors];
+
+export type ChangeCategoryResponses = {
+    /**
+     * OK
+     */
+    200: Category;
+};
+
+export type ChangeCategoryResponse = ChangeCategoryResponses[keyof ChangeCategoryResponses];
 
 export type CurrenciesData = {
     body?: never;

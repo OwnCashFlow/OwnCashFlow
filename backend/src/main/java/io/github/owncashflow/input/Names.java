@@ -1,11 +1,12 @@
 package io.github.owncashflow.input;
 
-/** The rules for the names of households and people. */
+/** The rules for the names of households, people and categories. */
 public final class Names {
 
-    /** The same limits as in the tables household and app_user. */
+    /** The same limits as in the tables household, app_user and category. */
     private static final int MAX_HOUSEHOLD_NAME_LENGTH = 100;
     private static final int MAX_DISPLAY_NAME_LENGTH = 50;
+    private static final int MAX_CATEGORY_NAME_LENGTH = 50;
 
     private Names() {
     }
@@ -17,6 +18,10 @@ public final class Names {
     /** The label starts the message about an invalid name. */
     public static String checkedDisplayName(String name, String label) {
         return checked(name, label, MAX_DISPLAY_NAME_LENGTH);
+    }
+
+    public static String checkedCategoryName(String name) {
+        return checked(name, "The name", MAX_CATEGORY_NAME_LENGTH);
     }
 
     private static String checked(String name, String label, int maxLength) {

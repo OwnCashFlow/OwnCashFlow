@@ -3,11 +3,14 @@ import type { Category } from "@/api/generated";
 import { fetchCategories } from "@/categories/categories";
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
 import { requireSession } from "@/session/session";
+import { AddCategory } from "./add-category";
+import { CategoryActions } from "./category-actions";
 
 export default async function CategoriesPage() {
   await requireSession();
@@ -17,7 +20,10 @@ export default async function CategoriesPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+        <AddCategory />
+      </header>
       <CategoryList
         categories={categories.filter((category) => !category.archived)}
       />
@@ -41,6 +47,9 @@ function CategoryList({ categories }: { categories: Category[] }) {
               {category.name}
             </ItemTitle>
           </ItemContent>
+          <ItemActions>
+            <CategoryActions category={category} />
+          </ItemActions>
         </Item>
       ))}
     </ItemGroup>
