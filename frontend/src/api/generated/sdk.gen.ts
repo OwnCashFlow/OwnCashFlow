@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, CategoriesData, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -35,6 +35,8 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
         ...options.headers
     }
 });
+
+export const categories = <ThrowOnError extends boolean = false>(options?: Options<CategoriesData, ThrowOnError>): RequestResult<CategoriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CategoriesResponses, unknown, ThrowOnError>({ url: '/api/v1/categories', ...options });
 
 export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
 

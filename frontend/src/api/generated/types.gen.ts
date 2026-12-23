@@ -15,6 +15,12 @@ export type AddMemberRequest = {
     username: string;
 };
 
+export type Category = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
 export type ChangeAccountRequest = {
     displayName: string;
 };
@@ -72,6 +78,7 @@ export type SessionResponse = {
 
 export type SetUpHouseholdRequest = {
     baseCurrency: string;
+    language: 'en' | 'uk';
     name: string;
     ownerDisplayName: string;
 };
@@ -157,6 +164,22 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type CategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/categories';
+};
+
+export type CategoriesResponses = {
+    /**
+     * OK
+     */
+    200: Array<Category>;
+};
+
+export type CategoriesResponse = CategoriesResponses[keyof CategoriesResponses];
 
 export type CurrenciesData = {
     body?: never;

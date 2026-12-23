@@ -1,5 +1,6 @@
 package io.github.owncashflow.household;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
@@ -20,6 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -36,6 +39,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class HouseholdSetupTest {
 
     private static final String SESSION = "/api/v1/session";
+    private static final String CATEGORIES = "/api/v1/categories";
     private static final String CURRENCIES = "/api/v1/currencies";
     private static final String TOKEN = "X-Auth-Token";
 
@@ -139,6 +143,36 @@ class HouseholdSetupTest {
                 .andExpect(jsonPath("$.user.displayName").value(currency + " person"));
     }
 
+    @Test
+    void createsStarterCategoriesInTheLanguageOfTheRequest() throws Exception {
+        String english = tokenOf(testUsers.add(false));
+        String ukrainian = tokenOf(testUsers.add(false));
+
+        setUp(english, "Our home", "EUR", "Sam", "\"en\"").andExpect(status().isCreated());
+        setUp(ukrainian, "Our home", "UAH", "Sam", "\"uk\"").andExpect(status().isCreated());
+
+        mockMvc.perform(get(CATEGORIES).header(TOKEN, english))
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                        "Clothing", "Eating out", "Education", "Entertainment", "Gifts", "Groceries",
+                        "Health", "Household", "Housing", "Pets", "Transport", "Travel")));
+        mockMvc.perform(get(CATEGORIES).header(TOKEN, ukrainian))
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                        "Одяг", "Кафе й ресторани", "Освіта", "Розваги", "Подарунки", "Продукти",
+                        "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "\"\"", "\"de\"", "\"EN\"", "\"ENGLISH\"", "0", "\"0\""})
+    void refusesOtherLanguages(String language) throws Exception {
+        String token = tokenOf(testUsers.add(false));
+
+        setUp(token, "Our home", "EUR", "Sam", language)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(jsonPath("$.household").isEmpty());
+    }
+
     private static void expectForbidden(ResultActions result, String code) throws Exception {
         result.andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -153,11 +187,18 @@ class HouseholdSetupTest {
 
     private ResultActions setUp(String token, String name, String baseCurrency, String ownerDisplayName)
             throws Exception {
+        return setUp(token, name, baseCurrency, ownerDisplayName, "\"en\"");
+    }
+
+    /** The language is raw JSON, so that it can be something else than text. */
+    private ResultActions setUp(
+            String token, String name, String baseCurrency, String ownerDisplayName, String language) throws Exception {
         return mockMvc.perform(post("/api/v1/household")
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\": \"%s\", \"baseCurrency\": \"%s\", \"ownerDisplayName\": \"%s\"}"
-                        .formatted(name, baseCurrency, ownerDisplayName)));
+                .content("""
+                        {"name": "%s", "baseCurrency": "%s", "ownerDisplayName": "%s", "language": %s}
+                        """.formatted(name, baseCurrency, ownerDisplayName, language)));
     }
 
     private String tokenOf(TestUser user) throws Exception {

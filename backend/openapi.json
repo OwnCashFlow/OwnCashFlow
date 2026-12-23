@@ -118,6 +118,27 @@
         "tags" : [ "account-controller" ]
       }
     },
+    "/api/v1/categories" : {
+      "get" : {
+        "operationId" : "categories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Category"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      }
+    },
     "/api/v1/currencies" : {
       "get" : {
         "operationId" : "currencies",
@@ -590,6 +611,22 @@
         },
         "required" : [ "displayName", "username" ]
       },
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "id", "name" ]
+      },
       "ChangeAccountRequest" : {
         "type" : "object",
         "properties" : {
@@ -750,6 +787,10 @@
           "baseCurrency" : {
             "type" : "string"
           },
+          "language" : {
+            "type" : "string",
+            "enum" : [ "en", "uk" ]
+          },
           "name" : {
             "type" : "string"
           },
@@ -757,7 +798,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "baseCurrency", "name", "ownerDisplayName" ]
+        "required" : [ "baseCurrency", "language", "name", "ownerDisplayName" ]
       },
       "SignInRequest" : {
         "type" : "object",
