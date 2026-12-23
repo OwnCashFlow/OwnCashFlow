@@ -7,13 +7,13 @@
 
 ## Steps
 
-- [ ] `scripts/smoke` hands `.cache/m2` to the image build
-- [ ] Workflow YAML in the PR, documents updated
+- [x] `scripts/smoke` hands `.cache/m2` to the image build
+- [x] Workflow YAML in the PR, documents updated
 - [ ] Checks, durations, review
 
 ## Next step
 
-Change `scripts/smoke` as described in the PR's approach.
+Run `/code-review`, then finish the PR description.
 
 ## Notes for the next session
 

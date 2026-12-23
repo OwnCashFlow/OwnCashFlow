@@ -5,6 +5,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+source scripts/containers.sh
+
 # Unique per run. Containers, networks, the volume and the built images all carry this name.
 project="owncashflow-smoke-$$-$RANDOM"
 
@@ -42,6 +44,19 @@ expected=$(find backend/src/main/resources/db/migration -name 'V*__*.sql' -print
 if [[ -z "$expected" ]]; then
     echo "No migrations found." >&2
     exit 1
+fi
+
+# Copies what scripts/check downloaded into the cache mount of backend/Dockerfile. In CI, that
+# directory comes from a cache and the mount is always empty. Maven downloads what is missing.
+if [[ -d .cache/m2 ]]; then
+    echo "==> Copying .cache/m2 into the build cache"
+    maven_image=$(image_in backend/Dockerfile maven)
+    docker build --quiet --output type=cacheonly --file - .cache/m2 <<EOF
+FROM $maven_image
+COPY . /seed
+RUN --mount=type=cache,target=/root/.m2 \
+    mkdir -p /root/.m2/repository && cp -r /seed/. /root/.m2/repository/
+EOF
 fi
 
 echo "==> Starting $project"

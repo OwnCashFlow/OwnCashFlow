@@ -77,6 +77,10 @@ Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new version
 - To hold a version back, add it to `ignore` with the reason, and remove it once the reason is gone.
 - Some updates get no PR and are done by hand: versions held back in `ignore`, new minor versions of the Maven image, and the Alpine or Ubuntu release in an image tag. Check them when planning a milestone.
 
+### Maven cache in CI
+
+CI keeps the downloaded Maven dependencies in a GitHub cache, because Maven Central limits downloads. Only the `check` job on `main` saves it; pull requests and releases read it. GitHub deletes a cache that hasn't been used for 7 days; the next run then downloads everything again. If a cache is broken, delete those starting with `maven-` under "Actions", "Caches".
+
 ### Test optimisation
 
 Agents tend to add more tests than needed, which slows down builds and reviews. The last issue of every milestone is therefore a test clean-up, done before the release:
