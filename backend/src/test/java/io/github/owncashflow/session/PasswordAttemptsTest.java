@@ -7,10 +7,10 @@ import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-class SignInAttemptsTest {
+class PasswordAttemptsTest {
 
     private Instant now = Instant.parse("2026-01-01T12:00:00Z");
-    private final SignInAttempts attempts = new SignInAttempts(() -> now);
+    private final PasswordAttempts attempts = new PasswordAttempts(() -> now);
 
     @Test
     void blocksWhileTheLastTenFailuresAreWithin15Minutes() {
@@ -34,9 +34,9 @@ class SignInAttemptsTest {
 
     @Test
     void forgetsTheUsernameTriedLongestAgoWhenThereAreTooMany() {
-        fail("first", SignInAttempts.MAX_FAILURES);
-        fail("second", SignInAttempts.MAX_FAILURES);
-        for (int i = 0; i < SignInAttempts.MAX_USERNAMES - 2; i++) {
+        fail("first", PasswordAttempts.MAX_FAILURES);
+        fail("second", PasswordAttempts.MAX_FAILURES);
+        for (int i = 0; i < PasswordAttempts.MAX_USERNAMES - 2; i++) {
             fail("made-up-" + i, 1);
         }
         assertFalse(attempts.tryStart("first"));

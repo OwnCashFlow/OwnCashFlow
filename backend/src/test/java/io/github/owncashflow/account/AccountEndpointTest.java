@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -25,6 +26,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -96,6 +98,84 @@ class AccountEndpointTest {
         }
 
         assertEquals(1, successes);
+    }
+
+    @Test
+    void tenWrongCurrentPasswordsBlockOnlyThatPersonAndNotTheSignIn() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+        String otherPerson = tokenOf(testUsers.addMember(false));
+
+        // The right password in between, with a new one that isn't allowed, neither counts nor clears the failures.
+        failToChangePassword(token, 9);
+        expectNotAllowed(token, "short", "too short");
+        failToChangePassword(token, 1);
+
+        changePassword(token, TestUsers.PASSWORD, NEW_PASSWORD)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().doesNotExist(TOKEN))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        changePassword(otherPerson, TestUsers.PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
+        signIn(user, TestUsers.PASSWORD).andExpect(status().isOk());
+    }
+
+    private void failToChangePassword(String token, int times) throws Exception {
+        for (int i = 0; i < times; i++) {
+            expectRejected(changePassword(token, "a-wrong-password", NEW_PASSWORD), "wrong-password");
+        }
+    }
+
+    @Test
+    void failedSignInsDoNotStopAPersonFromChangingThePassword() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+        for (int i = 0; i < 10; i++) {
+            signIn(user, "a-wrong-password").andExpect(status().isUnauthorized());
+        }
+        signIn(user, TestUsers.PASSWORD).andExpect(status().isTooManyRequests());
+
+        changePassword(token, TestUsers.PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void changesOnlyTheNameOfTheCaller() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+        String otherPerson = tokenOf(testUsers.addMember(false));
+
+        changeName(token, " Sam ")
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": "%s", "username": "%s", "displayName": "Sam"}
+                        """.formatted(user.id(), user.username()), JsonCompareMode.STRICT));
+
+        expectName(token, "Sam");
+        expectName(otherPerson, "Alex");
+    }
+
+    @Test
+    void theNameMustHave1To50Characters() throws Exception {
+        String token = tokenOf(testUsers.addMember(false));
+
+        for (String name : List.of("", " ", "a".repeat(51))) {
+            changeName(token, name)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.detail").value("Your name must have 1 to 50 characters."));
+        }
+
+        expectName(token, "Alex");
+    }
+
+    private ResultActions changeName(String token, String name) throws Exception {
+        return mockMvc.perform(patch("/api/v1/account")
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\": \"%s\"}".formatted(name)));
+    }
+
+    private void expectName(String token, String name) throws Exception {
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(jsonPath("$.user.displayName").value(name));
     }
 
     private int statusOfChange(String token, String newPassword) throws Exception {

@@ -9,6 +9,64 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/account" : {
+      "patch" : {
+        "operationId" : "changeAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/v1/account/password" : {
       "put" : {
         "operationId" : "changePassword",
@@ -45,6 +103,16 @@
               }
             },
             "description" : "Unauthorized"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
           }
         },
         "tags" : [ "account-controller" ]
@@ -494,6 +562,22 @@
   },
   "components" : {
     "schemas" : {
+      "AccountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "username" ]
+      },
       "AddMemberRequest" : {
         "type" : "object",
         "properties" : {
@@ -505,6 +589,15 @@
           }
         },
         "required" : [ "displayName", "username" ]
+      },
+      "ChangeAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName" ]
       },
       "ChangeMemberRequest" : {
         "type" : "object",

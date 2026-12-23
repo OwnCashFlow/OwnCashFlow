@@ -1,6 +1,6 @@
 package io.github.owncashflow.household;
 
-import io.github.owncashflow.session.SignInAttempts;
+import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.TemporaryPassword;
@@ -19,14 +19,14 @@ class MemberService {
     private final HouseholdRepository householdRepository;
     private final UserRepository userRepository;
     private final UserSessions userSessions;
-    private final SignInAttempts signInAttempts;
+    private final PasswordAttempts signInAttempts;
     private final PasswordEncoder passwordEncoder;
 
     MemberService(
             HouseholdRepository householdRepository,
             UserRepository userRepository,
             UserSessions userSessions,
-            SignInAttempts signInAttempts,
+            PasswordAttempts signInAttempts,
             PasswordEncoder passwordEncoder) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
