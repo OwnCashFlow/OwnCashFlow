@@ -28,7 +28,22 @@ export async function fetchSession(): Promise<SessionResponse | undefined> {
   return data;
 }
 
-/** For every page that isn't public: leads to /sign-in when nobody is signed in. */
-export async function requireSession(): Promise<SessionResponse> {
-  return (await fetchSession()) ?? redirect("/sign-in");
+/** Pages for what a person has to do before using the app. */
+type RequiredStep = "/change-password";
+
+/**
+ * For every page that isn't public: leads to /sign-in when nobody is signed in, and to the step that the
+ * person still has to do. The page of such a step passes its own path, and is shown only while it is needed.
+ */
+export async function requireSession(
+  page?: RequiredStep,
+): Promise<SessionResponse> {
+  const session = (await fetchSession()) ?? redirect("/sign-in");
+  const step: RequiredStep | undefined = session.passwordChangeRequired
+    ? "/change-password"
+    : undefined;
+  if (step !== page) {
+    redirect(step ?? "/");
+  }
+  return session;
 }
