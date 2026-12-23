@@ -25,6 +25,16 @@
               }
             },
             "description" : "Unauthorized"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
           }
         },
         "tags" : [ "session-controller" ]
@@ -51,6 +61,16 @@
               }
             },
             "description" : "Unauthorized"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
           }
         },
         "tags" : [ "session-controller" ]
@@ -87,6 +107,16 @@
               }
             },
             "description" : "Unauthorized"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
           }
         },
         "tags" : [ "session-controller" ]

@@ -125,6 +125,47 @@ class SessionEndpointTest {
     }
 
     @Test
+    void tenFailedAttemptsBlockOnlyThatUsername() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        TestUser other = testUsers.addMember(false);
+        String token = tokenOf(user);
+
+        // The success above and those in between neither count nor clear the failures.
+        failToSignIn(user.username(), 9);
+        tokenOf(user);
+        failToSignIn(user.username().toUpperCase(Locale.ROOT), 1);
+        expectBlocked(user.username());
+        expectBlocked(user.username().toUpperCase(Locale.ROOT));
+
+        String unknown = "unknown-" + user.username();
+        failToSignIn(unknown, 10);
+        expectBlocked(unknown);
+
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(status().isOk());
+        tokenOf(other);
+    }
+
+    private void failToSignIn(String username, int times) throws Exception {
+        for (int i = 0; i < times; i++) {
+            signIn(username, "a-wrong-password").andExpect(status().isUnauthorized());
+        }
+    }
+
+    private void expectBlocked(String username) throws Exception {
+        signIn(username, TestUsers.PASSWORD)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().doesNotExist(TOKEN))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().json("""
+                        {
+                          "title": "Too Many Requests",
+                          "status": 429,
+                          "detail": "Too many failed attempts. Try again later."
+                        }
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
     void aMissingPasswordIsABadRequest() throws Exception {
         mockMvc.perform(post(SESSION).contentType(MediaType.APPLICATION_JSON).content("{\"username\": \"owner\"}"))
                 .andExpect(status().isBadRequest())

@@ -1,0 +1,70 @@
+package io.github.owncashflow.session;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.stereotype.Component;
+
+/** Limits how often someone can try to guess the password of a username. Forgotten when the app restarts. */
+@Component
+class SignInAttempts {
+
+    static final int MAX_FAILURES = 10;
+    static final Duration PERIOD = Duration.ofMinutes(15);
+    static final int MAX_USERNAMES = 10_000;
+
+    /** One more than a username can have, so that a shortened name is never that of a real user. */
+    private static final int MAX_NAME_LENGTH = 33;
+
+    private final InstantSource clock;
+
+    /** When the latest failures of a username happened, oldest first. The username tried longest ago comes first. */
+    private final Map<String, Deque<Instant>> failures = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Deque<Instant>> eldest) {
+            return size() > MAX_USERNAMES;
+        }
+    };
+
+    SignInAttempts() {
+        this(InstantSource.system());
+    }
+
+    SignInAttempts(InstantSource clock) {
+        this.clock = clock;
+    }
+
+    /**
+     * Returns false if the username is blocked. Otherwise the attempt counts as failed until {@link #takeBack} is
+     * called, so that attempts at the same moment can't exceed the limit together.
+     */
+    synchronized boolean tryStart(String username) {
+        Instant now = clock.instant();
+        Deque<Instant> latest = failures.computeIfAbsent(shorten(username), name -> new ArrayDeque<>());
+        if (latest.size() == MAX_FAILURES) {
+            if (latest.getFirst().plus(PERIOD).isAfter(now)) {
+                return false;
+            }
+            latest.removeFirst();
+        }
+        latest.addLast(now);
+        return true;
+    }
+
+    /** The latest attempt for the username didn't fail because of wrong credentials. */
+    synchronized void takeBack(String username) {
+        failures.computeIfPresent(shorten(username), (name, latest) -> {
+            latest.pollLast();
+            return latest.isEmpty() ? null : latest;
+        });
+    }
+
+    /** Anyone can send names of any length. */
+    private static String shorten(String username) {
+        return username.substring(0, Math.min(username.length(), MAX_NAME_LENGTH));
+    }
+}
