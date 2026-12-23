@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #41
-- **Branch:** `feat/41-household-setup`
-- **Updated:** 2026-12-23
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `GET /api/v1/currencies` and `POST /api/v1/household`; update the API description
-- [x] Frontend: `/setup`, and lead there until setup is done; household name on Home; header with menu
-- [ ] Try it in the running app
+None.
 
 ## Next step
 
-Try the whole flow in a browser at phone size.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

@@ -96,6 +96,7 @@ test("setup comes before home, and only once", async () => {
       .map((option) => option.textContent),
   ).toEqual(["Choose…", "CHF – Swiss Franc", "EUR – Euro"]);
   expect(screen.getByText(/You can't change it later/)).toBeDefined();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
 
   household = { id: "2", name: "Our home", baseCurrency: "EUR", role: "OWNER" };
   await expect(SetupPage()).rejects.toThrow(/^Redirect to \/$/);

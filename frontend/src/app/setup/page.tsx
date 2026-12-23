@@ -1,4 +1,6 @@
+import { Button } from "@/components/ui/button";
 import { fetchCurrencies } from "@/household/currencies";
+import { signOut } from "@/session/actions";
 import { requireSession } from "@/session/session";
 import { SetupForm } from "./setup-form";
 
@@ -12,6 +14,11 @@ export default async function SetupPage() {
         Set up your household
       </h1>
       <SetupForm currencies={currencies} />
+      <form action={signOut}>
+        <Button type="submit" variant="outline" size="lg" className="w-full">
+          Sign out
+        </Button>
+      </form>
     </main>
   );
 }
