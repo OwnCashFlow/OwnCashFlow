@@ -1,7 +1,6 @@
 package io.github.owncashflow.household;
 
 import io.github.owncashflow.household.HouseholdService.AlreadySetUpException;
-import io.github.owncashflow.household.HouseholdService.InvalidSetupException;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.Role;
@@ -42,7 +41,7 @@ class HouseholdController {
 
     @ExceptionHandler
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    ProblemDetail invalidSetup(InvalidSetupException exception) {
+    ProblemDetail invalidInput(InvalidInputException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 

@@ -17,7 +17,7 @@ import org.springframework.session.web.http.HttpSessionIdResolver;
 @Configuration
 class SecurityConfiguration {
 
-    /** Every endpoint open to someone who isn't a member is listed here; everything else requires one. */
+    /** Lists every endpoint that is open to non-members, or only to the owner. All others need a member. */
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, UserRepository userRepository, AccessProblems accessProblems) throws Exception {
@@ -32,6 +32,9 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/currencies")
                         .hasAnyAuthority(CurrentUserFilter.SETUP, CurrentUserFilter.MEMBER)
                         .requestMatchers(HttpMethod.POST, "/api/v1/household").hasAuthority(CurrentUserFilter.SETUP)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/household/members")
+                        .hasAuthority(CurrentUserFilter.MEMBER)
+                        .requestMatchers("/api/v1/household/members/**").hasAuthority(CurrentUserFilter.OWNER)
                         .anyRequest().hasAuthority(CurrentUserFilter.MEMBER))
                 .addFilterAfter(new CurrentUserFilter(userRepository), SecurityContextHolderFilter.class)
                 .exceptionHandling(exceptions -> exceptions

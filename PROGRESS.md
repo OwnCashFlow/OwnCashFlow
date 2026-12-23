@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `GET` and `POST /api/v1/household/members`; update the API description
+- [x] Backend: `GET` and `POST /api/v1/household/members`; update the API description
 - [ ] Frontend: `/members` with adding a member and showing the temporary password; menu item
 - [ ] Try it in the running app
 
 ## Next step
 
-Backend: owner authority, then `MemberController` and `MemberService` in the package `household`.
+Frontend: `/members` in `src/app/(app)/members/`, the action in `src/household/actions.ts`.
 
 ## Notes for the next session
 

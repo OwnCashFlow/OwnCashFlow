@@ -37,14 +37,23 @@ public class TestUsers {
 
     /** A user who is a member of a new household named "Our home". */
     public TestUser addMember(boolean passwordChangeRequired) {
+        return addToNewHousehold("MEMBER", passwordChangeRequired);
+    }
+
+    /** The owner of a new household named "Our home". */
+    public TestUser addOwner() {
+        return addToNewHousehold("OWNER", false);
+    }
+
+    private TestUser addToNewHousehold(String role, boolean passwordChangeRequired) {
         TestUser user = add(passwordChangeRequired);
         jdbcClient.sql("""
                         WITH home AS (
                             INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id
                         )
-                        INSERT INTO household_member (household_id, user_id, role) SELECT id, ?, 'MEMBER' FROM home
+                        INSERT INTO household_member (household_id, user_id, role) SELECT id, ?, ? FROM home
                         """)
-                .param(user.id())
+                .params(user.id(), role)
                 .update();
         return user;
     }

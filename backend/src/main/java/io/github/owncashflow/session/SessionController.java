@@ -5,12 +5,11 @@ import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.Credentials;
+import io.github.owncashflow.user.Username;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -31,9 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/session")
 class SessionController {
 
-    /** The same as in the table app_user. */
-    private static final Pattern USERNAME = Pattern.compile("[a-z0-9][a-z0-9._-]{0,31}");
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final SignInAttempts signInAttempts;
@@ -49,7 +45,7 @@ class SessionController {
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
-        CurrentUser user = authenticateWithinLimit(signIn.username().toLowerCase(Locale.ROOT), signIn.password());
+        CurrentUser user = authenticateWithinLimit(Username.normalize(signIn.username()), signIn.password());
         SessionUser.startSession(user.id(), request);
         return SessionResponse.of(user);
     }
@@ -76,7 +72,7 @@ class SessionController {
     private CurrentUser authenticate(String username, String password) {
         // A name that can't exist may contain characters that the database refuses.
         Optional<Credentials> credentials = Optional.of(username)
-                .filter(name -> USERNAME.matcher(name).matches())
+                .filter(Username::isValid)
                 .flatMap(userRepository::findCredentials);
         String hash = credentials.map(Credentials::passwordHash).orElse(hashForUnknownUsers);
         boolean passwordMatches = passwordEncoder.matches(password, hash);

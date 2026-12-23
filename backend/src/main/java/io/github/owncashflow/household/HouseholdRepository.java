@@ -1,6 +1,7 @@
 package io.github.owncashflow.household;
 
 import io.github.owncashflow.user.Role;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,6 +26,20 @@ class HouseholdRepository {
                 .param("baseCurrency", baseCurrency)
                 .query(UUID.class)
                 .single();
+    }
+
+    /** The owner comes first, then the others by name. */
+    List<Member> findMembers(UUID householdId) {
+        return jdbcClient.sql("""
+                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active
+                        FROM household_member m
+                        JOIN app_user u ON u.id = m.user_id
+                        WHERE m.household_id = :householdId
+                        ORDER BY m.role = 'OWNER' DESC, lower(u.display_name), u.username
+                        """)
+                .param("householdId", householdId)
+                .query(Member.class)
+                .list();
     }
 
     /** Throws a DuplicateKeyException if the user already belongs to a household. */

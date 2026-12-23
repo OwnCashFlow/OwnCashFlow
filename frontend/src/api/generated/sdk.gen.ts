@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -31,6 +31,17 @@ export const currencies = <ThrowOnError extends boolean = false>(options?: Optio
 
 export const setUpHousehold = <ThrowOnError extends boolean = false>(options: Options<SetUpHouseholdData, ThrowOnError>): RequestResult<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError> => (options.client ?? client).post<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError>({
     url: '/api/v1/household',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const members = <ThrowOnError extends boolean = false>(options?: Options<MembersData, ThrowOnError>): RequestResult<MembersResponses, MembersErrors, ThrowOnError> => (options?.client ?? client).get<MembersResponses, MembersErrors, ThrowOnError>({ url: '/api/v1/household/members', ...options });
+
+export const addMember = <ThrowOnError extends boolean = false>(options: Options<AddMemberData, ThrowOnError>): RequestResult<AddMemberResponses, AddMemberErrors, ThrowOnError> => (options.client ?? client).post<AddMemberResponses, AddMemberErrors, ThrowOnError>({
+    url: '/api/v1/household/members',
     ...options,
     headers: {
         'Content-Type': 'application/json',

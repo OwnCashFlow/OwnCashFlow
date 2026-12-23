@@ -2,6 +2,7 @@ package io.github.owncashflow.security;
 
 import io.github.owncashflow.session.SessionUser;
 import io.github.owncashflow.user.CurrentUser;
+import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -27,6 +28,9 @@ class CurrentUserFilter extends OncePerRequestFilter {
 
     /** For users who have changed their temporary password and belong to a household. */
     static final String MEMBER = "MEMBER";
+
+    /** Members who own their household have this in addition to MEMBER. */
+    static final String OWNER = "OWNER";
 
     /** For users who have changed their temporary password, but still have to set up the household. */
     static final String SETUP = "SETUP";
@@ -56,6 +60,11 @@ class CurrentUserFilter extends OncePerRequestFilter {
         if (user.passwordChangeRequired()) {
             return AuthorityUtils.NO_AUTHORITIES;
         }
-        return AuthorityUtils.createAuthorityList(user.membership() == null ? SETUP : MEMBER);
+        if (user.membership() == null) {
+            return AuthorityUtils.createAuthorityList(SETUP);
+        }
+        return user.membership().role() == Role.OWNER
+                ? AuthorityUtils.createAuthorityList(MEMBER, OWNER)
+                : AuthorityUtils.createAuthorityList(MEMBER);
     }
 }
