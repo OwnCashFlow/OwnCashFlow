@@ -18,6 +18,8 @@ spring:
       # Flyway creates the tables.
       initialize-schema: never
   mvc:
+    # Nothing uses these events, and creating one reads the session, also for public endpoints.
+    publish-request-handled-events: false
     problemdetails:
       enabled: true
 

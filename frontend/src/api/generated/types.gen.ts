@@ -12,18 +12,16 @@ export type Household = {
 };
 
 export type ProblemDetail = {
+    code?: string;
     detail?: string;
     instance?: string;
-    properties?: {
-        [key: string]: unknown;
-    };
     status?: number;
     title?: string;
     type?: string;
 };
 
 export type SessionResponse = {
-    household?: Household;
+    household?: Household | null;
     passwordChangeRequired: boolean;
     user: User;
 };

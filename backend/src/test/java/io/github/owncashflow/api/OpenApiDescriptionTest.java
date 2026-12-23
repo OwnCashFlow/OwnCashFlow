@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.servers.Server;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
@@ -18,8 +19,11 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -77,7 +81,17 @@ class OpenApiDescriptionTest {
                     .servers(List.of(new Server().url("/")));
         }
 
-        /** Marks the fields of records as required, unless they are {@link Nullable}. */
+        /** Describes problems as they are sent: extra properties such as the code are fields of their own. */
+        @Bean
+        OpenApiCustomizer problemCode() {
+            return openApi -> {
+                Map<String, Schema> fields = openApi.getComponents().getSchemas().get("ProblemDetail").getProperties();
+                fields.remove("properties");
+                fields.put("code", new StringSchema());
+            };
+        }
+
+        /** Marks the fields of records as required, or as nullable if they are {@link Nullable}. */
         @Bean
         ModelConverter requiredUnlessNullable() {
             return new ModelConverter() {
@@ -88,11 +102,20 @@ class OpenApiDescriptionTest {
                             && rawClass(type.getType()) instanceof Class<?> javaType
                             && javaType.isRecord()) {
                         String name = schema.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length());
-                        context.getDefinedModels().get(name).setRequired(requiredFields(javaType));
+                        Schema<?> model = context.getDefinedModels().get(name);
+                        model.setRequired(requiredFields(javaType));
+                        allowNull(model);
                     }
                     return schema;
                 }
             };
+        }
+
+        private static void allowNull(Schema<?> model) {
+            model.getProperties().replaceAll((name, field) ->
+                    model.getRequired().contains(name) || field.getAnyOf() != null
+                            ? field
+                            : new Schema<>().anyOf(List.of(field, new Schema<>().types(Set.of("null")))));
         }
 
         /** Types inside a list or another record arrive as Jackson's own representation. */

@@ -101,6 +101,8 @@ class SessionEndpointTest {
         testUsers.deactivate(inactive);
 
         expectRejected("nobody", TestUsers.PASSWORD);
+        // PostgreSQL would refuse this character with an error.
+        expectRejected("nobody\\u0000", TestUsers.PASSWORD);
         expectRejected(active.username(), "a-wrong-password");
         expectRejected(inactive.username(), TestUsers.PASSWORD);
     }

@@ -6,6 +6,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Creates the owner's account when the app starts without any users. */
 @Component
@@ -23,7 +24,9 @@ class FirstOwner implements ApplicationRunner {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** The transaction ends after logging, so an interrupted start can't leave an owner with an unknown password. */
     @Override
+    @Transactional
     public void run(ApplicationArguments arguments) {
         if (userRepository.hasUsers()) {
             return;

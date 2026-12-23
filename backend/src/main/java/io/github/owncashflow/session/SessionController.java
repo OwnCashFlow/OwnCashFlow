@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -30,6 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/session")
 class SessionController {
+
+    /** The same as in the table app_user. */
+    private static final Pattern USERNAME = Pattern.compile("[a-z0-9][a-z0-9._-]{0,31}");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -56,8 +60,10 @@ class SessionController {
 
     /** Checks a password in every case, so that the time taken doesn't reveal which usernames exist. */
     private CurrentUser authenticate(SignInRequest signIn) {
-        Optional<Credentials> credentials =
-                userRepository.findCredentials(signIn.username().toLowerCase(Locale.ROOT));
+        // A name that can't exist may contain characters that the database refuses.
+        Optional<Credentials> credentials = Optional.of(signIn.username().toLowerCase(Locale.ROOT))
+                .filter(username -> USERNAME.matcher(username).matches())
+                .flatMap(userRepository::findCredentials);
         String hash = credentials.map(Credentials::passwordHash).orElse(hashForUnknownUsers);
         boolean passwordMatches = passwordEncoder.matches(signIn.password(), hash);
 
@@ -90,6 +96,12 @@ class SessionController {
         SignInRequest {
             Objects.requireNonNull(username, "username");
             Objects.requireNonNull(password, "password");
+        }
+
+        /** Spring logs request bodies at debug level, so the password is left out. */
+        @Override
+        public String toString() {
+            return "SignInRequest[username=" + username + "]";
         }
     }
 

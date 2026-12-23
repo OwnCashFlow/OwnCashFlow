@@ -146,16 +146,15 @@
       "ProblemDetail" : {
         "type" : "object",
         "properties" : {
+          "code" : {
+            "type" : "string"
+          },
           "detail" : {
             "type" : "string"
           },
           "instance" : {
             "type" : "string",
             "format" : "uri"
-          },
-          "properties" : {
-            "type" : "object",
-            "additionalProperties" : { }
           },
           "status" : {
             "type" : "integer",
@@ -174,7 +173,11 @@
         "type" : "object",
         "properties" : {
           "household" : {
-            "$ref" : "#/components/schemas/Household"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Household"
+            }, {
+              "type" : "null"
+            } ]
           },
           "passwordChangeRequired" : {
             "type" : "boolean"
