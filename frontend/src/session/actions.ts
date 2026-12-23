@@ -78,7 +78,11 @@ export async function changePassword(
       response?.status,
       error,
     );
-    return { error: "The server is unavailable. Try again in a moment." };
+    // The answer may have been lost after the change, which has then ended the session.
+    return {
+      error:
+        "The server is unavailable. If trying again leads to the sign-in page, use your new password there.",
+    };
   }
 
   await storeSessionId(sessionId);

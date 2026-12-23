@@ -34,7 +34,7 @@ class AccountController {
             @RequestBody ChangePasswordRequest change,
             @AuthenticationPrincipal CurrentUser user,
             HttpServletRequest request) {
-        passwordService.change(user, change.currentPassword(), change.newPassword());
+        passwordService.change(user.id(), change.currentPassword(), change.newPassword());
         SessionUser.startSession(user.id(), request);
     }
 

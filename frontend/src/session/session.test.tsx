@@ -273,7 +273,8 @@ test("changing the password explains why it failed", async () => {
 
   await stopBackend();
   expect(await submitNewPassword(NEW_PASSWORD, NEW_PASSWORD)).toEqual({
-    error: "The server is unavailable. Try again in a moment.",
+    error:
+      "The server is unavailable. If trying again leads to the sign-in page, use your new password there.",
   });
   expect(cookieStore.set).not.toHaveBeenCalled();
 });

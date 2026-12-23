@@ -3,6 +3,7 @@ package io.github.owncashflow.account;
 import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -13,6 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,6 +77,30 @@ class AccountEndpointTest {
 
         String temporary = tokenOf(testUsers.add(true));
         expectRejected(changePassword(temporary, "a-wrong-password", NEW_PASSWORD), "wrong-password");
+    }
+
+    @Test
+    void onlyOneOfTwoSimultaneousChangesReplacesATemporaryPassword() throws Exception {
+        TestUser user = testUsers.add(true);
+        String token = tokenOf(user);
+        String otherDevice = tokenOf(user);
+
+        List<Callable<Integer>> changes = List.of(
+                () -> statusOfChange(token, "the-first-password"),
+                () -> statusOfChange(otherDevice, "the-second-password"));
+        int successes = 0;
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            for (Future<Integer> status : executor.invokeAll(changes)) {
+                successes += status.get() == 204 ? 1 : 0;
+            }
+        }
+
+        assertEquals(1, successes);
+    }
+
+    private int statusOfChange(String token, String newPassword) throws Exception {
+        return changePassword(token, "{\"newPassword\": \"%s\"}".formatted(newPassword))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test

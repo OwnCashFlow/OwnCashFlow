@@ -1,9 +1,10 @@
 package io.github.owncashflow.account;
 
 import io.github.owncashflow.session.UserSessions;
-import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.UserRepository;
+import io.github.owncashflow.user.UserRepository.StoredPassword;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,12 +30,15 @@ class PasswordService {
 
     /** Also ends all sessions of the user, including the current one. */
     @Transactional
-    void change(CurrentUser user, @Nullable String currentPassword, String newPassword) {
-        String currentHash = userRepository.findCredentials(user.username()).orElseThrow().passwordHash();
+    void change(UUID userId, @Nullable String currentPassword, String newPassword) {
+        // Not taken from the request's user: another request may have changed the password since.
+        StoredPassword current = userRepository.lockPassword(userId);
 
-        // Someone who has to change the password has just signed in with it.
-        boolean mayBeMissing = user.passwordChangeRequired();
-        if (currentPassword == null ? !mayBeMissing : !passwordEncoder.matches(currentPassword, currentHash)) {
+        // Someone who has to change the password has signed in with it before.
+        boolean accepted = currentPassword == null
+                ? current.changeRequired()
+                : passwordEncoder.matches(currentPassword, current.hash());
+        if (!accepted) {
             throw new PasswordRejectedException("wrong-password", "The current password is missing or wrong.");
         }
         if (newPassword.codePointCount(0, newPassword.length()) < MIN_CHARACTERS) {
@@ -44,12 +48,12 @@ class PasswordService {
             throw notAllowed("The new password is too long. Use at most 72 characters, "
                     + "or fewer if some are not plain English letters, digits or symbols.");
         }
-        if (passwordEncoder.matches(newPassword, currentHash)) {
+        if (passwordEncoder.matches(newPassword, current.hash())) {
             throw notAllowed("The new password must be different from the old one.");
         }
 
-        userRepository.changePassword(user.id(), passwordEncoder.encode(newPassword));
-        userSessions.endAll(user.id());
+        userRepository.changePassword(userId, passwordEncoder.encode(newPassword));
+        userSessions.endAll(userId);
     }
 
     private static PasswordRejectedException notAllowed(String reason) {
