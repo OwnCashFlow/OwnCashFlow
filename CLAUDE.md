@@ -11,6 +11,7 @@ AI agents write the code; a human reviews and merges it.
 - `docs/DECISIONS.md`: technical decisions and their status. Add an entry when you make a new one.
 - `docs/design/`: approved milestone designs. Read the one for your issue's milestone, if it exists.
 - `docs/WORKFLOW.md`: how tasks, milestones and releases run.
+- `docs/RETROSPECTIVES.md`: what earlier milestones taught us. Read before a retrospective or a change to the workflow.
 
 ## Progress
 
@@ -24,6 +25,7 @@ The state of the task on the current branch is below. On `main` it is always idl
 - Design comes before code: `/design` for a milestone, the PR's "Approach" section for a task. `/task` says when to wait for approval.
 - On a task branch you may commit and push without asking, and open a PR when the issue's acceptance criteria are met.
 - Never merge a PR, push to `main`, create a release or tag, or edit `.github/workflows/`. If a pipeline needs changing, put the proposed YAML in the PR or issue for the human to apply.
+- List releases with `gh release list`. `git tag` is blocked, even for listing.
 - Update `PROGRESS.md` after each completed step, in the same commit as the work.
 - If the work turns out larger than the issue, finish the agreed scope and open a new issue for the rest.
 - Ask the human when a choice changes product behaviour, the data model, security or a public API and no document settles it. Decide smaller things yourself and mention them in the PR.

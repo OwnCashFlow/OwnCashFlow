@@ -12,4 +12,4 @@ Closes #
 
 ## Look closely at
 
-<!-- Decisions made along the way, risks, known gaps. -->
+<!-- For sign-in, permissions, household isolation or money: first the files and lines to read. Then what needs a decision, then risks and known gaps, each with its consequence for users. -->
