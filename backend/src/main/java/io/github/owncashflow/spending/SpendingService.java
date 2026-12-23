@@ -38,7 +38,9 @@ class SpendingService {
 
     /** Archived categories and inactive members are accepted, because an old receipt may need them. */
     private NewSpending checked(Membership household, SpendingRequest request) {
-        if (!Currencies.codes().contains(request.currency())) {
+        // The base currency can't be changed, so it stays usable even after it has left the list.
+        if (!request.currency().equals(household.baseCurrency())
+                && !Currencies.codes().contains(request.currency())) {
             throw new InvalidInputException("Choose a currency from the list.");
         }
         BigDecimal amount = Money.parseAmount(request.amount(), Currencies.decimals(request.currency()));

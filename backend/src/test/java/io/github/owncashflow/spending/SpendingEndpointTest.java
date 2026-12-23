@@ -98,6 +98,21 @@ class SpendingEndpointTest {
                         """));
     }
 
+    @Test
+    void theBaseCurrencyStaysUsableAfterItLeftTheList() throws Exception {
+        jdbcClient.sql("""
+                        UPDATE household SET base_currency = 'DEM'
+                        WHERE id = (SELECT household_id FROM household_member WHERE user_id = ?)
+                        """)
+                .param(member.id()).update();
+
+        add(token, """
+                {"spentOn": "2026-12-20", "amount": "8.50", "currency": "DEM", "paidBy": "%s", "note": "Parcel"}
+                """.formatted(member.id()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.baseAmount").value("8.50"));
+    }
+
     /** Each case replaces one field of a valid request with raw JSON. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
