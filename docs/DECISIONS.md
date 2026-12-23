@@ -53,6 +53,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 47 | Categories are a flat list and are archived, not deleted. New and existing households get a starter set | Accepted | Past spendings keep their category |
 | 48 | Amounts and rates are strings in API requests too, and `GET /currencies` says how many decimals a currency has | Accepted | No client can lose digits, and all use the backend's rules for currencies |
 | 49 | The user interface is in Ukrainian and English. The browser's language decides at first, and a choice is kept in a cookie on the device. Error messages stay English for now | Accepted | Most potential users speak Ukrainian. Works before sign-in and needs no database |
-| 50 | `next-intl` for translations, with typed text files and no language in the address | Proposed | Maintained, supports Next.js 16 and React 19, and handles Ukrainian plural forms |
+| 50 | `next-intl` for translations, with typed text files and no language in the address | Accepted | Maintained, supports Next.js 16 and React 19, and handles Ukrainian plural forms |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
