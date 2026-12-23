@@ -123,10 +123,16 @@ class SessionController {
 
     record SignInRequest(String username, String password) {
 
-        /** A missing field gives 400. */
+        /**
+         * A missing field or an empty password gives 400. The password encoder rejects an empty one without the
+         * usual work, so made-up names could otherwise quickly push a blocked one out of {@link SignInAttempts}.
+         */
         SignInRequest {
             Objects.requireNonNull(username, "username");
             Objects.requireNonNull(password, "password");
+            if (password.isEmpty()) {
+                throw new IllegalArgumentException("The password is empty.");
+            }
         }
 
         /** Spring logs request bodies at debug level, so the password is left out. */

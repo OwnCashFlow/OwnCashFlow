@@ -166,8 +166,11 @@ class SessionEndpointTest {
     }
 
     @Test
-    void aMissingPasswordIsABadRequest() throws Exception {
+    void aMissingOrEmptyPasswordIsABadRequest() throws Exception {
         mockMvc.perform(post(SESSION).contentType(MediaType.APPLICATION_JSON).content("{\"username\": \"owner\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        signIn("owner", "")
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
