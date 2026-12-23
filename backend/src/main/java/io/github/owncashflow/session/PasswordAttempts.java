@@ -8,7 +8,10 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Limits how often someone can try to guess the password of a username. Forgotten when the app restarts. */
+/**
+ * Limits how often someone can try to guess a password. Counts by username, or by another name for who is trying,
+ * such as a session ID. Forgotten when the app restarts.
+ */
 public class PasswordAttempts {
 
     static final int MAX_FAILURES = 10;

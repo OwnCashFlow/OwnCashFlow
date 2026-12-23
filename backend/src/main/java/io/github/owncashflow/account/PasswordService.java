@@ -25,7 +25,10 @@ class PasswordService {
     private final UserSessions userSessions;
     private final PasswordEncoder passwordEncoder;
 
-    /** Not shared with signing in: whoever blocks a username there must not stop its owner from changing the password. */
+    /**
+     * Counted by session, and not together with sign-ins. Otherwise someone at the sign-in page, or with a stolen
+     * phone, could stop the person from changing the password on another device.
+     */
     private final PasswordAttempts attempts = new PasswordAttempts();
 
     PasswordService(UserRepository userRepository, UserSessions userSessions, PasswordEncoder passwordEncoder) {
@@ -49,7 +52,7 @@ class PasswordService {
         // Someone who has to change the password has signed in with it before.
         boolean accepted = currentPassword == null
                 ? current.changeRequired()
-                : matchesWithinLimit(user.username(), currentPassword, current.hash());
+                : matchesWithinLimit(request.getSession().getId(), currentPassword, current.hash());
         if (!accepted) {
             throw new PasswordRejectedException("wrong-password", "The current password is missing or wrong.");
         }
@@ -67,17 +70,15 @@ class PasswordService {
         userRepository.changePassword(user.id(), passwordEncoder.encode(newPassword));
         userSessions.endAll(user.id());
         SessionUser.startSession(user.id(), request);
-        // The failures were guesses at the old password.
-        attempts.forget(user.username());
     }
 
-    private boolean matchesWithinLimit(String username, String password, String hash) {
-        if (!attempts.tryStart(username)) {
+    private boolean matchesWithinLimit(String sessionId, String password, String hash) {
+        if (!attempts.tryStart(sessionId)) {
             throw new TooManyAttemptsException();
         }
         boolean matches = passwordEncoder.matches(password, hash);
         if (matches) {
-            attempts.takeBack(username);
+            attempts.takeBack(sessionId);
         }
         return matches;
     }

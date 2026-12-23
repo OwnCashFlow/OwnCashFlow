@@ -101,10 +101,10 @@ class AccountEndpointTest {
     }
 
     @Test
-    void tenWrongCurrentPasswordsBlockOnlyThatPersonAndNotTheSignIn() throws Exception {
+    void tenWrongCurrentPasswordsBlockOnlyThatSession() throws Exception {
         TestUser user = testUsers.addMember(false);
         String token = tokenOf(user);
-        String otherPerson = tokenOf(testUsers.addMember(false));
+        String otherDevice = tokenOf(user);
 
         // The right password in between, with a new one that isn't allowed, neither counts nor clears the failures.
         failToChangePassword(token, 9);
@@ -115,8 +115,10 @@ class AccountEndpointTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().doesNotExist(TOKEN))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
-        changePassword(otherPerson, TestUsers.PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
+        // Someone with a stolen phone can't keep the person from ending its session.
         signIn(user, TestUsers.PASSWORD).andExpect(status().isOk());
+        changePassword(otherDevice, TestUsers.PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
+        mockMvc.perform(get(SESSION).header(TOKEN, token)).andExpect(status().isUnauthorized());
     }
 
     private void failToChangePassword(String token, int times) throws Exception {

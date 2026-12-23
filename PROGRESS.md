@@ -4,21 +4,19 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #44 Account page
-- **Branch:** `feat/44-account-page`
-- **Updated:** 2026-12-23
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: change the name, limit wrong current passwords, with tests, the generated API client and the design
-- [x] Frontend: `/account` with both forms and the menu entry, with tests
-- [ ] Definition of done, `scripts/e2e`, `/code-review`
+None.
 
 ## Next step
 
-Finish.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
-The merged design covers this issue, so the approach needs no separate approval. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
