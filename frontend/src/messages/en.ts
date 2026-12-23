@@ -55,6 +55,15 @@ export const en = {
   categories: {
     title: "Categories",
     archived: "Archived",
+    add: "Add",
+    addTitle: "Add category",
+    name: "Name",
+    save: "Save",
+    actionsFor: "Actions for {name}",
+    rename: "Rename",
+    renameTitle: "Rename category",
+    archive: "Archive",
+    restore: "Restore",
   },
   members: {
     title: "Members",

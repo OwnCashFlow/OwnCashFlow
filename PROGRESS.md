@@ -8,13 +8,13 @@
 ## Steps
 
 - [x] Backend: `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`, tests, API description and client
-- [ ] Frontend: dialog to add and rename, menu to archive and restore, texts, tests
+- [x] Frontend: dialog to add and rename, menu to archive and restore, texts, tests
 - [ ] End-to-end test, documents, `scripts/check`, `scripts/e2e`
 - [ ] Code review and PR description
 
 ## Next step
 
-The frontend step.
+Run `scripts/e2e`, then the code review.
 
 ## Notes for the next session
 
