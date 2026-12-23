@@ -1,22 +1,21 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #37 Create the owner on first start and add the session API
+- **Branch:** `feat/37-owner-and-sessions`
+- **Updated:** 2026-12-23
 
 ## Steps
 
-None.
+- [ ] 1. Users: migration `V1_2`, repository, generated password, owner on first start
+- [ ] 2. Sessions: migration `V1_3`, `/api/v1/session`, access rules, API description and client
+- [ ] 3. Restart and upgrade test, `scripts/check`, `scripts/smoke`
+- [ ] 4. Review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Step 1.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+The merged design `docs/design/v0.2.md` covers this task, so the approach needs no separate approval.
