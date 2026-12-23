@@ -46,8 +46,8 @@ If blocked, set the status to `blocked`, write the question under "Next step", p
 ## Finish
 
 1. Check each item in the definition of done in `docs/CONSTITUTION.md`.
-2. Run `/code-review` and fix confirmed findings. The human doesn't read every line, so this and the tests have to find the bugs.
+2. Run `/code-review` and fix confirmed findings. The human reads only selected code, so this and the tests have to find the bugs.
 3. If the PR adds `Proposed` decisions, ask the human to accept them now, and update their status.
 4. Reset `PROGRESS.md` to idle in the last commit with work in it, not in one of its own, and push.
-5. Complete the PR description. It is the main thing the human reviews, so it has to be enough to decide on: "Look closely at" starts with what needs a decision, then risks and known gaps, each with its consequence for users.
+5. Complete the PR description. It is the main thing the human reviews, so it has to be enough to decide on: "Look closely at" starts with what needs a decision, then risks and known gaps, each with its consequence for users. If the PR touches sign-in, permissions, household isolation or money, put the few files and lines the human should read themselves before all of that, with what to check in each.
 6. Mark the PR ready with `gh pr ready`. Do not merge it. Push nothing to the branch after it is merged: a late change needs a new branch and PR.

@@ -32,7 +32,7 @@ Correcting a page of design is cheaper than correcting a finished PR. Design hap
 2. **Approach.** `/task` creates the branch and a draft PR with the approach, and waits for approval if needed.
 3. **In progress.** The agent works step by step, pushing after each one.
 4. **Review.** The agent runs `/code-review`, fixes what it finds, and marks the PR ready.
-5. **Done.** The human reviews the description and the checks, asks about anything unclear, and squash-merges. The issue closes itself.
+5. **Done.** The human reviews the description and the checks, asks about anything unclear, and squash-merges. For sign-in, permissions, household isolation and money, the human also reads the code that "Look closely at" names. The issue closes itself.
 
 A good task fits in one session and gives a PR of up to roughly 400 changed lines, not counting generated files and shadcn/ui components. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
 

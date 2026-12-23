@@ -19,11 +19,11 @@ What each milestone taught us about working with agents. Newest first. `docs/WOR
 - 7 of those ten PRs were over 400 changed lines, not counting generated files and shadcn/ui components.
 - The deny rule for `git tag` also blocked listing tags.
 
-**The maintainer's view:** reviews rely on the PR's description, the checks and follow-up questions, not on reading every line.
+**The maintainer's view:** reviews rely on the PR's description, the checks and follow-up questions, not on reading every line. Code for security and money deserves a closer look.
 
 **Changes**
 
-- The PR description is written as the main thing to review, and `/code-review` and tests have to cover what nobody reads line by line.
+- The PR description is written as the main thing to review, and `/code-review` and tests have to cover what nobody reads line by line. For sign-in, permissions, household isolation and money, it names the code the maintainer should read.
 - `/task` asks for decisions before the PR is ready, gives exact handoff steps and checks the human's commits.
 - `/plan-milestone` splits issues that are likely to get too large and turns manual checks into issues.
 - A milestone closes only after its retrospective is merged.
