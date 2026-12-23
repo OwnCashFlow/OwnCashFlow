@@ -23,8 +23,8 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -35,7 +35,7 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    docker compose up --detach --wait
    ```
 
-4. Open <http://localhost:3000>. Version 0.1.0 shows only its status there. Newer versions ask you to sign in: the username is `owner`, and this shows the password, which is logged only once, at the first start:
+4. Open <http://localhost:3000> and sign in. The username is `owner`, and this shows the password, which is logged only once, at the first start:
 
    ```sh
    docker compose logs backend | grep "Temporary password"
@@ -57,7 +57,7 @@ If the very first start is interrupted, the database can be left incomplete: the
 
 ### Lost owner password
 
-The first password of the owner is only in the log of the first start, as described in step 4 of the setup. If you missed it, or lost the password you chose later, set a new temporary one. This needs a version newer than 0.1.0. Run it in the folder with `compose.yaml`, whether the app is running or not:
+The first password of the owner is only in the log of the first start, as described in step 4 of the setup. If you missed it, or lost the password you chose later, set a new temporary one. Run it in the folder with `compose.yaml`, whether the app is running or not:
 
 ```sh
 docker compose run --rm backend reset-owner-password
@@ -90,7 +90,7 @@ Any other proxy works too if it passes on the original `Host` header and sends `
 1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.1.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/compose.yaml
    ```
 
 2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.

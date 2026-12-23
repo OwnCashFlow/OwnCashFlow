@@ -3,6 +3,31 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.2.0 (2026-12-23)
+
+Accounts: everyone in the household signs in with their own. You can't log spendings yet.
+
+### Added
+
+- An owner account, created at the first start with a temporary password that is logged once
+- Signing in and out. You stay signed in on a device until you haven't used it for 30 days
+- Setup of the household with its name and base currency. The currency can't be changed later
+- A member list, where the owner adds members, resets their passwords, and deactivates or reactivates them
+- An account page to change your name and password
+- A limit on guessing passwords: after 10 wrong ones within 15 minutes, further attempts have to wait
+- A command on the host that [resets a lost owner password](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.2.0/README.md#lost-owner-password)
+- Instructions for running the app [behind a reverse proxy](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.2.0/README.md#behind-a-reverse-proxy) with HTTPS
+
+### Changed
+
+- The app and schema versions moved from the start page to `/status`, which needs no sign-in
+
+### Upgrading
+
+- **From 0.1.0:** download [`compose.yaml`](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.2.0/README.md#updating) again. The old file still works, but its health check loads the start page instead of `/status`. There are no new settings. If you set `APP_VERSION` in `.env`, change it to `0.2.0`. Then run `docker compose pull` and `docker compose up --detach --wait`.
+- **First sign-in:** the update creates the owner account. The username is `owner`, and `docker compose logs backend | grep "Temporary password"` shows the password.
+- **If other devices can reach the app:** people now send passwords to it, so put it behind a reverse proxy with HTTPS.
+
 ## 0.1.0 (2026-12-22)
 
 The first release. It proves that the app can be installed and that all its parts work together. You can't sign in or log spendings yet.
