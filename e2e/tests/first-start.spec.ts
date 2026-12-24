@@ -46,6 +46,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await switchLanguageThereAndBack(member);
   await signIn(member, "alex", memberPassword);
   await replacePassword(member, "invented member password");
+  await addSpending(member);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -112,6 +113,22 @@ async function replacePassword(page: Page, password: string) {
   await page.getByLabel("New password", { exact: true }).fill(password);
   await page.getByLabel("Repeat new password").fill(password);
   await page.getByRole("button", { name: "Save" }).click();
+}
+
+/** Only a real browser proves the focus, and that saving leads to a home page with the new entry. */
+async function addSpending(page: Page) {
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await expect(page.getByLabel("Amount")).toBeFocused();
+  await page.keyboard.type("43,10");
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Groceries, €43.10");
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
+
+  // Opening the page again, as phones do with old tabs, doesn't confirm it again.
+  await page.reload();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("status")).toBeHidden();
 }
 
 async function openFromMenu(page: Page, name: string) {
