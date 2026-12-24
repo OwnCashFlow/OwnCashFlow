@@ -1,0 +1,51 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
+import { backendOptions } from "@/api/backend";
+import * as api from "@/api/generated";
+import { sessionHeaders } from "@/session/session";
+
+/** As entered, except that the amount has a decimal point. */
+export type NewSpending = {
+  amount: string;
+  currency: string;
+  categoryId?: string;
+  note: string;
+  spentOn: string;
+  paidBy: string;
+};
+
+/** Leads to the home page, which confirms what was saved. Returns only when that failed. */
+export async function addSpending(
+  spending: NewSpending,
+): Promise<{ error: string }> {
+  const { data, error, response } = await api.addSpending({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    body: spending,
+  });
+  if (data) {
+    // The browser may have kept the home page without the new entry.
+    revalidatePath("/", "layout");
+    // Going back must not lead to the form again.
+    redirect(`/?added=${data.id}`, RedirectType.replace);
+  }
+  if (response?.status === 401) {
+    redirect("/sign-in");
+  }
+  // The backend knows the rules, and its reason is written for people.
+  if (response?.status === 400 && error?.detail) {
+    return { error: error.detail };
+  }
+  console.error(
+    "Adding a spending at the backend failed:",
+    response?.status,
+    error,
+  );
+  return {
+    // The answer may have been lost after the spending was saved.
+    error:
+      "The server is unavailable. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
+  };
+}

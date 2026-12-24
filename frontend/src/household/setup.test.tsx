@@ -95,7 +95,9 @@ function submit() {
 test("setup comes before home, and only once", async () => {
   await startBackend(answer);
 
-  await expect(HomePage()).rejects.toThrow("Redirect to /setup");
+  await expect(
+    HomePage({ searchParams: Promise.resolve({}) }),
+  ).rejects.toThrow("Redirect to /setup");
   await renderPage(SetupPage);
 
   const currency = screen.getByLabelText("Base currency");

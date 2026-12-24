@@ -21,9 +21,20 @@ export const en = {
     submit: "Sign in",
   },
   home: {
-    greeting: "Hello, {name}",
-    constructionTitle: "Under construction",
-    constructionText: "Logging spendings will follow in the next versions.",
+    addSpending: "Add spending",
+    added: "Saved: {what}, {amount}",
+    lastAdded: "Last added",
+    noSpendings: "No spendings yet.",
+    noCategory: "No category",
+  },
+  spendingForm: {
+    addTitle: "Add spending",
+    amount: "Amount",
+    category: "Category",
+    note: "Note",
+    date: "Date",
+    paidBy: "Paid by",
+    save: "Save",
   },
   setup: {
     title: "Set up your household",

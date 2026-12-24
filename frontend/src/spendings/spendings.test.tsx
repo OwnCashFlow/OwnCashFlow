@@ -1,0 +1,329 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import HomePage from "@/app/(app)/page";
+import AddSpendingPage from "@/app/(app)/spendings/new/page";
+import { startBackend, stopBackend } from "@/test/backend";
+import { renderPage } from "@/test/render";
+import { addSpending } from "./actions";
+
+const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
+
+const { connection, router } = vi.hoisted(() => ({
+  connection: { lost: false },
+  router: { refresh: vi.fn() },
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => {
+    if (connection.lost) {
+      throw new Error("Failed to fetch");
+    }
+    return { get: () => ({ value: SESSION_ID }) };
+  },
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`Redirect to ${path}`);
+  },
+  RedirectType: { replace: "replace" },
+  unstable_rethrow: () => {},
+  useRouter: () => router,
+}));
+
+const GROCERIES = {
+  id: "s2",
+  spentOn: "2026-12-20",
+  amount: "1234.50",
+  currency: "UAH",
+  exchangeRate: "1",
+  rateDirection: "TO_BASE",
+  baseAmount: "1234.50",
+  category: { id: "c1", name: "Groceries" },
+  paidBy: { userId: "1", displayName: "Sam" },
+  note: null,
+};
+const PARCEL = {
+  ...GROCERIES,
+  id: "s1",
+  spentOn: "2025-02-03",
+  baseAmount: "8.00",
+  category: null,
+  note: "<b>Parcel</b> to Kim",
+};
+
+let answers: Record<string, unknown>;
+let addAnswer: [number, unknown];
+/** The spendings the backend received. */
+let added: unknown[];
+
+beforeEach(async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  // Already Christmas Eve on the phone, but not yet in UTC.
+  vi.stubEnv("TZ", "Europe/Kyiv");
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T22:30Z") });
+  connection.lost = false;
+  addAnswer = [201, GROCERIES];
+  added = [];
+  answers = {
+    "/api/v1/session": {
+      user: { id: "2", username: "alex", displayName: "Alex" },
+      passwordChangeRequired: false,
+      household: {
+        id: "9",
+        name: "Our home",
+        baseCurrency: "UAH",
+        role: "MEMBER",
+      },
+    },
+    "/api/v1/spendings/recent": [GROCERIES, PARCEL],
+    // As PostgreSQL sorts them.
+    "/api/v1/categories": [
+      { id: "c1", name: "Продукти", archived: false },
+      { id: "c2", name: "Хобі", archived: true },
+      { id: "c3", name: "Їжа", archived: false },
+    ],
+    "/api/v1/household/members": [
+      ["1", "Sam", "OWNER", true],
+      ["2", "Alex", "MEMBER", true],
+      ["3", "Kim", "MEMBER", false],
+    ].map(([userId, displayName, role, active]) => ({
+      userId,
+      displayName,
+      username: displayName,
+      role,
+      active,
+    })),
+  };
+  await startBackend(
+    async (request: IncomingMessage, response: ServerResponse) => {
+      let body = "";
+      for await (const chunk of request) {
+        body += chunk;
+      }
+      let answer: [number, unknown] = [200, answers[request.url ?? ""]];
+      if (request.headers["x-auth-token"] !== SESSION_ID) {
+        answer = [401, {}];
+      } else if (request.method === "POST") {
+        added.push(JSON.parse(body));
+        answer = addAnswer;
+      }
+      const [status, content] = answer;
+      response.writeHead(status, {
+        "Content-Type":
+          status < 400 ? "application/json" : "application/problem+json",
+      });
+      response.end(JSON.stringify(content));
+    },
+  );
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  await stopBackend();
+});
+
+function home(added?: string) {
+  return () => HomePage({ searchParams: Promise.resolve({ added }) });
+}
+
+/** The text of every entry, with ordinary spaces instead of the ones that don't break. */
+function entries() {
+  return screen
+    .getAllByRole("listitem")
+    .map((item) => item.textContent.replace(/\s/g, " "));
+}
+
+test("home lists the spendings as the backend sorts them, in the formats of the language", async () => {
+  await renderPage(home());
+  expect(entries()).toEqual([
+    "GroceriesSam · 20 DecUAH 1,234.50",
+    "No categorySam · 3 Feb 2025<b>Parcel</b> to KimUAH 8.00",
+  ]);
+  expect(
+    screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
+  ).toBe("/spendings/new");
+  cleanup();
+
+  await renderPage(home(), "uk");
+  expect(entries()).toEqual([
+    "GroceriesSam · 20 груд.1 234,50 ₴",
+    expect.stringMatching(
+      /^Без категоріїSam · 3 лют\. 2025 р\..*Kim8,00 ₴$/,
+    ),
+  ]);
+});
+
+test("home shows the exact amount, and that there are no spendings yet", async () => {
+  answers["/api/v1/spendings/recent"] = [
+    { ...GROCERIES, baseAmount: "999999999999.999" },
+  ];
+  await renderPage(home());
+  expect(entries()[0]).toContain("UAH 999,999,999,999.999");
+  cleanup();
+
+  answers["/api/v1/spendings/recent"] = [];
+  await renderPage(home());
+  expect(screen.getByText("No spendings yet.")).toBeDefined();
+});
+
+test("home confirms a spending from its list once", async () => {
+  window.history.replaceState(null, "", "/?added=s2");
+  await renderPage(home("s2"));
+  expect(screen.getByRole("status").textContent.replace(/\s/g, " ")).toBe(
+    "Saved: Groceries, UAH 1,234.50",
+  );
+  expect(window.location.search).toBe("");
+  cleanup();
+
+  // Going back restores the page with the old parameter.
+  await renderPage(home("s2"));
+  expect(screen.queryByRole("status")).toBeNull();
+  cleanup();
+
+  await renderPage(home("unknown"));
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("the form is prefilled and offers only active categories and members", async () => {
+  await renderPage(AddSpendingPage, "uk");
+
+  const amount = screen.getByLabelText<HTMLInputElement>("Сума");
+  expect(document.activeElement).toBe(amount);
+  expect(amount.inputMode).toBe("decimal");
+  expect(amount.placeholder).toBe("0,00");
+  expect(screen.getByText("UAH")).toBeDefined();
+  expect(screen.getByLabelText<HTMLInputElement>("Дата").value).toBe(
+    "2026-12-24",
+  );
+  const paidBy = screen.getByLabelText<HTMLSelectElement>("Хто заплатив");
+  expect(paidBy.value).toBe("2");
+  expect([...paidBy.options].map((option) => option.text)).toEqual([
+    "Sam",
+    "Alex",
+  ]);
+  const categories = within(screen.getByRole("group", { name: "Категорія" }));
+  expect(
+    categories.getAllByRole("button").map((button) => button.textContent),
+  ).toEqual(["Їжа", "Продукти"]);
+});
+
+test("a form left open overnight moves on to the new day, but keeps a chosen one", async () => {
+  await renderPage(AddSpendingPage);
+  const date = screen.getByLabelText<HTMLInputElement>("Date");
+  vi.setSystemTime(new Date("2026-12-24T22:30Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(date.value).toBe("2026-12-25");
+
+  enter("Date", "2026-12-01");
+  vi.setSystemTime(new Date("2026-12-25T22:30Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(date.value).toBe("2026-12-01");
+});
+
+function enter(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function save() {
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+}
+
+/** What the form shows now. */
+function shown() {
+  return ["Amount", "Note", "Date", "Paid by"].map(
+    (label) => screen.getByLabelText<HTMLInputElement>(label).value,
+  );
+}
+
+test("a refused spending shows the reason and keeps what was entered", async () => {
+  addAnswer = [400, { detail: "Choose a category or add a note." }];
+  await renderPage(AddSpendingPage);
+  const category = screen.getByRole("button", { name: "Їжа" });
+  fireEvent.click(category);
+  fireEvent.click(category);
+  enter("Amount", "43,10");
+  save();
+  await screen.findByText("Choose a category or add a note.");
+  expect(added).toEqual([
+    {
+      amount: "43.10",
+      currency: "UAH",
+      note: "",
+      spentOn: "2026-12-24",
+      paidBy: "2",
+    },
+  ]);
+
+  // Thousands separators reach the backend, which refuses them.
+  addAnswer = [400, { detail: "Another reason." }];
+  fireEvent.click(category);
+  enter("Amount", "1,234,567");
+  enter("Note", "Pizza");
+  enter("Date", "2026-12-01");
+  enter("Paid by", "1");
+  save();
+  await screen.findByText("Another reason.");
+  expect(added[1]).toEqual({
+    amount: "1.234,567",
+    currency: "UAH",
+    categoryId: "c3",
+    note: "Pizza",
+    spentOn: "2026-12-01",
+    paidBy: "1",
+  });
+  expect(shown()).toEqual(["1,234,567", "Pizza", "2026-12-01", "1"]);
+  expect(category.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("over a lost connection the values stay, and the spending may have been saved", async () => {
+  await renderPage(AddSpendingPage);
+  enter("Amount", "5");
+  enter("Note", "Pizza");
+  enter("Paid by", "1");
+  connection.lost = true;
+  save();
+  // What is changed now would be lost.
+  const amount = screen.getByLabelText("Amount");
+  await waitFor(() => expect(amount.matches(":disabled")).toBe(true));
+
+  await screen.findByText(/connection failed.*may have been saved anyway/);
+  expect(shown()).toEqual(["5", "Pizza", "2026-12-24", "1"]);
+  await waitFor(() => expect(amount.matches(":disabled")).toBe(false));
+
+  // Home may be an old copy without the new entry.
+  expect(router.refresh).not.toHaveBeenCalled();
+  cleanup();
+  expect(router.refresh).toHaveBeenCalledOnce();
+});
+
+test("saving leads home, and a failure says what may have happened", async () => {
+  const spending = {
+    amount: "5",
+    currency: "UAH",
+    note: "Pizza",
+    spentOn: "2026-12-24",
+    paidBy: "2",
+  };
+  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=s2");
+  addAnswer = [401, {}];
+  await expect(addSpending(spending)).rejects.toThrow("Redirect to /sign-in");
+  addAnswer = [500, {}];
+  expect(await addSpending(spending)).toEqual({
+    error: expect.stringContaining("may have been saved anyway"),
+  });
+});

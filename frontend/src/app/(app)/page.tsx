@@ -1,30 +1,92 @@
-import { getTranslations } from "next-intl/server";
+import { PlusIcon } from "lucide-react";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { buttonVariants } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import { requireSession } from "@/session/session";
+import { formatAmount, formatDay } from "@/spendings/format";
+import { fetchRecentSpendings } from "@/spendings/spendings";
+import { AddedMessage } from "./added-message";
 
-export default async function HomePage() {
-  const { user, household } = await requireSession();
+type Props = {
+  /** The ID of the spending that was just added. */
+  searchParams: Promise<{ added?: string | string[] }>;
+};
+
+export default async function HomePage({ searchParams }: Props) {
+  const { household } = await requireSession();
+  const spendings = await fetchRecentSpendings();
+  const { added: addedId } = await searchParams;
+  const added = spendings.find(({ id }) => id === addedId);
+  const language = await getLocale();
   const t = await getTranslations("home");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight break-words sm:text-4xl">
-          {t("greeting", { name: user.displayName })}
-        </h1>
-        <p className="break-words text-muted-foreground">{household.name}</p>
-      </header>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("constructionTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>{t("constructionText")}</CardContent>
-      </Card>
+      {added && (
+        <AddedMessage key={added.id} id={added.id}>
+          {t("added", {
+            what: added.category?.name ?? added.note ?? t("noCategory"),
+            amount: formatAmount(
+              added.baseAmount,
+              household.baseCurrency,
+              language,
+            ),
+          })}
+        </AddedMessage>
+      )}
+      <Link
+        href="/spendings/new"
+        className={buttonVariants({ size: "lg", className: "h-12 text-base" })}
+      >
+        <PlusIcon />
+        {t("addSpending")}
+      </Link>
+      <section className="flex flex-col gap-2">
+        <h1 className="text-lg font-semibold">{t("lastAdded")}</h1>
+        {spendings.length === 0 && (
+          <p className="text-muted-foreground">{t("noSpendings")}</p>
+        )}
+        <ItemGroup className="gap-2">
+          {spendings.map((spending) => (
+            <Item
+              key={spending.id}
+              variant="outline"
+              role="listitem"
+              className="flex-nowrap items-start"
+            >
+              {/* Lets long names wrap instead of pushing the amount out. */}
+              <ItemContent className="min-w-0">
+                <ItemTitle className="line-clamp-none text-base wrap-anywhere">
+                  {spending.category?.name ?? t("noCategory")}
+                </ItemTitle>
+                <ItemDescription className="wrap-anywhere">
+                  {spending.paidBy.displayName} ·{" "}
+                  {formatDay(spending.spentOn, language)}
+                </ItemDescription>
+                {spending.note && (
+                  <ItemDescription className="wrap-anywhere">
+                    {spending.note}
+                  </ItemDescription>
+                )}
+              </ItemContent>
+              <span className="text-base font-medium whitespace-nowrap tabular-nums">
+                {formatAmount(
+                  spending.baseAmount,
+                  household.baseCurrency,
+                  language,
+                )}
+              </span>
+            </Item>
+          ))}
+        </ItemGroup>
+      </section>
     </main>
   );
 }
