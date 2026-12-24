@@ -2,6 +2,38 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.3 Spendings (2026-12-24)
+
+**Outcome:** goal met. All 11 issues closed, `0.3.0` published and tried by the maintainer on a real Android phone, but not on an iPhone. Building the nine features took about 4 hours, spread over two days.
+
+**Rework**
+
+- 10 of 14 merged PRs went through unchanged. The maintainer's input changed #63, #79, #83 and #84: the scope of the design, two Ukrainian texts, a note in the design, and how far back exchange rates are looked up.
+- `/code-review` led to fixes in five of the nine feature PRs, #82, #83, #84, #86 and #87. The most serious was a form that could show CZK and save EUR.
+- The maintainer found a query that read all spendings of a household, in #84. `/code-review` had not reported it.
+- Two runs failed, neither because of a code bug: Docker Hub refused a download once, and `v0.3.0-rc.1` was tagged while the code still had version `0.2.0`.
+
+**What didn't work**
+
+- All nine feature PRs were over 400 changed lines, from 401 to 1,065, although `/plan-milestone` was told to split such issues. Without tests they had 242 to 740.
+- Nothing said when the version moves on after a release, so the pre-release for the phone test needed a PR of its own (#89) and a second tag.
+- #74 needed no code, so it had no branch or PR. When its session was interrupted, its state existed only in the agent's private notes.
+- #86 and #87 changed pages without anyone looking at them at phone size before the merge. The earlier PRs with new pages had screenshots, except #80.
+- #80 and #81 reset `PROGRESS.md` in a commit of its own, although `/task` says not to.
+
+**Did the v0.2 changes help?** Mostly. Decisions were accepted before the merge, PRs named the code to read, handoff steps were exact, and the issue for the phone test led to #90. Splitting issues by size did not work.
+
+**The maintainer's view:** they read the code for household isolation and found it correct. The real test comes when one person can belong to several households. The new size limit is fine.
+
+**Still open:** saving a foreign spending took a few seconds now and then on the maintainer's server. It could not be reproduced. Open an issue if it returns.
+
+**Changes**
+
+- The size limit is now 500 changed lines without tests, because tests are about a third of a PR.
+- The PR with the retrospective also sets the next version, so that a pre-release can be tagged at any time.
+- `/task` keeps the state of an issue without code in a comment on the issue.
+- `/task` asks for screenshots at phone size in both languages when a page changes, and for a check of how much data a new query reads.
+
 ## v0.2 Accounts (2026-12-23)
 
 **Outcome:** goal met. All 12 issues closed, `0.2.0` published and tested by the maintainer behind a real reverse proxy. Building took about 5.5 hours, after design and planning the evening before.

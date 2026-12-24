@@ -34,11 +34,11 @@ Correcting a page of design is cheaper than correcting a finished PR. Design hap
 4. **Review.** The agent runs `/code-review`, fixes what it finds, and marks the PR ready.
 5. **Done.** The human reviews the description and the checks, asks about anything unclear, and squash-merges. For sign-in, permissions, household isolation and money, the human also reads the code that "Look closely at" names. The issue closes itself.
 
-A good task fits in one session and gives a PR of up to roughly 400 changed lines, not counting generated files and shadcn/ui components. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
+A good task fits in one session and gives a PR of up to roughly 500 changed lines, not counting tests, generated files and shadcn/ui components. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
 
 ## One session per task
 
-Start every task in a new session: it is cheaper, and nothing depends on what an earlier conversation contained. What a session needs to know is in the issue, the design, the draft PR and `PROGRESS.md`. If a new session has to be told something, that belongs in one of those files.
+Start every task in a new session: it is cheaper, and nothing depends on what an earlier conversation contained. What a session needs to know is in the issue and its comments, the design, the draft PR and `PROGRESS.md`. If a new session has to be told something, that belongs in one of those files.
 
 `PROGRESS.md` holds the task's steps, next step and notes, and is committed with the work on the task's branch. After an interruption, run `/task` in a new session: it finds the draft PR and continues. Unpushed work is the only thing an interruption can lose.
 
@@ -125,7 +125,7 @@ Versions follow semantic versioning. Every release must upgrade from the previou
 A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts and builds the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
 
 - The images get the version without the `v`. `latest` points to the highest stable version that has a tag on GitHub. If you give up on a release before it is published, delete its tag; otherwise it keeps `latest` from moving to a lower version.
-- The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`.
+- The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`, which the PR with the previous retrospective sets.
 
 **Setup,** done once by the human:
 
@@ -154,6 +154,6 @@ After the release, spend ten minutes on a retrospective:
 - Which rule was ignored or useless? Fix it or delete it.
 - Were the changes from the previous retrospective made, and did they help?
 
-The agent records the result in `docs/RETROSPECTIVES.md`, in one PR with the changes that follow from it. The milestone is closed only after that PR is merged.
+The agent records the result in `docs/RETROSPECTIVES.md`, in one PR with the changes that follow from it. The same PR sets the version in `backend/pom.xml`, `frontend/package.json` and its lock file to the next milestone, such as `0.4.0-SNAPSHOT`. The milestone is closed only after that PR is merged.
 
 This record is what answers the project's second goal.
