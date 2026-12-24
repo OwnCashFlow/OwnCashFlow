@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, ExchangeRatesData, ExchangeRatesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, SpendingsData, SpendingsErrors, SpendingsResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ChangeSpendingData, ChangeSpendingErrors, ChangeSpendingResponses, CurrenciesData, CurrenciesResponses, DeleteSpendingData, DeleteSpendingErrors, DeleteSpendingResponses, ExchangeRatesData, ExchangeRatesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, SpendingData, SpendingErrors, SpendingResponses, SpendingsData, SpendingsErrors, SpendingsResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -116,5 +116,18 @@ export const addSpending = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 export const recentSpendings = <ThrowOnError extends boolean = false>(options?: Options<RecentSpendingsData, ThrowOnError>): RequestResult<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError> => (options?.client ?? client).get<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError>({ url: '/api/v1/spendings/recent', ...options });
+
+export const deleteSpending = <ThrowOnError extends boolean = false>(options: Options<DeleteSpendingData, ThrowOnError>): RequestResult<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError>({ url: '/api/v1/spendings/{id}', ...options });
+
+export const spending = <ThrowOnError extends boolean = false>(options: Options<SpendingData, ThrowOnError>): RequestResult<SpendingResponses, SpendingErrors, ThrowOnError> => (options.client ?? client).get<SpendingResponses, SpendingErrors, ThrowOnError>({ url: '/api/v1/spendings/{id}', ...options });
+
+export const changeSpending = <ThrowOnError extends boolean = false>(options: Options<ChangeSpendingData, ThrowOnError>): RequestResult<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError> => (options.client ?? client).put<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError>({
+    url: '/api/v1/spendings/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const status = <ThrowOnError extends boolean = false>(options?: Options<StatusData, ThrowOnError>): RequestResult<StatusResponses, StatusErrors, ThrowOnError> => (options?.client ?? client).get<StatusResponses, StatusErrors, ThrowOnError>({ url: '/api/v1/status', ...options });

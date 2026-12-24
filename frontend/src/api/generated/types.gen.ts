@@ -620,6 +620,10 @@ export type SpendingsErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
 };
 
 export type SpendingsError = SpendingsErrors[keyof SpendingsErrors];
@@ -645,6 +649,10 @@ export type AddSpendingErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
 };
 
 export type AddSpendingError = AddSpendingErrors[keyof AddSpendingErrors];
@@ -670,6 +678,10 @@ export type RecentSpendingsErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
 };
 
 export type RecentSpendingsError = RecentSpendingsErrors[keyof RecentSpendingsErrors];
@@ -682,6 +694,99 @@ export type RecentSpendingsResponses = {
 };
 
 export type RecentSpendingsResponse = RecentSpendingsResponses[keyof RecentSpendingsResponses];
+
+export type DeleteSpendingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/spendings/{id}';
+};
+
+export type DeleteSpendingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type DeleteSpendingError = DeleteSpendingErrors[keyof DeleteSpendingErrors];
+
+export type DeleteSpendingResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteSpendingResponse = DeleteSpendingResponses[keyof DeleteSpendingResponses];
+
+export type SpendingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/spendings/{id}';
+};
+
+export type SpendingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type SpendingError = SpendingErrors[keyof SpendingErrors];
+
+export type SpendingResponses = {
+    /**
+     * OK
+     */
+    200: SpendingResponse;
+};
+
+export type SpendingResponse2 = SpendingResponses[keyof SpendingResponses];
+
+export type ChangeSpendingData = {
+    body: SpendingRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/spendings/{id}';
+};
+
+export type ChangeSpendingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type ChangeSpendingError = ChangeSpendingErrors[keyof ChangeSpendingErrors];
+
+export type ChangeSpendingResponses = {
+    /**
+     * OK
+     */
+    200: SpendingResponse;
+};
+
+export type ChangeSpendingResponse = ChangeSpendingResponses[keyof ChangeSpendingResponses];
 
 export type StatusData = {
     body?: never;
