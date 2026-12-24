@@ -12,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
+import SpendingsPage from "@/app/(app)/spendings/page";
 import AddSpendingPage from "@/app/(app)/spendings/new/page";
 import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
@@ -176,6 +177,9 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   expect(
     screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
   ).toBe("/spendings/new");
+  expect(
+    screen.getByRole("link", { name: "All spendings" }).getAttribute("href"),
+  ).toBe("/spendings");
   cleanup();
 
   await renderPage(home(), "uk");
@@ -226,6 +230,85 @@ test("home confirms a spending from its list once", async () => {
 
   await renderPage(home("unknown"));
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+function month(value?: string | string[]) {
+  return () =>
+    SpendingsPage({ searchParams: Promise.resolve({ month: value }) });
+}
+
+/** Where the arrows lead, if they are there. */
+function arrows() {
+  return ["Previous month", "Next month"].map((name) =>
+    screen.queryByRole("link", { name })?.getAttribute("href"),
+  );
+}
+
+test("a month is grouped by day, in the formats of the language", async () => {
+  answers["/api/v1/spendings?from=2026-02-01&to=2026-02-28"] = [
+    { ...GROCERIES, spentOn: "2026-02-20" },
+    {
+      ...GROCERIES,
+      id: "s3",
+      spentOn: "2026-02-20",
+      amount: "100.00",
+      currency: "USD",
+      baseAmount: "4125.00",
+      note: "Pizza",
+    },
+    { ...PARCEL, spentOn: "2026-02-01" },
+  ];
+  await renderPage(month("2026-02"));
+  expect(headings()).toEqual([
+    "February 2026",
+    "Fri 20 February",
+    "Sun 1 February",
+  ]);
+  expect(entries()).toEqual([
+    "GroceriesSamUAH 1,234.50",
+    "GroceriesSam · PizzaUAH 4,125.00USD 100.00",
+    "No categorySam · <b>Parcel</b> to KimUAH 8.00",
+  ]);
+  expect(arrows()).toEqual([
+    "/spendings?month=2026-01",
+    "/spendings?month=2026-03",
+  ]);
+  cleanup();
+
+  await renderPage(month("2026-02"), "uk");
+  expect(headings()).toEqual([
+    "лютий 2026 р.",
+    "пт, 20 лютого",
+    "нд, 1 лютого",
+  ]);
+  expect(entries()[0]).toBe("GroceriesSam1 234,50 ₴");
+});
+
+function headings() {
+  return screen
+    .getAllByRole("heading")
+    .map((heading) => heading.textContent.replace(/\s/g, " "));
+}
+
+test("the current month leads to the next one only if that has entries", async () => {
+  answers["/api/v1/spendings?from=2026-12-01&to=2026-12-31"] = [];
+  answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [];
+  await renderPage(month("2026-12"));
+  expect(screen.getByText("No spendings in this month.")).toBeDefined();
+  expect(arrows()).toEqual(["/spendings?month=2026-11", undefined]);
+  cleanup();
+
+  answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [GROCERIES];
+  await renderPage(month("2026-12"));
+  expect(arrows()[1]).toBe("/spendings?month=2027-01");
+});
+
+test("without a valid month, the current one opens", async () => {
+  for (const value of [undefined, "", "2026-13", "1999-12", ["2026-01", "x"]]) {
+    await expect(month(value)()).rejects.toThrow(
+      "Redirect to /spendings?month=2026-12",
+    );
+  }
 });
 
 test("the form is prefilled and offers only active categories and members", async () => {

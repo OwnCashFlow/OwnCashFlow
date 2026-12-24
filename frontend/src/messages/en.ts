@@ -6,6 +6,7 @@ export const en = {
   menu: {
     open: "Menu",
     home: "Home",
+    spendings: "Spendings",
     categories: "Categories",
     members: "Members",
     account: "Account",
@@ -25,7 +26,13 @@ export const en = {
     added: "Saved: {what}, {amount}",
     lastAdded: "Last added",
     noSpendings: "No spendings yet.",
+    allSpendings: "All spendings",
+  },
+  spendings: {
     noCategory: "No category",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    noneInMonth: "No spendings in this month.",
   },
   spendingForm: {
     addTitle: "Add spending",

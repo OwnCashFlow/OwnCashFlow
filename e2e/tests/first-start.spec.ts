@@ -55,6 +55,10 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
     /Eating out.*Alex.*€39\.53.*CZK\s1,000\.00/,
     /Groceries/,
   ]);
+  // Only the real app proves that the address without a month leads to one with it.
+  await owner.getByRole("link", { name: "All spendings" }).click();
+  await expect(owner).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);

@@ -17,6 +17,8 @@ test("the menu leads to the pages and signs out", async () => {
 
   const home = await screen.findByRole("menuitem", { name: "Home" });
   expect(home.getAttribute("href")).toBe("/");
+  const spendings = screen.getByRole("menuitem", { name: "Spendings" });
+  expect(spendings.getAttribute("href")).toBe("/spendings");
   const categories = screen.getByRole("menuitem", { name: "Categories" });
   expect(categories.getAttribute("href")).toBe("/categories");
   const members = screen.getByRole("menuitem", { name: "Members" });
@@ -35,7 +37,7 @@ test("the menu is in the chosen language and changes it", async () => {
   await screen.findByRole("group", { name: "Мова" });
   expect(
     screen.getAllByRole("menuitem").map((item) => item.textContent),
-  ).toEqual(["Головна", "Категорії", "Учасники", "Обліковий запис", "Вийти"]);
+  ).toEqual(["Головна", "Витрати", "Категорії", "Учасники", "Обліковий запис", "Вийти"]);
   const current = screen.getByRole("menuitemradio", { name: "Українська" });
   expect(current.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
