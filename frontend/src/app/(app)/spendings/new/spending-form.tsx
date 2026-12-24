@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   useSyncExternalStore,
@@ -112,6 +113,15 @@ export function SpendingForm({
     );
   }
 
+  // On a slow phone, people start before React runs, and browsers restore fields. React doesn't report either.
+  const amountField = useRef<HTMLInputElement>(null);
+  const currencyField = useRef<HTMLSelectElement>(null);
+  const takeOverFields = useEffectEvent(() => {
+    setAmount(amountField.current?.value ?? "");
+    chooseCurrency(currencyField.current?.value ?? baseCurrency);
+  });
+  useEffect(() => takeOverFields(), []);
+
   function submit(form: FormData) {
     const values = {
       currency,
@@ -150,6 +160,7 @@ export function SpendingForm({
                 <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
                 <div className="flex items-center gap-3">
                   <Input
+                    ref={amountField}
                     id="amount"
                     className="h-12 text-2xl md:text-2xl"
                     inputMode="decimal"
@@ -163,6 +174,7 @@ export function SpendingForm({
                   <NativeSelect
                     // A select only follows a new default when it is new itself.
                     key={entered.currency}
+                    ref={currencyField}
                     aria-label={t("currency")}
                     className="w-24 shrink-0 *:[select]:h-12 *:[select]:text-lg"
                     defaultValue={entered.currency}

@@ -3,13 +3,17 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import AddSpendingPage from "@/app/(app)/spendings/new/page";
+import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 import { addSpending } from "./actions";
@@ -315,6 +319,24 @@ test("a foreign currency starts with the last rate, which switching the directio
 function preview() {
   return screen.queryByText(/^= /)?.textContent.replace(/\s/g, " ");
 }
+
+test("what was entered before React runs counts", async () => {
+  const form = (
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await AddSpendingPage()}
+    </NextIntlClientProvider>
+  );
+  const container = document.createElement("div");
+  document.body.append(container);
+  container.innerHTML = renderToString(form);
+  // No events, as nobody listens yet.
+  screen.getByLabelText<HTMLInputElement>("Amount").value = "100";
+  screen.getByLabelText<HTMLSelectElement>("Currency").value = "USD";
+
+  render(form, { container, hydrate: true });
+  expect(screen.getByLabelText("Rate: 1 USD in UAH")).toBeDefined();
+  expect(preview()).toBe("= UAH 4,125.00");
+});
 
 test("a foreign spending is sent with its rate, and a refused one stays as entered", async () => {
   addAnswer = [400, { detail: "A reason." }];

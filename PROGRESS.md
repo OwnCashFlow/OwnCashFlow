@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #70
-- **Branch:** feat/70-foreign-currency
-- **Updated:** 2026-12-24
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `GET /api/v1/exchange-rates`, generated API client
-- [x] Frontend: currency, rate, direction and preview in the form
-- [x] Home shows the original amount; end-to-end test
-- [ ] Finish: `/code-review`, PR description
+None.
 
 ## Next step
 
-The first open step above.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
