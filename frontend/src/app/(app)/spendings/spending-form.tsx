@@ -81,14 +81,12 @@ export function SpendingForm({
   const language = useLocale();
   const today = useToday();
   const initialCurrency = spending?.currency ?? baseCurrency;
-  // The rate of the spending counts as typed, so that no later one replaces it.
-  const storedRate = spending && formatNumber(spending.exchangeRate, language);
   const [amount, setAmount] = useState(
     spending ? formatNumber(spending.amount, language) : "",
   );
   const [currency, setCurrency] = useState(initialCurrency);
-  // Undefined until the person types a rate. Until then, the last one is suggested in its own direction.
-  const [typedRate, setTypedRate] = useState(storedRate);
+  // Undefined until the person types a rate. Until then, the stored or last one is filled in, in its own direction.
+  const [typedRate, setTypedRate] = useState<string>();
   const [direction, setDirection] = useState<RateDirection>(
     spending?.rateDirection ?? "TO_BASE",
   );
@@ -107,10 +105,10 @@ export function SpendingForm({
   const decimalsOf = (code: string) =>
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
   const isForeign = currency !== baseCurrency;
-  const lastRate = lastRates.find((last) => last.currency === currency);
+  const known = knownRate(currency);
   const suggested =
-    typedRate === undefined && lastRate?.direction === direction
-      ? lastRate
+    typedRate === undefined && known?.direction === direction
+      ? known
       : undefined;
   const rate =
     typedRate ?? (suggested ? formatNumber(suggested.rate, language) : "");
@@ -121,18 +119,22 @@ export function SpendingForm({
     decimalsOf(baseCurrency),
   );
 
+  /** The spending being edited keeps its own rate, even if there is a later one. That has no date to show. */
+  function knownRate(code: string) {
+    return code === spending?.currency
+      ? {
+          rate: spending.exchangeRate,
+          direction: spending.rateDirection,
+          spentOn: undefined,
+        }
+      : lastRates.find((last) => last.currency === code);
+  }
+
   function chooseCurrency(code: string) {
     setCurrency(code);
-    if (code === spending?.currency) {
-      setTypedRate(storedRate);
-      setDirection(spending.rateDirection);
-      return;
-    }
     // A rate typed for another currency would be wrong.
     setTypedRate(undefined);
-    setDirection(
-      lastRates.find((last) => last.currency === code)?.direction ?? "TO_BASE",
-    );
+    setDirection(knownRate(code)?.direction ?? "TO_BASE");
   }
 
   // On a slow phone, people start before React runs, and browsers restore fields. React doesn't report either.
@@ -145,7 +147,7 @@ export function SpendingForm({
     const chosen = currencyField.current?.value ?? initialCurrency;
     if (chosen !== currency) {
       chooseCurrency(chosen);
-    } else if (rateField.current) {
+    } else if (rateField.current && rateField.current.value !== rate) {
       setTypedRate(rateField.current.value);
     }
     // For a new spending, the date is empty until React runs.
@@ -264,7 +266,7 @@ export function SpendingForm({
                       = {formatAmount(converted, baseCurrency, language)}
                     </p>
                   )}
-                  {suggested && (
+                  {suggested?.spentOn && (
                     <FieldDescription id="rate-from">
                       {t("rateFrom", {
                         date: formatDay(suggested.spentOn, language),

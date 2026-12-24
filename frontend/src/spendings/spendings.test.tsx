@@ -51,7 +51,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const GROCERIES = {
-  id: "s2",
+  id: "00000000-0000-7000-8000-000000000002",
   spentOn: "2026-12-20",
   amount: "1234.50",
   currency: "UAH",
@@ -74,7 +74,7 @@ const PARCEL = {
 /** Has a former currency, an archived category and an inactive member. */
 const FOREIGN = {
   ...GROCERIES,
-  id: "s4",
+  id: "00000000-0000-7000-8000-000000000004",
   spentOn: "2025-02-03",
   amount: "1000.50",
   currency: "HRK",
@@ -209,7 +209,7 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   ]);
   expect(
     screen.getByRole("link", { name: /Groceries/ }).getAttribute("href"),
-  ).toBe("/spendings/s2");
+  ).toBe("/spendings/00000000-0000-7000-8000-000000000002");
   expect(
     screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
   ).toBe("/spendings/new");
@@ -251,8 +251,8 @@ test("home shows the exact amount, and that there are no spendings yet", async (
 });
 
 test("home confirms a spending from its list once", async () => {
-  window.history.replaceState(null, "", "/?added=s2");
-  await renderPage(home("s2"));
+  window.history.replaceState(null, "", "/?added=00000000-0000-7000-8000-000000000002");
+  await renderPage(home("00000000-0000-7000-8000-000000000002"));
   expect(screen.getByRole("status").textContent.replace(/\s/g, " ")).toBe(
     "Saved: Groceries, UAH 1,234.50",
   );
@@ -260,7 +260,7 @@ test("home confirms a spending from its list once", async () => {
   cleanup();
 
   // Going back restores the page with the old parameter.
-  await renderPage(home("s2"));
+  await renderPage(home("00000000-0000-7000-8000-000000000002"));
   expect(screen.queryByRole("status")).toBeNull();
   cleanup();
 
@@ -601,7 +601,7 @@ test("saving leads home, and a failure says what may have happened", async () =>
     spentOn: "2026-12-24",
     paidBy: "2",
   };
-  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=s2");
+  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
   addAnswer = [401, {}];
   await expect(addSpending(spending)).rejects.toThrow("Redirect to /sign-in");
   addAnswer = [500, {}];
@@ -645,12 +645,21 @@ test("editing starts with the stored values, also those no longer on offer, and 
   enter("Валюта", "HRK");
   expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
 
+  // In the other direction it would be wrong.
+  const direction = screen.getByRole("button", {
+    name: "Змінити напрямок курсу",
+  });
+  fireEvent.click(direction);
+  expect(value("Курс: 1 HRK у UAH")).toBe("");
+  fireEvent.click(direction);
+  expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
+
   enter("Нотатка", "Pasta");
   fireEvent.click(screen.getByRole("button", { name: "Зберегти" }));
   await screen.findByText("A reason.");
   expect(changes).toEqual([
     {
-      request: "PUT /api/v1/spendings/s4",
+      request: "PUT /api/v1/spendings/00000000-0000-7000-8000-000000000004",
       body: {
         amount: "1000.50",
         currency: "HRK",
@@ -675,7 +684,7 @@ test("deleting asks first, and a failure says what may have happened", async () 
 
   fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
   await dialog.findByText(/may have been deleted anyway/);
-  expect(changes).toEqual([{ request: "DELETE /api/v1/spendings/s2" }]);
+  expect(changes).toEqual([{ request: "DELETE /api/v1/spendings/00000000-0000-7000-8000-000000000002" }]);
 });
 
 test("changing and deleting lead to the month of the spending", async () => {
@@ -687,19 +696,23 @@ test("changing and deleting lead to the month of the spending", async () => {
     paidBy: "2",
   };
   const toMonth = "Redirect to /spendings?month=2025-02";
-  await expect(changeSpending("s4", spending)).rejects.toThrow(toMonth);
+  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow(toMonth);
   changeAnswer = [404, { detail: "Your household has no such spending." }];
-  expect(await changeSpending("s4", spending)).toEqual({
+  expect(await changeSpending("00000000-0000-7000-8000-000000000004", spending)).toEqual({
     error: "Your household has no such spending.",
   });
   // Someone else was faster, or the first answer was lost.
-  await expect(deleteSpending("s4", "2025-02")).rejects.toThrow(toMonth);
+  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
   changeAnswer = [401, {}];
-  await expect(changeSpending("s4", spending)).rejects.toThrow("/sign-in");
-  await expect(deleteSpending("s4", "2025-02")).rejects.toThrow("/sign-in");
+  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow("/sign-in");
+  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
 });
 
 test("a spending that is gone is not found", async () => {
-  const page = EditSpendingPage({ params: Promise.resolve({ id: "gone" }) });
-  await expect(page).rejects.toThrow("Not found");
+  // The backend has a list at this address.
+  answers["/api/v1/spendings/recent"] = [GROCERIES];
+  for (const id of [GROCERIES.id, "recent"]) {
+    const page = EditSpendingPage({ params: Promise.resolve({ id }) });
+    await expect(page).rejects.toThrow("Not found");
+  }
 });

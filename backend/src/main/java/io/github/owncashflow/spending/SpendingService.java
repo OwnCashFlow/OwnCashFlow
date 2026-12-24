@@ -62,8 +62,8 @@ class SpendingService {
     /** Replaces everything. The converted amount is calculated again, from the rate in the request. */
     @Transactional
     Spending change(Membership household, UUID id, SpendingRequest request) {
-        String currency = find(household.householdId(), id).currency();
-        if (!spendingRepository.change(household.householdId(), id, checked(household, request, currency))) {
+        Spending previous = find(household.householdId(), id);
+        if (!spendingRepository.change(household.householdId(), id, checked(household, request, previous))) {
             // Someone else has just deleted it.
             throw new SpendingNotFoundException();
         }
@@ -78,17 +78,23 @@ class SpendingService {
 
     /**
      * Archived categories and inactive members are accepted, because an old receipt may need them.
-     * The previous currency is that of a spending being changed, which may keep it.
+     * A spending being changed, the previous one, may keep its currency and the decimals of its amount.
      */
     private CheckedSpending checked(
-            Membership household, SpendingRequest request, @Nullable String previousCurrency) {
+            Membership household, SpendingRequest request, @Nullable Spending previous) {
+        boolean keepsCurrency = previous != null && request.currency().equals(previous.currency());
         // Both stay usable after they have left the list. The base currency can't be changed at all.
         if (!request.currency().equals(household.baseCurrency())
-                && !request.currency().equals(previousCurrency)
+                && !keepsCurrency
                 && !Currencies.codes().contains(request.currency())) {
             throw new InvalidInputException("Choose a currency from the list.");
         }
-        BigDecimal amount = Money.parseAmount(request.amount(), Currencies.decimals(request.currency()));
+        int decimals = Currencies.decimals(request.currency());
+        if (keepsCurrency) {
+            // The currency may have had more decimals when the amount was entered.
+            decimals = Math.max(decimals, previous.amount().stripTrailingZeros().scale());
+        }
+        BigDecimal amount = Money.parseAmount(request.amount(), decimals);
         ExchangeRate rate = checkedRate(household.baseCurrency(), request);
         BigDecimal baseAmount = Money.convert(
                 amount, rate.value(), rate.direction(), Currencies.decimals(household.baseCurrency()));

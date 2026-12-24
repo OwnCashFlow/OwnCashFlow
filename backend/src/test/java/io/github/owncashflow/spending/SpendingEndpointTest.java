@@ -293,7 +293,7 @@ class SpendingEndpointTest {
     }
 
     @Test
-    void aSpendingKeepsACurrencyThatLeftTheList() throws Exception {
+    void aSpendingKeepsACurrencyThatLeftTheListOrLostDecimals() throws Exception {
         String inMarks = """
                 {"spentOn": "2026-12-20", "amount": "%s", "currency": "%s", "exchangeRate": "0.51",
                  "rateDirection": "TO_BASE", "paidBy": "%s", "note": "Parcel"}
@@ -306,6 +306,14 @@ class SpendingEndpointTest {
                 .andExpect(jsonPath("$.currency").value("DEM"))
                 .andExpect(jsonPath("$.baseAmount").value("10.20"));
         change(token, id, inMarks.formatted("20", "FRF", member.id())).andExpect(status().isBadRequest());
+
+        // Yen have none today.
+        jdbcClient.sql("UPDATE spending SET currency = 'JPY', amount = 5.25 WHERE id = ?")
+                .param(UUID.fromString(id)).update();
+        change(token, id, inMarks.formatted("5.25", "JPY", member.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value("5.25"));
+        change(token, id, inMarks.formatted("5.255", "JPY", member.id())).andExpect(status().isBadRequest());
     }
 
     @Test

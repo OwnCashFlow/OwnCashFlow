@@ -41,17 +41,22 @@ export async function fetchSpendings(
   return data;
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** Undefined if the household has no such spending. Runs on the server only. */
 export async function fetchSpending(
   id: string,
 ): Promise<SpendingResponse | undefined> {
+  // Anything else in the address could lead to another endpoint, such as "recent".
+  if (!UUID.test(id)) {
+    return undefined;
+  }
   const { data, error, response } = await spending({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { id },
   });
-  // 400: the address has something else than an ID.
-  if (response?.status === 404 || response?.status === 400) {
+  if (response?.status === 404) {
     return undefined;
   }
   if (!data) {
