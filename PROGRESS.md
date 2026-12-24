@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `GET /api/v1/spendings?from=…&to=…`, generated API client
+- [x] Backend: `GET /api/v1/spendings?from=…&to=…`, generated API client
 - [ ] Frontend: `/spendings` by month, links from the menu and home
 - [ ] End-to-end check, repo map, review, PR description
 

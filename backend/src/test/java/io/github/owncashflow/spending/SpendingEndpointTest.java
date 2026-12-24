@@ -1,5 +1,6 @@
 package io.github.owncashflow.spending;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,6 +14,7 @@ import com.jayway.jsonpath.JsonPath;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import org.junit.jupiter.api.BeforeEach;
@@ -191,6 +193,40 @@ class SpendingEndpointTest {
     }
 
     @Test
+    void listsTheSpendingsOfARangeNewestDateFirst() throws Exception {
+        UUID category = addCategory(member, "Groceries", false);
+        for (String day : new String[] {"2026-11-30", "2026-12-01", "2026-12-31", "2026-12-20", "2027-01-01"}) {
+            insert(member, category, day, "1");
+        }
+        insert(member, category, "2026-12-20", "2");
+
+        between(token, "2026-12-01", "2026-12-31")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].spentOn", contains("2026-12-31", "2026-12-20", "2026-12-20", "2026-12-01")))
+                // On the same day, the last one entered comes first.
+                .andExpect(jsonPath("$[1].amount").value("2.00"))
+                .andExpect(jsonPath("$[1].category.name").value("Groceries"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "from=2026-12-01, 400",
+            "to=2026-12-31, 400",
+            "from=2026-12-01&to=2026-12-32, 400",
+            "from=2026-12-02&to=2026-12-01, 400",
+            "from=2026-12-01&to=2026-12-01, 200",
+            "from=2024-01-01&to=2024-12-31, 200",
+            "from=2024-01-01&to=2025-01-01, 400",
+    })
+    void aRangeNeedsBothDatesAndHasAtMost366Days(String query, int expected) throws Exception {
+        ResultActions answer = mockMvc.perform(get(SPENDINGS + "?" + query).header(TOKEN, token))
+                .andExpect(status().is(expected));
+        if (expected == 400) {
+            answer.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+    }
+
+    @Test
     void eachHouseholdSeesAndUsesOnlyItsOwn() throws Exception {
         TestUser other = testUsers.addMember(false);
         String otherToken = tokenOf(other);
@@ -211,8 +247,13 @@ class SpendingEndpointTest {
                     .andExpect(jsonPath("$.detail").value("Your household has no such member."));
         }
 
-        recent(token).andExpect(jsonPath("$", hasSize(1)));
-        recent(otherToken).andExpect(jsonPath("$", hasSize(0)));
+        add(otherToken, inEuros("2026-12-20", otherCategory, other.id())).andExpect(status().isCreated());
+        for (ResultActions own : List.of(recent(token), between(token, "2026-12-01", "2026-12-31"))) {
+            own.andExpect(jsonPath("$[*].paidBy.userId", contains(member.id().toString())));
+        }
+        for (ResultActions own : List.of(recent(otherToken), between(otherToken, "2026-12-01", "2026-12-31"))) {
+            own.andExpect(jsonPath("$[*].paidBy.userId", contains(other.id().toString())));
+        }
     }
 
     @Test
@@ -296,6 +337,26 @@ class SpendingEndpointTest {
 
     private ResultActions recent(String token) throws Exception {
         return mockMvc.perform(get(SPENDINGS + "/recent").header(TOKEN, token));
+    }
+
+    private ResultActions between(String token, String from, String to) throws Exception {
+        return mockMvc.perform(get(SPENDINGS).param("from", from).param("to", to).header(TOKEN, token));
+    }
+
+    /** Past the API, which refuses dates after tomorrow. */
+    private void insert(TestUser payer, UUID category, String date, String amount) {
+        jdbcClient.sql("""
+                        INSERT INTO spending (household_id, paid_by, category_id, spent_on, amount, currency,
+                                              exchange_rate, rate_direction, base_amount)
+                        SELECT household_id, user_id, :category, :date::date, :amount::numeric, 'EUR',
+                               1, 'TO_BASE', :amount::numeric
+                        FROM household_member WHERE user_id = :payer
+                        """)
+                .param("category", category)
+                .param("date", date)
+                .param("amount", amount)
+                .param("payer", payer.id())
+                .update();
     }
 
     /** Adds a category to the household of the user. */

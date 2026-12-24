@@ -40,6 +40,16 @@ class SpendingRepository {
                 .optional();
     }
 
+    /** By date, newest first. On the same day, the last one created comes first. Both dates are included. */
+    List<Spending> findBetween(UUID householdId, LocalDate from, LocalDate to) {
+        return jdbcClient.sql(SELECT + "AND s.spent_on BETWEEN :from AND :to ORDER BY s.spent_on DESC, s.id DESC")
+                .param("householdId", householdId)
+                .param("from", from)
+                .param("to", to)
+                .query(SpendingRepository::spending)
+                .list();
+    }
+
     /** The last ones created come first, because the IDs are in creation order. */
     List<Spending> findRecent(UUID householdId, int limit) {
         return jdbcClient.sql(SELECT + "ORDER BY s.id DESC LIMIT :limit")
