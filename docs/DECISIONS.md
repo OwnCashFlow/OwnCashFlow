@@ -54,5 +54,8 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 48 | Amounts and rates are strings in API requests too, and `GET /currencies` says how many decimals a currency has | Accepted | No client can lose digits, and all use the backend's rules for currencies |
 | 49 | The user interface is in Ukrainian and English. The browser's language decides at first, and a choice is kept in a cookie on the device. Error messages stay English for now | Accepted | Most potential users speak Ukrainian. Works before sign-in and needs no database |
 | 50 | `next-intl` for translations, with typed text files and no language in the address | Accepted | Maintained, supports Next.js 16 and React 19, and handles Ukrainian plural forms |
+| 51 | Charts use the shadcn/ui `chart` component, which brings Recharts as a dependency. Categories are shown as a list with bars instead | Accepted | Axes and touch come ready-made. Only the analysis page loads it, about 105 KB compressed |
+| 52 | The backend calculates all totals and percentages, in one response from one query. The frontend only draws them, with column heights as whole numbers calculated with `BigInt` | Proposed | Numbers on a page always match each other, future adapters get the same ones, and no amount becomes floating point |
+| 53 | The address of the analysis and of the list of spendings holds the period and the filters, as dates and IDs | Proposed | Back, reloading and bookmarks work, and nothing has to be stored |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
