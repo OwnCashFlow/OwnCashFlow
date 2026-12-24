@@ -11,7 +11,7 @@ import {
   addMonths,
   currentMonth,
   isMonth,
-  type Month,
+  pathOfMonth,
 } from "@/spendings/month";
 import { fetchSpendings } from "@/spendings/spendings";
 import { SpendingItem } from "../spending-item";
@@ -25,7 +25,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const { month } = await searchParams;
   if (!isMonth(month)) {
-    redirect(pathOf(currentMonth()));
+    redirect(pathOfMonth(currentMonth()));
   }
   const previous = addMonths(month, -1);
   const next = addMonths(month, 1);
@@ -43,7 +43,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
       <div className="flex items-center justify-between gap-2">
         {isMonth(previous) ? (
           <Link
-            href={pathOf(previous)}
+            href={pathOfMonth(previous)}
             aria-label={t("previousMonth")}
             className={buttonVariants({ variant: "outline", size: "icon-lg" })}
           >
@@ -58,7 +58,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
         </h1>
         {hasNext ? (
           <Link
-            href={pathOf(next)}
+            href={pathOfMonth(next)}
             aria-label={t("nextMonth")}
             className={buttonVariants({ variant: "outline", size: "icon-lg" })}
           >
@@ -89,10 +89,6 @@ export default async function SpendingsPage({ searchParams }: Props) {
       ))}
     </main>
   );
-}
-
-function pathOf(month: Month) {
-  return `/spendings?month=${month}`;
 }
 
 /** Keeps the order of the backend. */

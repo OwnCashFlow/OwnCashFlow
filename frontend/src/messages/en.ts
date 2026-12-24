@@ -36,6 +36,7 @@ export const en = {
   },
   spendingForm: {
     addTitle: "Add spending",
+    editTitle: "Edit spending",
     amount: "Amount",
     currency: "Currency",
     rate: "Rate: 1 {from} in {to}",
@@ -46,6 +47,11 @@ export const en = {
     date: "Date",
     paidBy: "Paid by",
     save: "Save",
+  },
+  deleteSpending: {
+    label: "Delete",
+    title: "Delete this spending?",
+    description: "This can't be undone.",
   },
   setup: {
     title: "Set up your household",

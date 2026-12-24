@@ -41,6 +41,7 @@ export const uk: Messages = {
   },
   spendingForm: {
     addTitle: "Додати витрату",
+    editTitle: "Редагувати витрату",
     amount: "Сума",
     currency: "Валюта",
     rate: "Курс: 1 {from} у {to}",
@@ -51,6 +52,11 @@ export const uk: Messages = {
     date: "Дата",
     paidBy: "Хто заплатив",
     save: "Зберегти",
+  },
+  deleteSpending: {
+    label: "Видалити",
+    title: "Видалити цю витрату?",
+    description: "Скасувати це буде неможливо.",
   },
   setup: {
     title: "Налаштуйте своє домогосподарство",

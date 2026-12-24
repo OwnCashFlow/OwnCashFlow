@@ -12,8 +12,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: `GET`, `PUT` and `DELETE /api/v1/spendings/{id}` with tests, and the generated API client
-- [ ] Frontend: edit page with the shared form, links from both lists, delete with confirmation, texts, tests
-- [ ] End-to-end test: the owner edits and deletes the member's spending
+- [x] Frontend: edit page with the shared form, links from both lists, delete with confirmation, texts, tests
+- [x] End-to-end test: the owner edits and deletes the member's spending
 - [ ] Repo map, code review, PR description
 
 ## Next step

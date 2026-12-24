@@ -2,6 +2,7 @@ import { backendOptions } from "@/api/backend";
 import {
   exchangeRates,
   recentSpendings,
+  spending,
   spendings,
   type ExchangeRateResponse,
   type SpendingResponse,
@@ -34,6 +35,27 @@ export async function fetchSpendings(
   });
   if (!data) {
     throw new Error("Reading the spendings from the backend failed.", {
+      cause: error,
+    });
+  }
+  return data;
+}
+
+/** Undefined if the household has no such spending. Runs on the server only. */
+export async function fetchSpending(
+  id: string,
+): Promise<SpendingResponse | undefined> {
+  const { data, error, response } = await spending({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { id },
+  });
+  // 400: the address has something else than an ID.
+  if (response?.status === 404 || response?.status === 400) {
+    return undefined;
+  }
+  if (!data) {
+    throw new Error("Reading a spending from the backend failed.", {
       cause: error,
     });
   }

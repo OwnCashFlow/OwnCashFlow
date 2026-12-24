@@ -26,12 +26,12 @@ export function amountPlaceholder(
   }).format(0);
 }
 
-/** Turns "25.3" into "25,3" where people write a comma. Keeps every digit, because the rate may be saved again. */
-export function formatRate(rate: string, language: Language): string {
+/** Turns "25.3" into "25,3" where people write a comma. Keeps every digit, because the number may be saved again. */
+export function formatNumber(number: string, language: Language): string {
   const separator = new Intl.NumberFormat(language)
     .formatToParts(1.5)
     .find(({ type }) => type === "decimal")?.value;
-  return rate.replace(".", separator ?? ".");
+  return number.replace(".", separator ?? ".");
 }
 
 /** Turns "2026-12-20" into "20 Dec", with the year if it isn't the current one. */
