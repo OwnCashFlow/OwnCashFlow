@@ -266,7 +266,7 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ]);
   expect(entries()).toEqual([
     "GroceriesSamUAH 1,234.50",
-    "GroceriesSam · PizzaUAH 4,125.00USD 100.00",
+    "GroceriesSam · PizzaUAH 4,125.00$100.00",
     "No categorySam · <b>Parcel</b> to KimUAH 8.00",
   ]);
   expect(arrows()).toEqual([
