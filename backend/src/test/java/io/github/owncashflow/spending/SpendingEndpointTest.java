@@ -216,6 +216,31 @@ class SpendingEndpointTest {
     }
 
     @Test
+    void theLastRateOfEachForeignCurrencyIsThatOfTheLatestDateInTheOwnHousehold() throws Exception {
+        TestUser other = testUsers.addMember(false);
+        String otherToken = tokenOf(other);
+        addForeign(token, member, "2026-12-12", "CZK", "25.10", "FROM_BASE");
+        addForeign(token, member, "2026-12-12", "CZK", "25.30", "FROM_BASE");
+        // Entered last, but for an earlier day.
+        addForeign(token, member, "2026-12-01", "CZK", "0.04", "TO_BASE");
+        addForeign(token, member, "2026-12-05", "USD", "0.92", "TO_BASE");
+        add(token, """
+                {"spentOn": "2026-12-20", "amount": "5", "currency": "EUR", "paidBy": "%s", "note": "Parcel"}
+                """.formatted(member.id())).andExpect(status().isCreated());
+        addForeign(otherToken, other, "2026-12-20", "CZK", "24", "FROM_BASE");
+        addForeign(otherToken, other, "2026-12-20", "PLN", "4.2", "FROM_BASE");
+
+        rates(token).andExpect(status().isOk()).andExpect(content().json("""
+                [{"currency": "CZK", "rate": "25.3", "direction": "FROM_BASE", "spentOn": "2026-12-12"},
+                 {"currency": "USD", "rate": "0.92", "direction": "TO_BASE", "spentOn": "2026-12-05"}]
+                """, JsonCompareMode.STRICT));
+        rates(otherToken).andExpect(status().isOk()).andExpect(content().json("""
+                [{"currency": "CZK", "rate": "24", "direction": "FROM_BASE", "spentOn": "2026-12-20"},
+                 {"currency": "PLN", "rate": "4.2", "direction": "FROM_BASE", "spentOn": "2026-12-20"}]
+                """, JsonCompareMode.STRICT));
+    }
+
+    @Test
     @ExtendWith(OutputCaptureExtension.class)
     void notesStayOutOfTheLog(CapturedOutput output) throws Exception {
         String secret = "Surprise" + UUID.randomUUID().toString().replace("-", "");
@@ -244,6 +269,18 @@ class SpendingEndpointTest {
         return """
                 {"spentOn": "%s", "amount": "43.10", "currency": "EUR", "categoryId": "%s", "paidBy": "%s"}
                 """.formatted(date, categoryId, paidBy);
+    }
+
+    private void addForeign(
+            String token, TestUser payer, String date, String currency, String rate, String direction) throws Exception {
+        add(token, """
+                {"spentOn": "%s", "amount": "100", "currency": "%s", "exchangeRate": "%s", "rateDirection": "%s",
+                 "paidBy": "%s", "note": "Pizza"}
+                """.formatted(date, currency, rate, direction, payer.id())).andExpect(status().isCreated());
+    }
+
+    private ResultActions rates(String token) throws Exception {
+        return mockMvc.perform(get("/api/v1/exchange-rates").header(TOKEN, token));
     }
 
     private ResultActions add(String token, String spending) throws Exception {

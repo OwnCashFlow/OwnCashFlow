@@ -48,6 +48,13 @@ export type CurrencyResponse = {
     decimals: number;
 };
 
+export type ExchangeRateResponse = {
+    currency: string;
+    direction: 'TO_BASE' | 'FROM_BASE';
+    rate: string;
+    spentOn: string;
+};
+
 export type Household = {
     baseCurrency: string;
     id: string;
@@ -329,6 +336,22 @@ export type CurrenciesResponses = {
 };
 
 export type CurrenciesResponse = CurrenciesResponses[keyof CurrenciesResponses];
+
+export type ExchangeRatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/exchange-rates';
+};
+
+export type ExchangeRatesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ExchangeRateResponse>;
+};
+
+export type ExchangeRatesResponse = ExchangeRatesResponses[keyof ExchangeRatesResponses];
 
 export type SetUpHouseholdData = {
     body: SetUpHouseholdRequest;

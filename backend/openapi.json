@@ -313,6 +313,27 @@
         "tags" : [ "currency-controller" ]
       }
     },
+    "/api/v1/exchange-rates" : {
+      "get" : {
+        "operationId" : "exchangeRates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExchangeRateResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "exchange-rate-controller" ]
+      }
+    },
     "/api/v1/household" : {
       "post" : {
         "operationId" : "setUpHousehold",
@@ -923,6 +944,26 @@
           }
         },
         "required" : [ "code", "decimals" ]
+      },
+      "ExchangeRateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "TO_BASE", "FROM_BASE" ]
+          },
+          "rate" : {
+            "type" : "string"
+          },
+          "spentOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "currency", "direction", "rate", "spentOn" ]
       },
       "Household" : {
         "type" : "object",

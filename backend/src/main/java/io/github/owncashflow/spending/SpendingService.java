@@ -30,6 +30,11 @@ class SpendingService {
         return spendingRepository.findRecent(householdId, RECENT);
     }
 
+    /** One for each foreign currency the household has used. */
+    List<LastRate> lastRates(Membership household) {
+        return spendingRepository.findLastRates(household.householdId(), household.baseCurrency());
+    }
+
     @Transactional
     Spending add(Membership household, SpendingRequest request) {
         UUID id = spendingRepository.create(household.householdId(), checked(household, request));

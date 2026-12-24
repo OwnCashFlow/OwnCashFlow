@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
+import type { AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AddSpendingData, AddSpendingErrors, AddSpendingResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CurrenciesData, CurrenciesResponses, ExchangeRatesData, ExchangeRatesResponses, MembersData, MembersErrors, MembersResponses, RecentSpendingsData, RecentSpendingsErrors, RecentSpendingsResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -57,6 +57,8 @@ export const changeCategory = <ThrowOnError extends boolean = false>(options: Op
 });
 
 export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
+
+export const exchangeRates = <ThrowOnError extends boolean = false>(options?: Options<ExchangeRatesData, ThrowOnError>): RequestResult<ExchangeRatesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ExchangeRatesResponses, unknown, ThrowOnError>({ url: '/api/v1/exchange-rates', ...options });
 
 export const setUpHousehold = <ThrowOnError extends boolean = false>(options: Options<SetUpHouseholdData, ThrowOnError>): RequestResult<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError> => (options.client ?? client).post<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError>({
     url: '/api/v1/household',

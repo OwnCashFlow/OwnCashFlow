@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `GET /api/v1/exchange-rates`, generated API client
+- [x] Backend: `GET /api/v1/exchange-rates`, generated API client
 - [ ] Frontend: currency, rate, direction and preview in the form
 - [ ] Home shows the original amount; end-to-end test
 - [ ] Finish: `/code-review`, PR description
