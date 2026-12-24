@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #69
-- **Branch:** feat/69-add-spending
-- **Updated:** 2026-12-24
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Home lists the latest spendings and links to the form
-- [x] The form at `/spendings/new`, saving, and the confirmation on home
-- [ ] End-to-end test, `scripts/check frontend`, look at phone size in both languages, code review, PR description
+None.
 
 ## Next step
 
-The end-to-end test, then the review.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

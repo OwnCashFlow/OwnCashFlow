@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -15,7 +16,10 @@ import { addSpending } from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 
-const { connection } = vi.hoisted(() => ({ connection: { lost: false } }));
+const { connection, router } = vi.hoisted(() => ({
+  connection: { lost: false },
+  router: { refresh: vi.fn() },
+}));
 
 vi.mock("next/headers", () => ({
   cookies: async () => {
@@ -34,6 +38,7 @@ vi.mock("next/navigation", () => ({
   },
   RedirectType: { replace: "replace" },
   unstable_rethrow: () => {},
+  useRouter: () => router,
 }));
 
 const GROCERIES = {
@@ -128,6 +133,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.clearAllMocks();
   await stopBackend();
 });
 
@@ -184,6 +190,11 @@ test("home confirms a spending from its list once", async () => {
   expect(window.location.search).toBe("");
   cleanup();
 
+  // Going back restores the page with the old parameter.
+  await renderPage(home("s2"));
+  expect(screen.queryByRole("status")).toBeNull();
+  cleanup();
+
   await renderPage(home("unknown"));
   expect(screen.queryByRole("status")).toBeNull();
 });
@@ -209,6 +220,19 @@ test("the form is prefilled and offers only active categories and members", asyn
   expect(
     categories.getAllByRole("button").map((button) => button.textContent),
   ).toEqual(["Їжа", "Продукти"]);
+});
+
+test("a form left open overnight moves on to the new day, but keeps a chosen one", async () => {
+  await renderPage(AddSpendingPage);
+  const date = screen.getByLabelText<HTMLInputElement>("Date");
+  vi.setSystemTime(new Date("2026-12-24T22:30Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(date.value).toBe("2026-12-25");
+
+  enter("Date", "2026-12-01");
+  vi.setSystemTime(new Date("2026-12-25T22:30Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(date.value).toBe("2026-12-01");
 });
 
 function enter(label: string, value: string) {
@@ -273,14 +297,18 @@ test("over a lost connection the values stay, and the spending may have been sav
   enter("Paid by", "1");
   connection.lost = true;
   save();
+  // What is changed now would be lost.
+  const amount = screen.getByLabelText("Amount");
+  await waitFor(() => expect(amount.matches(":disabled")).toBe(true));
 
   await screen.findByText(/connection failed.*may have been saved anyway/);
   expect(shown()).toEqual(["5", "Pizza", "2026-12-24", "1"]);
-  await waitFor(() =>
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled,
-    ).toBe(false),
-  );
+  await waitFor(() => expect(amount.matches(":disabled")).toBe(false));
+
+  // Home may be an old copy without the new entry.
+  expect(router.refresh).not.toHaveBeenCalled();
+  cleanup();
+  expect(router.refresh).toHaveBeenCalledOnce();
 });
 
 test("saving leads home, and a failure says what may have happened", async () => {

@@ -125,7 +125,12 @@ async function addSpending(page: Page) {
   await expect(page.getByRole("status")).toHaveText("Saved: Groceries, €43.10");
   await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
 
-  // Opening the page again, as phones do with old tabs, doesn't confirm it again.
+  // Neither going back to the page nor opening it again, as phones do with old tabs, confirms it again.
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await expect(page.getByLabel("Amount")).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("status")).toBeHidden();
   await page.reload();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("status")).toBeHidden();
