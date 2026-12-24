@@ -9,12 +9,18 @@ import {
 } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import type { Category, Member } from "@/api/generated";
+import { ArrowLeftRightIcon } from "lucide-react";
+import type {
+  Category,
+  ExchangeRateResponse,
+  Member,
+} from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSet,
@@ -26,26 +32,53 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { Currency } from "@/household/currencies";
 import { addSpending, type NewSpending } from "@/spendings/actions";
-import { amountPlaceholder } from "@/spendings/format";
+import {
+  amountPlaceholder,
+  formatAmount,
+  formatDay,
+  formatRate,
+} from "@/spendings/format";
+import {
+  convert,
+  withDecimalPoint,
+  type RateDirection,
+} from "@/spendings/money";
 
 type Props = {
-  currency: string;
+  /** In the order to offer them, with the base currency first. */
+  currencies: Currency[];
+  baseCurrency: string;
+  /** For each foreign currency the household has used. */
+  lastRates: ExchangeRateResponse[];
   categories: Category[];
   members: Member[];
   /** The person signed in, who usually paid. */
   userId: string;
 };
 
-export function SpendingForm({ currency, categories, members, userId }: Props) {
+export function SpendingForm({
+  currencies,
+  baseCurrency,
+  lastRates,
+  categories,
+  members,
+  userId,
+}: Props) {
   const t = useTranslations("spendingForm");
   const language = useLocale();
   const today = useToday();
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState(baseCurrency);
+  // Undefined until the person types a rate. Until then, the last one is suggested in its own direction.
+  const [typedRate, setTypedRate] = useState<string>();
+  const [direction, setDirection] = useState<RateDirection>("TO_BASE");
   const [categoryId, setCategoryId] = useState<string>();
   const [spentOn, setSpentOn] = useState<string>();
   // React resets the other fields after an attempt, so they get what was entered as their new defaults.
   const [entered, setEntered] = useState({
-    amount: "",
+    currency: baseCurrency,
     note: "",
     paidBy: userId,
   });
@@ -53,9 +86,35 @@ export function SpendingForm({ currency, categories, members, userId }: Props) {
   const [pending, startTransition] = useTransition();
   const refreshOnLeaving = useRefreshOnLeaving();
 
+  const decimalsOf = (code: string) =>
+    currencies.find((currency) => currency.code === code)?.decimals ?? 2;
+  const isForeign = currency !== baseCurrency;
+  const lastRate = lastRates.find((last) => last.currency === currency);
+  const suggested =
+    typedRate === undefined && lastRate?.direction === direction
+      ? lastRate
+      : undefined;
+  const rate =
+    typedRate ?? (suggested ? formatRate(suggested.rate, language) : "");
+  const converted = convert(
+    withDecimalPoint(amount),
+    withDecimalPoint(rate),
+    direction,
+    decimalsOf(baseCurrency),
+  );
+
+  function chooseCurrency(code: string) {
+    setCurrency(code);
+    // A rate typed for another currency would be wrong.
+    setTypedRate(undefined);
+    setDirection(
+      lastRates.find((last) => last.currency === code)?.direction ?? "TO_BASE",
+    );
+  }
+
   function submit(form: FormData) {
     const values = {
-      amount: String(form.get("amount") ?? ""),
+      currency,
       note: String(form.get("note") ?? ""),
       paidBy: String(form.get("paidBy") ?? ""),
     };
@@ -63,9 +122,11 @@ export function SpendingForm({ currency, categories, members, userId }: Props) {
       refreshOnLeaving.current = false;
       const { error } = await save({
         ...values,
-        // Only the first comma, so that the backend refuses thousands separators.
-        amount: values.amount.trim().replace(",", "."),
-        currency,
+        amount: withDecimalPoint(amount),
+        ...(isForeign && {
+          exchangeRate: withDecimalPoint(rate),
+          rateDirection: direction,
+        }),
         categoryId,
         spentOn: spentOn ?? today,
       });
@@ -90,21 +151,81 @@ export function SpendingForm({ currency, categories, members, userId }: Props) {
                 <div className="flex items-center gap-3">
                   <Input
                     id="amount"
-                    name="amount"
                     className="h-12 text-2xl md:text-2xl"
                     inputMode="decimal"
                     autoComplete="off"
                     autoFocus
                     required
-                    placeholder={amountPlaceholder(currency, language)}
-                    aria-describedby="amount-currency"
-                    defaultValue={entered.amount}
+                    placeholder={amountPlaceholder(decimalsOf(currency), language)}
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
                   />
-                  <span id="amount-currency" className="text-lg font-medium">
-                    {currency}
-                  </span>
+                  <NativeSelect
+                    // A select only follows a new default when it is new itself.
+                    key={entered.currency}
+                    aria-label={t("currency")}
+                    className="w-24 shrink-0 *:[select]:h-12 *:[select]:text-lg"
+                    defaultValue={entered.currency}
+                    onChange={(event) => chooseCurrency(event.target.value)}
+                  >
+                    {currencies.map(({ code, name }) => (
+                      <NativeSelectOption key={code} value={code}>
+                        {/* The closed field has only room for the code. */}
+                        {code === currency ? code : `${code} – ${name}`}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
                 </div>
               </Field>
+              {isForeign && (
+                <Field>
+                  <FieldLabel htmlFor="rate">
+                    {t(
+                      "rate",
+                      direction === "TO_BASE"
+                        ? { from: currency, to: baseCurrency }
+                        : { from: baseCurrency, to: currency },
+                    )}
+                  </FieldLabel>
+                  <div className="flex items-center gap-3">
+                    <Input
+                      id="rate"
+                      className="h-10"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      required
+                      aria-describedby="converted rate-from"
+                      value={rate}
+                      onChange={(event) => setTypedRate(event.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="size-10"
+                      aria-label={t("switchDirection")}
+                      onClick={() =>
+                        setDirection(
+                          direction === "TO_BASE" ? "FROM_BASE" : "TO_BASE",
+                        )
+                      }
+                    >
+                      <ArrowLeftRightIcon />
+                    </Button>
+                  </div>
+                  {converted && (
+                    <p id="converted" className="text-base font-medium">
+                      = {formatAmount(converted, baseCurrency, language)}
+                    </p>
+                  )}
+                  {suggested && (
+                    <FieldDescription id="rate-from">
+                      {t("rateFrom", {
+                        date: formatDay(suggested.spentOn, language),
+                      })}
+                    </FieldDescription>
+                  )}
+                </Field>
+              )}
               {categories.length > 0 && (
                 <Field>
                   <FieldTitle id="category-label">{t("category")}</FieldTitle>

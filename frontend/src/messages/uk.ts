@@ -35,6 +35,10 @@ export const uk: Messages = {
   spendingForm: {
     addTitle: "Додати витрату",
     amount: "Сума",
+    currency: "Валюта",
+    rate: "Курс: 1 {from} у {to}",
+    switchDirection: "Змінити напрямок курсу",
+    rateFrom: "Курс від {date}",
     category: "Категорія",
     note: "Нотатка",
     date: "Дата",
