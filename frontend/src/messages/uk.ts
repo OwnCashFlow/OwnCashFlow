@@ -26,9 +26,20 @@ export const uk: Messages = {
     submit: "Увійти",
   },
   home: {
-    greeting: "Вітаємо, {name}",
-    constructionTitle: "У розробці",
-    constructionText: "Облік витрат з’явиться в наступних версіях.",
+    addSpending: "Додати витрату",
+    added: "Збережено: {what}, {amount}",
+    lastAdded: "Останні додані",
+    noSpendings: "Витрат ще немає.",
+    noCategory: "Без категорії",
+  },
+  spendingForm: {
+    addTitle: "Додати витрату",
+    amount: "Сума",
+    category: "Категорія",
+    note: "Нотатка",
+    date: "Дата",
+    paidBy: "Хто заплатив",
+    save: "Зберегти",
   },
   setup: {
     title: "Налаштуйте своє домогосподарство",

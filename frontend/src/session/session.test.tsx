@@ -108,6 +108,10 @@ function haveCookie(value: string) {
   );
 }
 
+function openHome() {
+  return HomePage({ searchParams: Promise.resolve({}) });
+}
+
 function submitSignIn(password: string) {
   const form = new FormData();
   form.set("username", "alex ");
@@ -115,29 +119,19 @@ function submitSignIn(password: string) {
   return signIn({ username: "" }, form);
 }
 
-test("home greets the person and names the household", async () => {
-  await startBackend(answer);
-  haveCookie(SESSION_ID);
-
-  await renderPage(HomePage);
-
-  expect(screen.getByRole("heading").textContent).toBe("Hello, Alex Example");
-  expect(screen.getByText("Our home")).toBeDefined();
-});
-
 test("home leads to the sign-in page without a valid session", async () => {
   await startBackend(answer);
 
-  await expect(HomePage()).rejects.toThrow("Redirect to /sign-in");
+  await expect(openHome()).rejects.toThrow("Redirect to /sign-in");
   haveCookie("ended");
-  await expect(HomePage()).rejects.toThrow("Redirect to /sign-in");
+  await expect(openHome()).rejects.toThrow("Redirect to /sign-in");
 });
 
 test("home fails instead of asking to sign in when the backend is unavailable", async () => {
   await unavailableBackend();
   haveCookie(SESSION_ID);
 
-  await expect(HomePage()).rejects.toThrow("Reading the session");
+  await expect(openHome()).rejects.toThrow("Reading the session");
 });
 
 test("the sign-in page is skipped only with a valid session", async () => {
@@ -178,7 +172,7 @@ test("a required password change comes before every other page", async () => {
   passwordChangeRequired = true;
   hasHousehold = false;
   await expect(SetupPage()).rejects.toThrow("Redirect to /change-password");
-  await expect(HomePage()).rejects.toThrow("Redirect to /change-password");
+  await expect(openHome()).rejects.toThrow("Redirect to /change-password");
   await renderPage(ChangePasswordPage);
 
   for (const label of ["New password", "Repeat new password"]) {

@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Home lists the latest spendings and links to the form
-- [ ] The form at `/spendings/new`, saving, and the confirmation on home
+- [x] Home lists the latest spendings and links to the form
+- [x] The form at `/spendings/new`, saving, and the confirmation on home
 - [ ] End-to-end test, `scripts/check frontend`, look at phone size in both languages, code review, PR description
 
 ## Next step
 
-The list on the home page.
+The end-to-end test, then the review.
 
 ## Notes for the next session
 
