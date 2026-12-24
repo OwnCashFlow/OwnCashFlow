@@ -23,6 +23,8 @@ What each milestone taught us about working with agents. Newest first. `docs/WOR
 
 **Did the v0.2 changes help?** Mostly. Decisions were accepted before the merge, PRs named the code to read, handoff steps were exact, and the issue for the phone test led to #90. Splitting issues by size did not work.
 
+**The maintainer's view:** they read the code for household isolation and found it correct. The real test comes when one person can belong to several households. The new size limit is fine.
+
 **Still open:** saving a foreign spending took a few seconds now and then on the maintainer's server. It could not be reproduced. Open an issue if it returns.
 
 **Changes**
