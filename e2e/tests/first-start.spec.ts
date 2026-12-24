@@ -60,6 +60,8 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(owner).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
 
+  await editAndDeleteForeignSpending(owner);
+
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
   // The owner's page above proves that these roles and names find the actions.
@@ -165,6 +167,28 @@ async function addForeignSpending(page: Page) {
   await page.getByLabel("Currency").selectOption("CZK");
   await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
   await openFromMenu(page, "Home");
+}
+
+/** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
+async function editAndDeleteForeignSpending(page: Page) {
+  await page.getByRole("link", { name: /Eating out/ }).click();
+  await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
+  await page.getByLabel("Note").fill("Pizza");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(page.getByRole("listitem")).toHaveText([
+    /Eating out.*Alex · Pizza.*€39\.53.*CZK\s1,000\.00/,
+    /Groceries/,
+  ]);
+
+  await page.getByRole("link", { name: /Eating out/ }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Delete this spending?" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
 }
 
 async function openFromMenu(page: Page, name: string) {

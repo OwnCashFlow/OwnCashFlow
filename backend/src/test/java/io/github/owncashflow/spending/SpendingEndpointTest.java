@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,6 +35,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -164,12 +166,7 @@ class SpendingEndpointTest {
     @Test
     void acceptsAnArchivedCategoryAndAnInactiveMember() throws Exception {
         UUID archived = addCategory(member, "Hobbies", true);
-        TestUser inactive = testUsers.add(false);
-        jdbcClient.sql("""
-                        INSERT INTO household_member (household_id, user_id, role)
-                        SELECT household_id, ?, 'MEMBER' FROM household_member WHERE user_id = ?
-                        """)
-                .params(inactive.id(), member.id()).update();
+        TestUser inactive = addToHouseholdOf(member);
         testUsers.deactivate(inactive);
 
         add(token, inEuros("2026-12-20", archived, inactive.id()))
@@ -257,6 +254,112 @@ class SpendingEndpointTest {
     }
 
     @Test
+    void changingReplacesEverythingInThatSpendingOnly() throws Exception {
+        TestUser other = addToHouseholdOf(member);
+        UUID category = addCategory(member, "Eating out", false);
+        String dinner = """
+                {"spentOn": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "%s",
+                 "rateDirection": "FROM_BASE", "categoryId": %s, "paidBy": "%s", "note": %s}
+                """;
+        String untouched = added(token, dinner.formatted("25.30", null, member.id(), "\"Pizza\""));
+        String id = JsonPath.read(added(token, dinner.formatted("25.30", null, member.id(), "\"Pizza\"")), "$.id");
+
+        // Only the note, by another member than the one who entered the spending.
+        String changed = """
+                {"id": "%s", "spentOn": "2026-12-20", "amount": "1000.00", "currency": "CZK",
+                 "exchangeRate": "25.3", "rateDirection": "FROM_BASE", "baseAmount": "39.53", "category": null,
+                 "paidBy": {"userId": "%s", "displayName": "Alex"}, "note": "Pasta"}
+                """.formatted(id, member.id());
+        change(tokenOf(other), id, dinner.formatted("25.3", null, member.id(), "\"Pasta\""))
+                .andExpect(status().isOk())
+                .andExpect(content().json(changed, JsonCompareMode.STRICT));
+        one(token, id).andExpect(status().isOk()).andExpect(content().json(changed, JsonCompareMode.STRICT));
+
+        change(token, id, """
+                {"spentOn": "2026-11-30", "amount": "50", "currency": "USD", "exchangeRate": "0.92",
+                 "rateDirection": "TO_BASE", "categoryId": "%s", "paidBy": "%s"}
+                """.formatted(category, other.id())).andExpect(status().isOk());
+        one(token, id).andExpect(content().json("""
+                {"id": "%s", "spentOn": "2026-11-30", "amount": "50.00", "currency": "USD",
+                 "exchangeRate": "0.92", "rateDirection": "TO_BASE", "baseAmount": "46.00",
+                 "category": {"id": "%s", "name": "Eating out"},
+                 "paidBy": {"userId": "%s", "displayName": "Alex"}, "note": null}
+                """.formatted(id, category, other.id()), JsonCompareMode.STRICT));
+
+        change(token, id, dinner.formatted("0", null, member.id(), "\"Pizza\"")).andExpect(status().isBadRequest());
+        one(token, id).andExpect(jsonPath("$.amount").value("50.00"));
+        one(token, JsonPath.read(untouched, "$.id"))
+                .andExpect(content().json(untouched, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void aSpendingKeepsACurrencyThatLeftTheListOrLostDecimals() throws Exception {
+        String inMarks = """
+                {"spentOn": "2026-12-20", "amount": "%s", "currency": "%s", "exchangeRate": "0.51",
+                 "rateDirection": "TO_BASE", "paidBy": "%s", "note": "Parcel"}
+                """;
+        String id = JsonPath.read(added(token, inMarks.formatted("10", "USD", member.id())), "$.id");
+        jdbcClient.sql("UPDATE spending SET currency = 'DEM' WHERE id = ?").param(UUID.fromString(id)).update();
+
+        change(token, id, inMarks.formatted("20", "DEM", member.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currency").value("DEM"))
+                .andExpect(jsonPath("$.baseAmount").value("10.20"));
+        change(token, id, inMarks.formatted("20", "FRF", member.id())).andExpect(status().isBadRequest());
+
+        // Yen have none today.
+        jdbcClient.sql("UPDATE spending SET currency = 'JPY', amount = 5.25 WHERE id = ?")
+                .param(UUID.fromString(id)).update();
+        change(token, id, inMarks.formatted("5.25", "JPY", member.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value("5.25"));
+        change(token, id, inMarks.formatted("5.255", "JPY", member.id())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deletesOnlyThatSpending() throws Exception {
+        UUID category = addCategory(member, "Groceries", false);
+        String kept = added(token, inEuros("2026-12-20", category, member.id()));
+        String id = JsonPath.read(added(token, inEuros("2026-12-20", category, member.id())), "$.id");
+
+        delete(token, id).andExpect(status().isNoContent());
+
+        recent(token).andExpect(content().json("[" + kept + "]", JsonCompareMode.STRICT));
+        one(token, id).andExpect(status().isNotFound());
+        delete(token, id).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void nobodyReachesASpendingOfAnotherHousehold() throws Exception {
+        TestUser other = testUsers.addMember(false);
+        String otherToken = tokenOf(other);
+        UUID category = addCategory(member, "Pets", false);
+        UUID otherCategory = addCategory(other, "Pets", false);
+        String spending = added(token, inEuros("2026-12-20", category, member.id()));
+        String id = JsonPath.read(spending, "$.id");
+
+        // The same answers, so that nobody learns whether an ID exists in another household.
+        for (String foreignOrUnknown : new String[] {id, UUID.randomUUID().toString()}) {
+            for (ResultActions answer : List.of(
+                    one(otherToken, foreignOrUnknown),
+                    change(otherToken, foreignOrUnknown, inEuros("2026-12-01", otherCategory, other.id())),
+                    delete(otherToken, foreignOrUnknown))) {
+                answer.andExpect(status().isNotFound())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail").value("Your household has no such spending."));
+            }
+        }
+        change(token, id, inEuros("2026-12-01", otherCategory, member.id()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Your household has no such category."));
+        change(token, id, inEuros("2026-12-01", category, other.id()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Your household has no such member."));
+
+        one(token, id).andExpect(content().json(spending, JsonCompareMode.STRICT));
+    }
+
+    @Test
     void theLastRateOfEachForeignCurrencyIsThatOfTheLatestDateInTheOwnHousehold() throws Exception {
         TestUser other = testUsers.addMember(false);
         String otherToken = tokenOf(other);
@@ -335,6 +438,26 @@ class SpendingEndpointTest {
                 .content(spending));
     }
 
+    /** Adds a spending and returns the answer. */
+    private String added(String token, String spending) throws Exception {
+        return add(token, spending).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+    }
+
+    private ResultActions one(String token, String id) throws Exception {
+        return mockMvc.perform(get(SPENDINGS + "/" + id).header(TOKEN, token));
+    }
+
+    private ResultActions change(String token, String id, String spending) throws Exception {
+        return mockMvc.perform(put(SPENDINGS + "/" + id)
+                .header(TOKEN, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(spending));
+    }
+
+    private ResultActions delete(String token, String id) throws Exception {
+        return mockMvc.perform(MockMvcRequestBuilders.delete(SPENDINGS + "/" + id).header(TOKEN, token));
+    }
+
     private ResultActions recent(String token) throws Exception {
         return mockMvc.perform(get(SPENDINGS + "/recent").header(TOKEN, token));
     }
@@ -357,6 +480,17 @@ class SpendingEndpointTest {
                 .param("amount", amount)
                 .param("payer", payer.id())
                 .update();
+    }
+
+    /** Another member of the same household, also called Alex. */
+    private TestUser addToHouseholdOf(TestUser user) {
+        TestUser added = testUsers.add(false);
+        jdbcClient.sql("""
+                        INSERT INTO household_member (household_id, user_id, role)
+                        SELECT household_id, ?, 'MEMBER' FROM household_member WHERE user_id = ?
+                        """)
+                .params(added.id(), user.id()).update();
+        return added;
     }
 
     /** Adds a category to the household of the user. */

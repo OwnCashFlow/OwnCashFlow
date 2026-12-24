@@ -13,11 +13,12 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import SpendingsPage from "@/app/(app)/spendings/page";
+import EditSpendingPage from "@/app/(app)/spendings/[id]/page";
 import AddSpendingPage from "@/app/(app)/spendings/new/page";
 import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
-import { addSpending } from "./actions";
+import { addSpending, changeSpending, deleteSpending } from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 
@@ -41,13 +42,16 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
+  notFound: () => {
+    throw new Error("Not found");
+  },
   RedirectType: { replace: "replace" },
   unstable_rethrow: () => {},
   useRouter: () => router,
 }));
 
 const GROCERIES = {
-  id: "s2",
+  id: "00000000-0000-7000-8000-000000000002",
   spentOn: "2026-12-20",
   amount: "1234.50",
   currency: "UAH",
@@ -67,10 +71,29 @@ const PARCEL = {
   note: "<b>Parcel</b> to Kim",
 };
 
+/** Has a former currency, an archived category and an inactive member. */
+const FOREIGN = {
+  ...GROCERIES,
+  id: "00000000-0000-7000-8000-000000000004",
+  spentOn: "2025-02-03",
+  amount: "1000.50",
+  currency: "HRK",
+  exchangeRate: "5.6789",
+  rateDirection: "FROM_BASE",
+  baseAmount: "176.18",
+  category: { id: "c2", name: "Хобі" },
+  paidBy: { userId: "3", displayName: "Kim" },
+  note: "Pizza",
+};
+
 let answers: Record<string, unknown>;
 let addAnswer: [number, unknown];
+/** What the backend answers to PUT and DELETE. */
+let changeAnswer: [number, unknown];
 /** The spendings the backend received. */
 let added: unknown[];
+/** The other changes the backend received. */
+let changes: { request: string; body?: unknown }[];
 
 beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -79,7 +102,9 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T22:30Z") });
   connection.lost = false;
   addAnswer = [201, GROCERIES];
+  changeAnswer = [200, FOREIGN];
   added = [];
+  changes = [];
   answers = {
     "/api/v1/session": {
       user: { id: "2", username: "alex", displayName: "Alex" },
@@ -137,6 +162,14 @@ beforeEach(async () => {
       } else if (request.method === "POST") {
         added.push(JSON.parse(body));
         answer = addAnswer;
+      } else if (request.method !== "GET") {
+        changes.push({
+          request: `${request.method} ${request.url}`,
+          body: body ? JSON.parse(body) : undefined,
+        });
+        answer = changeAnswer;
+      } else if (!answer[1]) {
+        answer = [404, {}];
       }
       const [status, content] = answer;
       response.writeHead(status, {
@@ -174,6 +207,9 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
     "GroceriesSam · 20 DecUAH 1,234.50",
     "No categorySam · 3 Feb 2025<b>Parcel</b> to KimUAH 8.00",
   ]);
+  expect(
+    screen.getByRole("link", { name: /Groceries/ }).getAttribute("href"),
+  ).toBe("/spendings/00000000-0000-7000-8000-000000000002");
   expect(
     screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
   ).toBe("/spendings/new");
@@ -215,8 +251,8 @@ test("home shows the exact amount, and that there are no spendings yet", async (
 });
 
 test("home confirms a spending from its list once", async () => {
-  window.history.replaceState(null, "", "/?added=s2");
-  await renderPage(home("s2"));
+  window.history.replaceState(null, "", "/?added=00000000-0000-7000-8000-000000000002");
+  await renderPage(home("00000000-0000-7000-8000-000000000002"));
   expect(screen.getByRole("status").textContent.replace(/\s/g, " ")).toBe(
     "Saved: Groceries, UAH 1,234.50",
   );
@@ -224,7 +260,7 @@ test("home confirms a spending from its list once", async () => {
   cleanup();
 
   // Going back restores the page with the old parameter.
-  await renderPage(home("s2"));
+  await renderPage(home("00000000-0000-7000-8000-000000000002"));
   expect(screen.queryByRole("status")).toBeNull();
   cleanup();
 
@@ -565,11 +601,118 @@ test("saving leads home, and a failure says what may have happened", async () =>
     spentOn: "2026-12-24",
     paidBy: "2",
   };
-  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=s2");
+  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
   addAnswer = [401, {}];
   await expect(addSpending(spending)).rejects.toThrow("Redirect to /sign-in");
   addAnswer = [500, {}];
   expect(await addSpending(spending)).toEqual({
     error: expect.stringContaining("may have been saved anyway"),
   });
+});
+
+function edit(spending: { id: string }) {
+  answers[`/api/v1/spendings/${spending.id}`] = spending;
+  return () => EditSpendingPage({ params: Promise.resolve({ id: spending.id }) });
+}
+
+test("editing starts with the stored values, also those no longer on offer, and sends them unchanged", async () => {
+  // A newer rate in the same currency must not replace the stored one.
+  answers["/api/v1/exchange-rates"] = [
+    { currency: "HRK", rate: "9", direction: "TO_BASE", spentOn: "2026-12-12" },
+  ];
+  changeAnswer = [400, { detail: "A reason." }];
+  await renderPage(edit(FOREIGN), "uk");
+
+  const value = (label: string) =>
+    screen.getByLabelText<HTMLInputElement>(label).value;
+  expect(["Сума", "Нотатка", "Дата", "Хто заплатив"].map(value)).toEqual([
+    "1000,50",
+    "Pizza",
+    "2025-02-03",
+    "3",
+  ]);
+  expect(currencies()).toEqual(["UAH", "HRK", "CZK", "EUR", "JPY", "USD"]);
+  expect(value("Валюта")).toBe("HRK");
+  expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
+  expect(preview()).toBe("= 176,18 ₴");
+  expect(
+    screen.getByRole("button", { name: "Хобі" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+
+  // Choosing the currency again brings its stored rate back.
+  enter("Валюта", "USD");
+  expect(value("Курс: 1 USD у UAH")).toBe("");
+  enter("Валюта", "HRK");
+  expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
+
+  // In the other direction it would be wrong.
+  const direction = screen.getByRole("button", {
+    name: "Змінити напрямок курсу",
+  });
+  fireEvent.click(direction);
+  expect(value("Курс: 1 HRK у UAH")).toBe("");
+  fireEvent.click(direction);
+  expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
+
+  enter("Нотатка", "Pasta");
+  fireEvent.click(screen.getByRole("button", { name: "Зберегти" }));
+  await screen.findByText("A reason.");
+  expect(changes).toEqual([
+    {
+      request: "PUT /api/v1/spendings/00000000-0000-7000-8000-000000000004",
+      body: {
+        amount: "1000.50",
+        currency: "HRK",
+        exchangeRate: "5.6789",
+        rateDirection: "FROM_BASE",
+        categoryId: "c2",
+        note: "Pasta",
+        spentOn: "2025-02-03",
+        paidBy: "3",
+      },
+    },
+  ]);
+  expect(value("Нотатка")).toBe("Pasta");
+});
+
+test("deleting asks first, and a failure says what may have happened", async () => {
+  changeAnswer = [500, {}];
+  await renderPage(edit(GROCERIES));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const dialog = within(await screen.findByRole("alertdialog"));
+  expect(changes).toEqual([]);
+
+  fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  await dialog.findByText(/may have been deleted anyway/);
+  expect(changes).toEqual([{ request: "DELETE /api/v1/spendings/00000000-0000-7000-8000-000000000002" }]);
+});
+
+test("changing and deleting lead to the month of the spending", async () => {
+  const spending = {
+    amount: "5",
+    currency: "UAH",
+    note: "Pizza",
+    spentOn: "2025-02-03",
+    paidBy: "2",
+  };
+  const toMonth = "Redirect to /spendings?month=2025-02";
+  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow(toMonth);
+  changeAnswer = [404, { detail: "Your household has no such spending." }];
+  expect(await changeSpending("00000000-0000-7000-8000-000000000004", spending)).toEqual({
+    error: "Your household has no such spending.",
+  });
+  // Someone else was faster, or the first answer was lost.
+  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
+  changeAnswer = [401, {}];
+  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow("/sign-in");
+  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
+});
+
+test("a spending that is gone is not found", async () => {
+  // The backend has a list at this address.
+  answers["/api/v1/spendings/recent"] = [GROCERIES];
+  for (const id of [GROCERIES.id, "recent"]) {
+    const page = EditSpendingPage({ params: Promise.resolve({ id }) });
+    await expect(page).rejects.toThrow("Not found");
+  }
 });

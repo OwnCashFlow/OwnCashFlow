@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -79,15 +80,43 @@ class SpendingRepository {
     }
 
     /** Returns the ID. The database refuses a category or payer of another household. */
-    UUID create(UUID householdId, NewSpending spending) {
-        return jdbcClient.sql("""
+    UUID create(UUID householdId, CheckedSpending spending) {
+        return withValues(jdbcClient.sql("""
                         INSERT INTO spending (household_id, paid_by, category_id, spent_on, amount, currency,
                                               exchange_rate, rate_direction, base_amount, note)
                         VALUES (:householdId, :paidBy, :categoryId, :spentOn, :amount, :currency,
                                 :exchangeRate, :rateDirection, :baseAmount, :note)
                         RETURNING id
-                        """)
+                        """), spending)
                 .param("householdId", householdId)
+                .query(UUID.class)
+                .single();
+    }
+
+    /** Replaces everything but the ID. Returns false if the household has no such spending. */
+    boolean change(UUID householdId, UUID id, CheckedSpending spending) {
+        return withValues(jdbcClient.sql("""
+                        UPDATE spending
+                        SET paid_by = :paidBy, category_id = :categoryId, spent_on = :spentOn, amount = :amount,
+                            currency = :currency, exchange_rate = :exchangeRate, rate_direction = :rateDirection,
+                            base_amount = :baseAmount, note = :note
+                        WHERE household_id = :householdId AND id = :id
+                        """), spending)
+                .param("householdId", householdId)
+                .param("id", id)
+                .update() == 1;
+    }
+
+    /** Returns false if the household has no such spending. */
+    boolean delete(UUID householdId, UUID id) {
+        return jdbcClient.sql("DELETE FROM spending WHERE household_id = :householdId AND id = :id")
+                .param("householdId", householdId)
+                .param("id", id)
+                .update() == 1;
+    }
+
+    private static StatementSpec withValues(StatementSpec statement, CheckedSpending spending) {
+        return statement
                 .param("paidBy", spending.paidBy())
                 .param("categoryId", spending.categoryId())
                 .param("spentOn", spending.spentOn())
@@ -96,9 +125,7 @@ class SpendingRepository {
                 .param("exchangeRate", spending.exchangeRate())
                 .param("rateDirection", spending.rateDirection().name())
                 .param("baseAmount", spending.baseAmount())
-                .param("note", spending.note())
-                .query(UUID.class)
-                .single();
+                .param("note", spending.note());
     }
 
     /** Also finds archived categories. */
@@ -140,8 +167,8 @@ class SpendingRepository {
                 row.getString("note"));
     }
 
-    /** A spending whose values have been checked. */
-    record NewSpending(
+    /** The values of a new or changed spending, which follow all rules. */
+    record CheckedSpending(
             UUID paidBy,
             @Nullable UUID categoryId,
             LocalDate spentOn,

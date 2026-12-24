@@ -8,13 +8,14 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeftRightIcon } from "lucide-react";
 import type {
   Category,
   ExchangeRateResponse,
   Member,
+  SpendingResponse,
 } from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,18 +35,24 @@ import {
 } from "@/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Currency } from "@/household/currencies";
-import { addSpending, type NewSpending } from "@/spendings/actions";
+import {
+  addSpending,
+  changeSpending,
+  type EnteredSpending,
+} from "@/spendings/actions";
 import {
   amountPlaceholder,
   formatAmount,
   formatDay,
-  formatRate,
+  formatNumber,
 } from "@/spendings/format";
 import {
   convert,
   withDecimalPoint,
   type RateDirection,
 } from "@/spendings/money";
+import { DeleteSpending } from "./delete-spending";
+import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
 type Props = {
   /** In the order to offer them, with the base currency first. */
@@ -57,6 +64,8 @@ type Props = {
   members: Member[];
   /** The person signed in, who usually paid. */
   userId: string;
+  /** The spending to edit. Without one, the form adds a new one. */
+  spending?: SpendingResponse;
 };
 
 export function SpendingForm({
@@ -66,22 +75,28 @@ export function SpendingForm({
   categories,
   members,
   userId,
+  spending,
 }: Props) {
   const t = useTranslations("spendingForm");
   const language = useLocale();
   const today = useToday();
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState(baseCurrency);
-  // Undefined until the person types a rate. Until then, the last one is suggested in its own direction.
+  const initialCurrency = spending?.currency ?? baseCurrency;
+  const [amount, setAmount] = useState(
+    spending ? formatNumber(spending.amount, language) : "",
+  );
+  const [currency, setCurrency] = useState(initialCurrency);
+  // Undefined until the person types a rate. Until then, the stored or last one is filled in, in its own direction.
   const [typedRate, setTypedRate] = useState<string>();
-  const [direction, setDirection] = useState<RateDirection>("TO_BASE");
-  const [categoryId, setCategoryId] = useState<string>();
-  const [spentOn, setSpentOn] = useState<string>();
+  const [direction, setDirection] = useState<RateDirection>(
+    spending?.rateDirection ?? "TO_BASE",
+  );
+  const [categoryId, setCategoryId] = useState(spending?.category?.id);
+  const [spentOn, setSpentOn] = useState(spending?.spentOn);
   // React resets the other fields after an attempt, so they get what was entered as their new defaults.
   const [entered, setEntered] = useState({
-    currency: baseCurrency,
-    note: "",
-    paidBy: userId,
+    currency: initialCurrency,
+    note: spending?.note ?? "",
+    paidBy: spending?.paidBy.userId ?? userId,
   });
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -90,13 +105,13 @@ export function SpendingForm({
   const decimalsOf = (code: string) =>
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
   const isForeign = currency !== baseCurrency;
-  const lastRate = lastRates.find((last) => last.currency === currency);
+  const known = knownRate(currency);
   const suggested =
-    typedRate === undefined && lastRate?.direction === direction
-      ? lastRate
+    typedRate === undefined && known?.direction === direction
+      ? known
       : undefined;
   const rate =
-    typedRate ?? (suggested ? formatRate(suggested.rate, language) : "");
+    typedRate ?? (suggested ? formatNumber(suggested.rate, language) : "");
   const converted = convert(
     withDecimalPoint(amount),
     withDecimalPoint(rate),
@@ -104,21 +119,41 @@ export function SpendingForm({
     decimalsOf(baseCurrency),
   );
 
+  /** The spending being edited keeps its own rate, even if there is a later one. That has no date to show. */
+  function knownRate(code: string) {
+    return code === spending?.currency
+      ? {
+          rate: spending.exchangeRate,
+          direction: spending.rateDirection,
+          spentOn: undefined,
+        }
+      : lastRates.find((last) => last.currency === code);
+  }
+
   function chooseCurrency(code: string) {
     setCurrency(code);
     // A rate typed for another currency would be wrong.
     setTypedRate(undefined);
-    setDirection(
-      lastRates.find((last) => last.currency === code)?.direction ?? "TO_BASE",
-    );
+    setDirection(knownRate(code)?.direction ?? "TO_BASE");
   }
 
   // On a slow phone, people start before React runs, and browsers restore fields. React doesn't report either.
   const amountField = useRef<HTMLInputElement>(null);
   const currencyField = useRef<HTMLSelectElement>(null);
+  const rateField = useRef<HTMLInputElement>(null);
+  const spentOnField = useRef<HTMLInputElement>(null);
   const takeOverFields = useEffectEvent(() => {
     setAmount(amountField.current?.value ?? "");
-    chooseCurrency(currencyField.current?.value ?? baseCurrency);
+    const chosen = currencyField.current?.value ?? initialCurrency;
+    if (chosen !== currency) {
+      chooseCurrency(chosen);
+    } else if (rateField.current && rateField.current.value !== rate) {
+      setTypedRate(rateField.current.value);
+    }
+    // For a new spending, the date is empty until React runs.
+    if (spending && spentOnField.current) {
+      setSpentOn(spentOnField.current.value);
+    }
   });
   useEffect(() => takeOverFields(), []);
 
@@ -130,7 +165,7 @@ export function SpendingForm({
     };
     startTransition(async () => {
       refreshOnLeaving.current = false;
-      const { error } = await save({
+      const { error } = await save(spending?.id, {
         ...values,
         amount: withDecimalPoint(amount),
         ...(isForeign && {
@@ -165,7 +200,8 @@ export function SpendingForm({
                     className="h-12 text-2xl md:text-2xl"
                     inputMode="decimal"
                     autoComplete="off"
-                    autoFocus
+                    // Whoever edits may want to change something else, without a keyboard in the way.
+                    autoFocus={!spending}
                     required
                     placeholder={amountPlaceholder(decimalsOf(currency), language)}
                     value={amount}
@@ -201,6 +237,7 @@ export function SpendingForm({
                   </FieldLabel>
                   <div className="flex items-center gap-3">
                     <Input
+                      ref={rateField}
                       id="rate"
                       className="h-10"
                       inputMode="decimal"
@@ -229,7 +266,7 @@ export function SpendingForm({
                       = {formatAmount(converted, baseCurrency, language)}
                     </p>
                   )}
-                  {suggested && (
+                  {suggested?.spentOn && (
                     <FieldDescription id="rate-from">
                       {t("rateFrom", {
                         date: formatDay(suggested.spentOn, language),
@@ -275,6 +312,7 @@ export function SpendingForm({
                 <Field>
                   <FieldLabel htmlFor="spent-on">{t("date")}</FieldLabel>
                   <Input
+                    ref={spentOnField}
                     id="spent-on"
                     type="date"
                     required
@@ -309,6 +347,7 @@ export function SpendingForm({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
+              {spending && <DeleteSpending spending={spending} />}
             </FieldGroup>
           </FieldSet>
         </form>
@@ -318,36 +357,21 @@ export function SpendingForm({
 }
 
 /** A lost connection becomes an error to show, like every other failure. */
-async function save(spending: NewSpending): Promise<{ error: string }> {
+async function save(
+  id: string | undefined,
+  spending: EnteredSpending,
+): Promise<{ error: string }> {
   try {
-    return await addSpending(spending);
+    return await (id ? changeSpending(id, spending) : addSpending(spending));
   } catch (error) {
     // Next.js redirects by throwing.
     unstable_rethrow(error);
     return {
-      error:
-        "The connection failed. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
+      error: id
+        ? "The connection failed. The change may have been saved anyway. You can safely try again."
+        : "The connection failed. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
     };
   }
-}
-
-/**
- * After a failure the spending may have been saved anyway. Going back would show the home page as the browser
- * kept it, without the new entry, so it is then loaded again. Not earlier: over a lost connection, Next.js
- * would reload the whole page, and the form would lose what was entered.
- */
-function useRefreshOnLeaving() {
-  const needed = useRef(false);
-  const router = useRouter();
-  useEffect(
-    () => () => {
-      if (needed.current) {
-        router.refresh();
-      }
-    },
-    [router],
-  );
-  return needed;
 }
 
 /** The date by the phone's clock. Empty on the server, which may be in another time zone. */

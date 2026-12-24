@@ -2,6 +2,7 @@ import { backendOptions } from "@/api/backend";
 import {
   exchangeRates,
   recentSpendings,
+  spending,
   spendings,
   type ExchangeRateResponse,
   type SpendingResponse,
@@ -34,6 +35,32 @@ export async function fetchSpendings(
   });
   if (!data) {
     throw new Error("Reading the spendings from the backend failed.", {
+      cause: error,
+    });
+  }
+  return data;
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Undefined if the household has no such spending. Runs on the server only. */
+export async function fetchSpending(
+  id: string,
+): Promise<SpendingResponse | undefined> {
+  // Anything else in the address could lead to another endpoint, such as "recent".
+  if (!UUID.test(id)) {
+    return undefined;
+  }
+  const { data, error, response } = await spending({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { id },
+  });
+  if (response?.status === 404) {
+    return undefined;
+  }
+  if (!data) {
+    throw new Error("Reading a spending from the backend failed.", {
       cause: error,
     });
   }

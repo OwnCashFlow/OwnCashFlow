@@ -3,7 +3,7 @@ package io.github.owncashflow.spending;
 import io.github.owncashflow.currency.Currencies;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.input.Names;
-import io.github.owncashflow.spending.SpendingRepository.NewSpending;
+import io.github.owncashflow.spending.SpendingRepository.CheckedSpending;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,18 +51,50 @@ class SpendingService {
 
     @Transactional
     Spending add(Membership household, SpendingRequest request) {
-        UUID id = spendingRepository.create(household.householdId(), checked(household, request));
+        UUID id = spendingRepository.create(household.householdId(), checked(household, request, null));
         return spendingRepository.find(household.householdId(), id).orElseThrow();
     }
 
-    /** Archived categories and inactive members are accepted, because an old receipt may need them. */
-    private NewSpending checked(Membership household, SpendingRequest request) {
-        // The base currency can't be changed, so it stays usable even after it has left the list.
+    Spending find(UUID householdId, UUID id) {
+        return spendingRepository.find(householdId, id).orElseThrow(SpendingNotFoundException::new);
+    }
+
+    /** Replaces everything. The converted amount is calculated again, from the rate in the request. */
+    @Transactional
+    Spending change(Membership household, UUID id, SpendingRequest request) {
+        Spending previous = find(household.householdId(), id);
+        if (!spendingRepository.change(household.householdId(), id, checked(household, request, previous))) {
+            // Someone else has just deleted it.
+            throw new SpendingNotFoundException();
+        }
+        return find(household.householdId(), id);
+    }
+
+    void delete(UUID householdId, UUID id) {
+        if (!spendingRepository.delete(householdId, id)) {
+            throw new SpendingNotFoundException();
+        }
+    }
+
+    /**
+     * Archived categories and inactive members are accepted, because an old receipt may need them.
+     * A spending being changed, the previous one, may keep its currency and the decimals of its amount.
+     */
+    private CheckedSpending checked(
+            Membership household, SpendingRequest request, @Nullable Spending previous) {
+        boolean keepsCurrency = previous != null && request.currency().equals(previous.currency());
+        // Both stay usable after they have left the list. The base currency can't be changed at all.
         if (!request.currency().equals(household.baseCurrency())
+                && !keepsCurrency
                 && !Currencies.codes().contains(request.currency())) {
             throw new InvalidInputException("Choose a currency from the list.");
         }
-        BigDecimal amount = Money.parseAmount(request.amount(), Currencies.decimals(request.currency()));
+        int decimals = Currencies.decimals(request.currency());
+        if (keepsCurrency) {
+            // The currency may have had more decimals when the amount was entered.
+            decimals = Math.max(decimals, previous.amount().stripTrailingZeros().scale());
+        }
+        BigDecimal amount = Money.parseAmount(request.amount(), decimals);
         ExchangeRate rate = checkedRate(household.baseCurrency(), request);
         BigDecimal baseAmount = Money.convert(
                 amount, rate.value(), rate.direction(), Currencies.decimals(household.baseCurrency()));
@@ -83,7 +115,7 @@ class SpendingService {
         if (!spendingRepository.hasMember(household.householdId(), request.paidBy())) {
             throw new InvalidInputException("Your household has no such member.");
         }
-        return new NewSpending(
+        return new CheckedSpending(
                 request.paidBy(), categoryId, request.spentOn(), amount, request.currency(),
                 rate.value(), rate.direction(), baseAmount, note);
     }
@@ -109,5 +141,9 @@ class SpendingService {
     }
 
     private record ExchangeRate(BigDecimal value, RateDirection direction) {
+    }
+
+    /** Also for spendings of other households, so that nobody learns that they exist. */
+    static class SpendingNotFoundException extends RuntimeException {
     }
 }
