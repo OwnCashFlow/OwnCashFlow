@@ -1,22 +1,23 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #75
+- **Branch:** `test/75-test-optimisation`
+- **Updated:** 2026-12-24
 
 ## Steps
 
-None.
+- [x] Record the number of tests and the durations before
+- [ ] Break the code behind each likely duplicate in throwaway copies, and note which tests notice
+- [ ] Remove or merge the tests that nothing depends on
+- [ ] Record the numbers after, run `/code-review`, complete the PR
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Break the code behind the candidates named in the PR's approach.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+Before, on `cffb34c`: 151 backend, 97 frontend and 1 end-to-end test cases. `scripts/check backend` 34 s and
+`scripts/check frontend` 20 s, both running at the same time; `scripts/e2e` 32 s, of which the test took 5.7 s.
+Measure the same way afterwards.
