@@ -50,15 +50,16 @@ class SpendingRepository {
     }
 
     /** By the latest date for each currency but the base currency. On the same day, the last one created counts. */
-    List<LastRate> findLastRates(UUID householdId, String baseCurrency) {
+    List<LastRate> findLastRates(UUID householdId, String baseCurrency, LocalDate since) {
         return jdbcClient.sql("""
                         SELECT DISTINCT ON (currency) currency, exchange_rate, rate_direction, spent_on
                         FROM spending
-                        WHERE household_id = :householdId AND currency <> :baseCurrency
+                        WHERE household_id = :householdId AND spent_on >= :since AND currency <> :baseCurrency
                         ORDER BY currency, spent_on DESC, id DESC
                         """)
                 .param("householdId", householdId)
                 .param("baseCurrency", baseCurrency)
+                .param("since", since)
                 .query((row, rowNumber) -> new LastRate(
                         row.getString("currency"),
                         row.getBigDecimal("exchange_rate"),

@@ -219,25 +219,29 @@ class SpendingEndpointTest {
     void theLastRateOfEachForeignCurrencyIsThatOfTheLatestDateInTheOwnHousehold() throws Exception {
         TestUser other = testUsers.addMember(false);
         String otherToken = tokenOf(other);
-        addForeign(token, member, "2026-12-12", "CZK", "25.10", "FROM_BASE");
-        addForeign(token, member, "2026-12-12", "CZK", "25.30", "FROM_BASE");
+        LocalDate today = LocalDate.now();
+        LocalDate twoYearsAgo = today.minusYears(2);
+        addForeign(token, member, today, "CZK", "25.10", "FROM_BASE");
+        addForeign(token, member, today, "CZK", "25.30", "FROM_BASE");
         // Entered last, but for an earlier day.
-        addForeign(token, member, "2026-12-01", "CZK", "0.04", "TO_BASE");
-        addForeign(token, member, "2026-12-05", "USD", "0.92", "TO_BASE");
+        addForeign(token, member, today.minusDays(9), "CZK", "0.04", "TO_BASE");
+        addForeign(token, member, twoYearsAgo.plusDays(1), "USD", "0.92", "TO_BASE");
+        // Too old to suggest.
+        addForeign(token, member, twoYearsAgo.minusDays(1), "GBP", "1.15", "TO_BASE");
         add(token, """
-                {"spentOn": "2026-12-20", "amount": "5", "currency": "EUR", "paidBy": "%s", "note": "Parcel"}
-                """.formatted(member.id())).andExpect(status().isCreated());
-        addForeign(otherToken, other, "2026-12-20", "CZK", "24", "FROM_BASE");
-        addForeign(otherToken, other, "2026-12-20", "PLN", "4.2", "FROM_BASE");
+                {"spentOn": "%s", "amount": "5", "currency": "EUR", "paidBy": "%s", "note": "Parcel"}
+                """.formatted(today, member.id())).andExpect(status().isCreated());
+        addForeign(otherToken, other, today, "CZK", "24", "FROM_BASE");
+        addForeign(otherToken, other, today, "PLN", "4.2", "FROM_BASE");
 
         rates(token).andExpect(status().isOk()).andExpect(content().json("""
-                [{"currency": "CZK", "rate": "25.3", "direction": "FROM_BASE", "spentOn": "2026-12-12"},
-                 {"currency": "USD", "rate": "0.92", "direction": "TO_BASE", "spentOn": "2026-12-05"}]
-                """, JsonCompareMode.STRICT));
+                [{"currency": "CZK", "rate": "25.3", "direction": "FROM_BASE", "spentOn": "%s"},
+                 {"currency": "USD", "rate": "0.92", "direction": "TO_BASE", "spentOn": "%s"}]
+                """.formatted(today, twoYearsAgo.plusDays(1)), JsonCompareMode.STRICT));
         rates(otherToken).andExpect(status().isOk()).andExpect(content().json("""
-                [{"currency": "CZK", "rate": "24", "direction": "FROM_BASE", "spentOn": "2026-12-20"},
-                 {"currency": "PLN", "rate": "4.2", "direction": "FROM_BASE", "spentOn": "2026-12-20"}]
-                """, JsonCompareMode.STRICT));
+                [{"currency": "CZK", "rate": "24", "direction": "FROM_BASE", "spentOn": "%1$s"},
+                 {"currency": "PLN", "rate": "4.2", "direction": "FROM_BASE", "spentOn": "%1$s"}]
+                """.formatted(today), JsonCompareMode.STRICT));
     }
 
     @Test
@@ -272,7 +276,7 @@ class SpendingEndpointTest {
     }
 
     private void addForeign(
-            String token, TestUser payer, String date, String currency, String rate, String direction) throws Exception {
+            String token, TestUser payer, LocalDate date, String currency, String rate, String direction) throws Exception {
         add(token, """
                 {"spentOn": "%s", "amount": "100", "currency": "%s", "exchangeRate": "%s", "rateDirection": "%s",
                  "paidBy": "%s", "note": "Pizza"}

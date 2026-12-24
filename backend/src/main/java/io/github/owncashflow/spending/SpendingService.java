@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 class SpendingService {
 
     private static final int RECENT = 20;
+    /** Older rates are no useful suggestion. Two years still cover a trip once a year. */
+    private static final int YEARS_OF_LAST_RATES = 2;
     private static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
 
     private final SpendingRepository spendingRepository;
@@ -30,9 +32,10 @@ class SpendingService {
         return spendingRepository.findRecent(householdId, RECENT);
     }
 
-    /** One for each foreign currency the household has used. */
+    /** One for each foreign currency of the household's spendings of the last two years. */
     List<LastRate> lastRates(Membership household) {
-        return spendingRepository.findLastRates(household.householdId(), household.baseCurrency());
+        return spendingRepository.findLastRates(
+                household.householdId(), household.baseCurrency(), LocalDate.now().minusYears(YEARS_OF_LAST_RATES));
     }
 
     @Transactional

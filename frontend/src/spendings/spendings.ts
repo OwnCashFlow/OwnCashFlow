@@ -21,7 +21,7 @@ export async function fetchRecentSpendings(): Promise<SpendingResponse[]> {
   return data;
 }
 
-/** For each foreign currency the household has used. Runs on the server only. */
+/** For each foreign currency the household has used in the last two years. Runs on the server only. */
 export async function fetchLastRates(): Promise<ExchangeRateResponse[]> {
   const { data, error } = await exchangeRates({
     ...backendOptions(),

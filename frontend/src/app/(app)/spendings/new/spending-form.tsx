@@ -51,7 +51,7 @@ type Props = {
   /** In the order to offer them, with the base currency first. */
   currencies: Currency[];
   baseCurrency: string;
-  /** For each foreign currency the household has used. */
+  /** For each foreign currency the household has used in the last two years. */
   lastRates: ExchangeRateResponse[];
   categories: Category[];
   members: Member[];
