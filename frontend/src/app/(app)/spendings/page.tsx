@@ -27,6 +27,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
   if (!isMonth(month)) {
     redirect(pathOf(currentMonth()));
   }
+  const previous = addMonths(month, -1);
   const next = addMonths(month, 1);
   const [spendings, hasNext] = await Promise.all([
     fetchSpendings(month),
@@ -40,13 +41,18 @@ export default async function SpendingsPage({ searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
       <div className="flex items-center justify-between gap-2">
-        <Link
-          href={pathOf(addMonths(month, -1))}
-          aria-label={t("previousMonth")}
-          className={buttonVariants({ variant: "outline", size: "icon-lg" })}
-        >
-          <ChevronLeftIcon />
-        </Link>
+        {isMonth(previous) ? (
+          <Link
+            href={pathOf(previous)}
+            aria-label={t("previousMonth")}
+            className={buttonVariants({ variant: "outline", size: "icon-lg" })}
+          >
+            <ChevronLeftIcon />
+          </Link>
+        ) : (
+          // Keeps the month in the middle.
+          <span className="size-9" />
+        )}
         <h1 className="text-lg font-semibold">
           {formatMonth(month, language)}
         </h1>
@@ -59,7 +65,6 @@ export default async function SpendingsPage({ searchParams }: Props) {
             <ChevronRightIcon />
           </Link>
         ) : (
-          // Keeps the month in the middle.
           <span className="size-9" />
         )}
       </div>

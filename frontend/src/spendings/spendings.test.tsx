@@ -290,7 +290,7 @@ function headings() {
     .map((heading) => heading.textContent.replace(/\s/g, " "));
 }
 
-test("the current month leads to the next one only if that has entries", async () => {
+test("the arrows lead only to months that can have entries", async () => {
   answers["/api/v1/spendings?from=2026-12-01&to=2026-12-31"] = [];
   answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [];
   await renderPage(month("2026-12"));
@@ -301,6 +301,12 @@ test("the current month leads to the next one only if that has entries", async (
   answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [GROCERIES];
   await renderPage(month("2026-12"));
   expect(arrows()[1]).toBe("/spendings?month=2027-01");
+  cleanup();
+
+  // The backend accepts nothing earlier.
+  answers["/api/v1/spendings?from=2000-01-01&to=2000-01-31"] = [];
+  await renderPage(month("2000-01"));
+  expect(arrows()).toEqual([undefined, "/spendings?month=2000-02"]);
 });
 
 test("without a valid month, the current one opens", async () => {

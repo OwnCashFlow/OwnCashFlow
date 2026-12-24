@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #71 List spendings by month
-- **Branch:** `feat/71-spendings-by-month`
-- **Updated:** 2026-12-24
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `GET /api/v1/spendings?from=…&to=…`, generated API client
-- [x] Frontend: `/spendings` by month, links from the menu and home
-- [ ] End-to-end check, repo map, review, PR description
+None.
 
 ## Next step
 
-The first open step.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
