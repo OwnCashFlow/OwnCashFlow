@@ -605,6 +605,34 @@ export type SignInResponses = {
 
 export type SignInResponse = SignInResponses[keyof SignInResponses];
 
+export type SpendingsData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/api/v1/spendings';
+};
+
+export type SpendingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+};
+
+export type SpendingsError = SpendingsErrors[keyof SpendingsErrors];
+
+export type SpendingsResponses = {
+    /**
+     * OK
+     */
+    200: Array<SpendingResponse>;
+};
+
+export type SpendingsResponse = SpendingsResponses[keyof SpendingsResponses];
+
 export type AddSpendingData = {
     body: SpendingRequest;
     path?: never;

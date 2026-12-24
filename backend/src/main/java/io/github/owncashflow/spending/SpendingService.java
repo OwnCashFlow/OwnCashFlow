@@ -7,6 +7,7 @@ import io.github.owncashflow.spending.SpendingRepository.NewSpending;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 class SpendingService {
 
     private static final int RECENT = 20;
+    /** A leap year. */
+    private static final int MAX_DAYS = 366;
     /** Older rates are no useful suggestion. Two years still cover a trip once a year. */
     private static final int YEARS_OF_LAST_RATES = 2;
     private static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
@@ -25,6 +28,14 @@ class SpendingService {
 
     SpendingService(SpendingRepository spendingRepository) {
         this.spendingRepository = spendingRepository;
+    }
+
+    /** Newest date first. Both dates are included. */
+    List<Spending> between(UUID householdId, LocalDate from, LocalDate to) {
+        if (from.isAfter(to) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
+            throw new InvalidInputException("The range must have 1 to " + MAX_DAYS + " days.");
+        }
+        return spendingRepository.findBetween(householdId, from, to);
     }
 
     /** The last ones entered, newest first, whatever their date. */

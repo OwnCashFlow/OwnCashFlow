@@ -11,6 +11,7 @@ export const uk: Messages = {
   menu: {
     open: "Меню",
     home: "Головна",
+    spendings: "Витрати",
     categories: "Категорії",
     members: "Учасники",
     account: "Обліковий запис",
@@ -30,7 +31,13 @@ export const uk: Messages = {
     added: "Збережено: {what}, {amount}",
     lastAdded: "Останні додані",
     noSpendings: "Витрат ще немає.",
+    allSpendings: "Усі витрати",
+  },
+  spendings: {
     noCategory: "Без категорії",
+    previousMonth: "Попередній місяць",
+    nextMonth: "Наступний місяць",
+    noneInMonth: "У цьому місяці витрат немає.",
   },
   spendingForm: {
     addTitle: "Додати витрату",
