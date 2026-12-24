@@ -106,11 +106,11 @@ Agents tend to add more tests than needed, which slows down builds and reviews. 
 |---|---|
 | `v0.1` Walking skeleton | `docker compose up` shows a page that reads from the database through all layers; tests run in CI |
 | `v0.2` Accounts | The generated owner account can sign in and create members; household data is isolated |
-| `v0.3` Spendings | Add, edit and list spendings with categories and currencies, comfortably on a phone, in Ukrainian or English; a guide to back up and restore the data |
+| `v0.3` Spendings | Add, edit and list spendings with categories and currencies, comfortably on a phone, in Ukrainian or English |
 | `v0.4` Analysis | Filters, totals and charts |
-| `v1.0` MVP | Scheduled backups, upgrade path, hosting guide, security review |
+| `v1.0` MVP | Backup and restore, also scheduled, upgrade path, hosting guide, security review |
 
-From `v0.3` on, use the app for real. What annoys you there is the best source of new issues.
+No real use is expected before `v1.0`. Once you use the app for real, what annoys you there is the best source of new issues.
 
 ## Releases
 
