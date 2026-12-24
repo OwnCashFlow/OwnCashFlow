@@ -58,5 +58,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 52 | The backend calculates all totals and percentages, in one response from one query. The frontend only draws them, with column heights as whole numbers calculated with `BigInt` | Accepted | Numbers on a page always match each other, future adapters get the same ones, and no amount becomes floating point |
 | 53 | The address of the analysis and of the list of spendings holds the period and the filters, as dates and IDs | Accepted | Back, reloading and bookmarks work, and nothing has to be stored |
 | 54 | Ranges of dates have no longest length, in the analysis and in the list of spendings. The list loads 200 entries at a time | Accepted | Totals over many years are wanted, and adding up ten years took 27 ms in a test |
+| 55 | Household data is under `/households/{householdId}/` in the API. Membership is checked in one place, and another household gives the same 404 as one that doesn't exist | Accepted | Several households later won't break the API, and every request says which household it means. Changing it is cheap while the frontend is the only client |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
