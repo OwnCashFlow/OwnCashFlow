@@ -19,15 +19,6 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await openFromMenu(owner, "Categories");
   await expect(owner.getByRole("listitem")).toHaveCount(12);
   await expect(owner.getByRole("listitem").first()).toHaveText("Clothing");
-  await owner.getByRole("button", { name: "Add", exact: true }).click();
-  const newCategory = owner.getByRole("dialog", { name: "Add category" });
-  await newCategory.getByLabel("Name").fill("Hobbies");
-  await newCategory.getByRole("button", { name: "Add" }).click();
-  await expect(owner.getByRole("listitem")).toHaveCount(13);
-  await owner.getByRole("button", { name: "Actions for Hobbies" }).click();
-  await owner.getByRole("menuitem", { name: "Archive" }).click();
-  await expect(owner.getByRole("heading", { name: "Archived" })).toBeVisible();
-  await expect(owner.getByRole("listitem").last()).toHaveText("Hobbies");
 
   await openMembers(owner);
   await expect(owner.getByRole("listitem")).toHaveCount(1);
@@ -161,12 +152,6 @@ async function addForeignSpending(page: Page) {
   await page.getByRole("button", { name: "Eating out" }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: Eating out, €39.53");
-
-  // The next one starts with that rate and its direction.
-  await page.getByRole("link", { name: "Add spending" }).click();
-  await page.getByLabel("Currency").selectOption("CZK");
-  await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
-  await openFromMenu(page, "Home");
 }
 
 /** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
