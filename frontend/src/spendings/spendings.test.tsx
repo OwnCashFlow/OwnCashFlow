@@ -3,13 +3,17 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import AddSpendingPage from "@/app/(app)/spendings/new/page";
+import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 import { addSpending } from "./actions";
@@ -93,6 +97,21 @@ beforeEach(async () => {
       { id: "c2", name: "Хобі", archived: true },
       { id: "c3", name: "Їжа", archived: false },
     ],
+    "/api/v1/currencies": [
+      { code: "CZK", decimals: 2 },
+      { code: "EUR", decimals: 2 },
+      { code: "JPY", decimals: 0 },
+      { code: "UAH", decimals: 2 },
+      { code: "USD", decimals: 2 },
+    ],
+    "/api/v1/exchange-rates": [
+      {
+        currency: "USD",
+        rate: "41.25",
+        direction: "TO_BASE",
+        spentOn: "2026-12-12",
+      },
+    ],
     "/api/v1/household/members": [
       ["1", "Sam", "OWNER", true],
       ["2", "Alex", "MEMBER", true],
@@ -168,6 +187,16 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   ]);
 });
 
+test("home shows the original amount below the converted one", async () => {
+  answers["/api/v1/spendings/recent"] = [
+    { ...GROCERIES, amount: "1000.00", currency: "CZK", baseAmount: "1694.92" },
+  ];
+  await renderPage(home());
+  expect(entries()).toEqual([
+    "GroceriesSam · 20 DecUAH 1,694.92CZK 1,000.00",
+  ]);
+});
+
 test("home shows the exact amount, and that there are no spendings yet", async () => {
   answers["/api/v1/spendings/recent"] = [
     { ...GROCERIES, baseAmount: "999999999999.999" },
@@ -206,7 +235,9 @@ test("the form is prefilled and offers only active categories and members", asyn
   expect(document.activeElement).toBe(amount);
   expect(amount.inputMode).toBe("decimal");
   expect(amount.placeholder).toBe("0,00");
-  expect(screen.getByText("UAH")).toBeDefined();
+  expect(currencies()).toEqual(["UAH", "USD", "CZK", "EUR", "JPY"]);
+  expect(screen.getByLabelText<HTMLSelectElement>("Валюта").value).toBe("UAH");
+  expect(screen.queryByLabelText(/^Курс/)).toBeNull();
   expect(screen.getByLabelText<HTMLInputElement>("Дата").value).toBe(
     "2026-12-24",
   );
@@ -220,6 +251,132 @@ test("the form is prefilled and offers only active categories and members", asyn
   expect(
     categories.getAllByRole("button").map((button) => button.textContent),
   ).toEqual(["Їжа", "Продукти"]);
+});
+
+/** The codes the form offers, in this order. */
+function currencies() {
+  return within(screen.getByLabelText(/^(Currency|Валюта)$/))
+    .getAllByRole<HTMLOptionElement>("option")
+    .map((option) => option.value);
+}
+
+test("the form offers a base currency that has left the list, but no other such currency", async () => {
+  const session = answers["/api/v1/session"] as {
+    household: { baseCurrency: string };
+  };
+  session.household.baseCurrency = "BGN";
+  answers["/api/v1/exchange-rates"] = [
+    {
+      currency: "HRK",
+      rate: "0.26",
+      direction: "TO_BASE",
+      spentOn: "2022-12-12",
+    },
+  ];
+  await renderPage(AddSpendingPage);
+  expect(currencies()).toEqual(["BGN", "CZK", "EUR", "JPY", "UAH", "USD"]);
+
+  enter("Currency", "CZK");
+  enter("Amount", "1000");
+  enter("Rate: 1 CZK in BGN", "0.08");
+  expect(preview()).toBe("= BGN 80.00");
+});
+
+test("a foreign currency starts with the last rate, which switching the direction clears", async () => {
+  await renderPage(AddSpendingPage, "uk");
+  enter("Сума", "100");
+  enter("Валюта", "USD");
+  const rate = () => screen.getByLabelText<HTMLInputElement>(/^Курс/);
+  expect(rate().labels?.[0].textContent).toBe("Курс: 1 USD у UAH");
+  expect(rate().value).toBe("41,25");
+  expect(screen.getByText("Курс від 12 груд.")).toBeDefined();
+  expect(preview()).toBe("= 4 125,00 ₴");
+
+  const direction = screen.getByRole("button", {
+    name: "Змінити напрямок курсу",
+  });
+  fireEvent.click(direction);
+  expect(rate().labels?.[0].textContent).toBe("Курс: 1 UAH у USD");
+  expect(rate().value).toBe("");
+  expect(screen.queryByText(/Курс від/)).toBeNull();
+  expect(preview()).toBeUndefined();
+
+  // A typed rate stays, without the date of the last one.
+  fireEvent.change(rate(), { target: { value: "0,025" } });
+  expect(preview()).toBe("= 4 000,00 ₴");
+  fireEvent.click(direction);
+  expect(rate().value).toBe("0,025");
+  expect(screen.queryByText(/Курс від/)).toBeNull();
+  expect(preview()).toBe("= 2,50 ₴");
+
+  // Not for another currency, which was never used before.
+  enter("Валюта", "CZK");
+  expect(rate().value).toBe("");
+  expect(rate().required).toBe(true);
+});
+
+/** The converted amount, with ordinary spaces instead of the ones that don't break. */
+function preview() {
+  return screen.queryByText(/^= /)?.textContent.replace(/\s/g, " ");
+}
+
+test("what was entered before React runs counts", async () => {
+  const form = (
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await AddSpendingPage()}
+    </NextIntlClientProvider>
+  );
+  const container = document.createElement("div");
+  document.body.append(container);
+  container.innerHTML = renderToString(form);
+  // No events, as nobody listens yet.
+  screen.getByLabelText<HTMLInputElement>("Amount").value = "100";
+  screen.getByLabelText<HTMLSelectElement>("Currency").value = "USD";
+
+  render(form, { container, hydrate: true });
+  expect(screen.getByLabelText("Rate: 1 USD in UAH")).toBeDefined();
+  expect(preview()).toBe("= UAH 4,125.00");
+});
+
+test("a foreign spending is sent with its rate, and a refused one stays as entered", async () => {
+  addAnswer = [400, { detail: "A reason." }];
+  // The next one in this currency starts with the direction used last.
+  answers["/api/v1/exchange-rates"] = [
+    {
+      currency: "CZK",
+      rate: "0.6",
+      direction: "FROM_BASE",
+      spentOn: "2026-12-12",
+    },
+  ];
+  await renderPage(AddSpendingPage);
+  enter("Amount", "1000");
+  enter("Currency", "CZK");
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Rate: 1 UAH in CZK").value,
+  ).toBe("0.6");
+  enter("Rate: 1 UAH in CZK", "0,59");
+  enter("Note", "Pizza");
+  save();
+  await screen.findByText("A reason.");
+
+  const sent = {
+    amount: "1000",
+    currency: "CZK",
+    exchangeRate: "0.59",
+    rateDirection: "FROM_BASE",
+    note: "Pizza",
+    spentOn: "2026-12-24",
+    paidBy: "2",
+  };
+  expect(added).toEqual([sent]);
+  expect(shown()).toEqual(["1000", "Pizza", "2026-12-24", "2"]);
+  expect(screen.getByLabelText<HTMLSelectElement>("Currency").value).toBe(
+    "CZK",
+  );
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Rate: 1 UAH in CZK").value,
+  ).toBe("0,59");
 });
 
 test("a form left open overnight moves on to the new day, but keeps a chosen one", async () => {

@@ -11,7 +11,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class MoneyTest {
 
-    /** The number of decimals of the result is that of the base currency. */
+    /**
+     * The number of decimals of the result is that of the base currency. The preview in the frontend has to give
+     * the same results, so money.test.ts has the same cases.
+     */
     @ParameterizedTest(name = "{0} at {1} {2} = {3}")
     @CsvSource({
             // The examples of the design.

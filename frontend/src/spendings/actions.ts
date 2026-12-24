@@ -5,11 +5,15 @@ import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
+import type { RateDirection } from "./money";
 
-/** As entered, except that the amount has a decimal point. */
+/** As entered, except that the numbers have a decimal point. */
 export type NewSpending = {
   amount: string;
   currency: string;
+  /** Only for a foreign currency. */
+  exchangeRate?: string;
+  rateDirection?: RateDirection;
   categoryId?: string;
   note: string;
   spentOn: string;

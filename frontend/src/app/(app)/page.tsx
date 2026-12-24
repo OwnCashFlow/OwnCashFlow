@@ -76,13 +76,20 @@ export default async function HomePage({ searchParams }: Props) {
                   </ItemDescription>
                 )}
               </ItemContent>
-              <span className="text-base font-medium whitespace-nowrap tabular-nums">
-                {formatAmount(
-                  spending.baseAmount,
-                  household.baseCurrency,
-                  language,
+              <div className="flex flex-col items-end gap-1 whitespace-nowrap tabular-nums">
+                <span className="text-base font-medium">
+                  {formatAmount(
+                    spending.baseAmount,
+                    household.baseCurrency,
+                    language,
+                  )}
+                </span>
+                {spending.currency !== household.baseCurrency && (
+                  <span className="text-muted-foreground">
+                    {formatAmount(spending.amount, spending.currency, language)}
+                  </span>
                 )}
-              </span>
+              </div>
             </Item>
           ))}
         </ItemGroup>

@@ -3,7 +3,7 @@ import { currencies } from "@/api/generated";
 import type { Language } from "@/i18n/language";
 import { sessionHeaders } from "@/session/session";
 
-export type Currency = { code: string; name: string };
+export type Currency = { code: string; decimals: number; name: string };
 
 /** Runs on the server only. The backend knows the codes, and Node.js their names. */
 export async function fetchCurrencies(
@@ -19,5 +19,9 @@ export async function fetchCurrencies(
     });
   }
   const names = new Intl.DisplayNames(language, { type: "currency" });
-  return data.map(({ code }) => ({ code, name: names.of(code) ?? code }));
+  return data.map(({ code, decimals }) => ({
+    code,
+    decimals,
+    name: names.of(code) ?? code,
+  }));
 }

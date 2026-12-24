@@ -17,16 +17,20 @@ export function formatAmount(
 
 /** Zero with the decimals of the currency, as a hint in an empty field. */
 export function amountPlaceholder(
-  currency: string,
+  decimals: number,
   language: Language,
 ): string {
-  const { maximumFractionDigits } = new Intl.NumberFormat(language, {
-    style: "currency",
-    currency,
-  }).resolvedOptions();
   return new Intl.NumberFormat(language, {
-    minimumFractionDigits: maximumFractionDigits,
+    minimumFractionDigits: decimals,
   }).format(0);
+}
+
+/** Turns "25.3" into "25,3" where people write a comma. Keeps every digit, because the rate may be saved again. */
+export function formatRate(rate: string, language: Language): string {
+  const separator = new Intl.NumberFormat(language)
+    .formatToParts(1.5)
+    .find(({ type }) => type === "decimal")?.value;
+  return rate.replace(".", separator ?? ".");
 }
 
 /** Turns "2026-12-20" into "20 Dec", with the year if it isn't the current one. */

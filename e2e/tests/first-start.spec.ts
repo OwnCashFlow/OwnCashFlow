@@ -47,6 +47,14 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await signIn(member, "alex", memberPassword);
   await replacePassword(member, "invented member password");
   await addSpending(member);
+  await addForeignSpending(member);
+
+  // Only the whole app proves that both see the same household.
+  await owner.goto("/");
+  await expect(owner.getByRole("listitem")).toHaveText([
+    /Eating out.*Alex.*€39\.53.*CZK\s1,000\.00/,
+    /Groceries/,
+  ]);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -134,6 +142,25 @@ async function addSpending(page: Page) {
   await page.reload();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("status")).toBeHidden();
+}
+
+/** The bank shows the rate the other way round. The backend has to agree with the preview. */
+async function addForeignSpending(page: Page) {
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByLabel("Amount").fill("1000");
+  await page.getByLabel("Currency").selectOption("CZK");
+  await page.getByRole("button", { name: "Switch direction" }).click();
+  await page.getByLabel("Rate: 1 EUR in CZK").fill("25,30");
+  await expect(page.getByText("= €39.53")).toBeVisible();
+  await page.getByRole("button", { name: "Eating out" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Eating out, €39.53");
+
+  // The next one starts with that rate and its direction.
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByLabel("Currency").selectOption("CZK");
+  await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
+  await openFromMenu(page, "Home");
 }
 
 async function openFromMenu(page: Page, name: string) {

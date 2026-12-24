@@ -30,6 +30,10 @@ export const en = {
   spendingForm: {
     addTitle: "Add spending",
     amount: "Amount",
+    currency: "Currency",
+    rate: "Rate: 1 {from} in {to}",
+    switchDirection: "Switch direction of the rate",
+    rateFrom: "Rate from {date}",
     category: "Category",
     note: "Note",
     date: "Date",
