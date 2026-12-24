@@ -95,7 +95,7 @@ async function startBackendWith(categories: object[]) {
   );
 }
 
-test("lists the categories in the order of the chosen language, archived ones last", async () => {
+test("lists the categories in the order of the chosen language, archived ones last under a heading", async () => {
   // As PostgreSQL sorts them.
   await startBackendWith(
     [..."АГЖЯҐЄІЇ"].map((name) => ({
@@ -112,12 +112,12 @@ test("lists the categories in the order of the chosen language, archived ones la
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Архів");
   const names = screen.getAllByRole("listitem").map((item) => item.textContent);
   expect(names.join("")).toBe("ГЄЖІЇЯ" + "АҐ");
-});
+  cleanup();
+  await stopBackend();
 
-test("without archived categories there is no heading for them", async () => {
+  // No heading without any.
   await startBackendWith([PETS]);
   await renderPage(CategoriesPage);
-
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
 });

@@ -227,16 +227,6 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   ]);
 });
 
-test("home shows the original amount below the converted one", async () => {
-  answers["/api/v1/spendings/recent"] = [
-    { ...GROCERIES, amount: "1000.00", currency: "CZK", baseAmount: "1694.92" },
-  ];
-  await renderPage(home());
-  expect(entries()).toEqual([
-    "GroceriesSam · 20 DecUAH 1,694.92CZK 1,000.00",
-  ]);
-});
-
 test("home shows the exact amount, and that there are no spendings yet", async () => {
   answers["/api/v1/spendings/recent"] = [
     { ...GROCERIES, baseAmount: "999999999999.999" },

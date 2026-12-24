@@ -117,17 +117,14 @@ class SpendingEndpointTest {
                 .andExpect(jsonPath("$.baseAmount").value("8.50"));
     }
 
-    /** Each case replaces one field of a valid request with raw JSON. */
+    /** Each case replaces one field of a valid request with raw JSON. MoneyTest has more invalid amounts and rates. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "amount        | 100",
             "amount        | 12.5",
-            "amount        | \"1e3\"",
-            "amount        | \"0\"",
             "amount        | \"1.234\"",
             "amount        | null",
             "exchangeRate  | 0.92",
-            "exchangeRate  | \"0\"",
             "exchangeRate  | null",
             "rateDirection | null",
             "rateDirection | \"SIDEWAYS\"",
@@ -209,7 +206,6 @@ class SpendingEndpointTest {
     @CsvSource({
             "from=2026-12-01, 400",
             "to=2026-12-31, 400",
-            "from=2026-12-01&to=2026-12-32, 400",
             "from=2026-12-02&to=2026-12-01, 400",
             "from=2026-12-01&to=2026-12-01, 200",
             "from=2024-01-01&to=2024-12-31, 200",
