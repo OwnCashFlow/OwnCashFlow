@@ -3,6 +3,34 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.3.0 (2026-12-24)
+
+Spendings: everyone in the household logs them on their phone, in Ukrainian or English. There are no totals or charts yet.
+
+### Added
+
+- Adding a spending with its amount, date and payer, and a category, a note or both
+- Spendings in foreign currencies, converted to the base currency at the rate you enter. The form suggests the last rate used for that currency
+- The most recently entered spendings on the start page, and a list of all spendings by month
+- Correcting and deleting spendings. Every member can change all spendings of the household
+- Categories: 12 to start with, which every member can rename, archive and restore, and add to
+- Ukrainian and English, chosen on the sign-in page or in the menu. Error messages and `/status` are only in English
+
+### Changed
+
+- The start page shows spendings instead of the greeting and the household's name
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone
+- There are no backup instructions yet. If you enter data you want to keep, back up the database yourself
+
+### Upgrading
+
+- **From 0.2.0:** no new `compose.yaml` and no new settings. If you set `APP_VERSION` in `.env`, change it to `0.3.0`. Then run `docker compose pull` and `docker compose up --detach --wait`.
+- **From 0.1.0:** also download `compose.yaml` again, and read the upgrade notes of 0.2.0 below about the first sign-in and HTTPS.
+- **Categories:** the update gives an existing household the 12 starter categories with English names, also if you use the app in Ukrainian. You can rename them.
+
 ## 0.2.0 (2026-12-23)
 
 Accounts: everyone in the household signs in with their own. You can't log spendings yet.

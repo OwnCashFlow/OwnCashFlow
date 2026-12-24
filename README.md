@@ -2,7 +2,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can start the app and sign in, but not log spendings yet.
+> **Status:** early development. You can log spendings and list them by month, but there are no totals or charts yet. Backing up the data is still up to you.
 
 ## Planned for version 1.0
 
@@ -23,8 +23,8 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.3.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.3.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -90,7 +90,7 @@ Any other proxy works too if it passes on the original `Host` header and sends `
 1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.2.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.3.0/deploy/compose.yaml
    ```
 
 2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
