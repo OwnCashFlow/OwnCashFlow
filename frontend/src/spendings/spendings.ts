@@ -10,7 +10,6 @@ import {
   type SummaryResponse,
 } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
-import { daysOf, type Month } from "./month";
 import { intervalOf, rangeOf, type Period } from "./period";
 
 /** Runs on the server only. The last ones the household entered, newest first, whatever their date. */
@@ -30,23 +29,28 @@ export async function fetchRecentSpendings(
   return data;
 }
 
-/** The spendings of a month, newest date first. Runs on the server only. */
+/** The newest spendings of a period, newest first, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSpendings(
   householdId: string,
-  month: Month,
-): Promise<SpendingResponse[]> {
-  const { data, error } = await spendings({
+  period: Period,
+  limit: number,
+): Promise<{ spendings: SpendingResponse[] } | { refusal: string }> {
+  const { data, error, response } = await spendings({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: daysOf(month),
+    query: { ...rangeOf(period), limit },
   });
+  // The backend knows the rules for ranges, and its reason is written for people.
+  if (response?.status === 400 && error?.detail) {
+    return { refusal: error.detail };
+  }
   if (!data) {
     throw new Error("Reading the spendings from the backend failed.", {
       cause: error,
     });
   }
-  return data;
+  return { spendings: data };
 }
 
 /** The total of a period and its parts, or why the backend refuses the range. Runs on the server only. */

@@ -1,6 +1,6 @@
 import type { Language } from "@/i18n/language";
 import { monthOf, type Month } from "./month";
-import type { Interval } from "./period";
+import type { Interval, Period } from "./period";
 
 /** Shows all decimals the backend sent. The amount stays text, because a number could lose digits. */
 export function formatAmount(
@@ -50,18 +50,37 @@ export function formatDay(date: string, language: Language): string {
   });
 }
 
-/** Turns "2026-12-20" into "Sun 20 December", as a heading below the month. */
-export function formatWeekday(date: string, language: Language): string {
+/** Turns "2026-12-20" into "Sun 20 December", as a heading below the period. The year is only for several of them. */
+export function formatWeekday(
+  date: string,
+  language: Language,
+  withYear = false,
+): string {
   return format(date, language, {
     weekday: "short",
     day: "numeric",
     month: "long",
+    year: withYear ? "numeric" : undefined,
   });
 }
 
 /** Turns "2026-12" into "December 2026". */
 export function formatMonth(month: Month, language: Language): string {
   return format(month, language, { month: "long", year: "numeric" });
+}
+
+/** The period as a heading: "December 2026", "2026" or "28 Dec 2025 – 5 Jan 2026". */
+export function formatPeriod(period: Period, language: Language): string {
+  if (period.unit === "custom") {
+    return formatter(language, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).formatRange(new Date(period.from), new Date(period.to));
+  }
+  return period.unit === "month"
+    ? formatMonth(period.value, language)
+    : period.value;
 }
 
 /**
@@ -97,10 +116,14 @@ function format(
   language: Language,
   options: Intl.DateTimeFormatOptions,
 ): string {
+  return formatter(language, options).format(new Date(date));
+}
+
+function formatter(language: Language, options: Intl.DateTimeFormatOptions) {
   // The day comes first, as in the design. Plain "en" would put the month first.
   return new Intl.DateTimeFormat(language === "en" ? "en-GB" : language, {
     ...options,
     // A date without a time is read as UTC, so any other time zone could show the day before.
     timeZone: "UTC",
-  }).format(new Date(date));
+  });
 }

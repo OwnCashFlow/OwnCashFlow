@@ -90,6 +90,8 @@ let answers: Record<string, unknown>;
 let addAnswer: [number, unknown];
 /** What the backend answers to PUT and DELETE. */
 let changeAnswer: [number, unknown];
+/** Why the backend refuses every range, if it does. */
+let refusal: string | undefined;
 /** The spendings the backend received. */
 let added: unknown[];
 /** The other changes the backend received. */
@@ -103,6 +105,7 @@ beforeEach(async () => {
   connection.lost = false;
   addAnswer = [201, GROCERIES];
   changeAnswer = [200, FOREIGN];
+  refusal = undefined;
   added = [];
   changes = [];
   answers = {
@@ -171,6 +174,8 @@ beforeEach(async () => {
           body: body ? JSON.parse(body) : undefined,
         });
         answer = changeAnswer;
+      } else if (refusal && request.url?.includes("?from=")) {
+        answer = [400, { detail: refusal }];
       } else if (!answer[1]) {
         answer = [404, {}];
       }
@@ -261,20 +266,35 @@ test("home confirms a spending from its list once", async () => {
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-function month(value?: string | string[]) {
-  return () =>
-    SpendingsPage({ searchParams: Promise.resolve({ month: value }) });
+function list(params: Awaited<Parameters<typeof SpendingsPage>[0]["searchParams"]>) {
+  return () => SpendingsPage({ searchParams: Promise.resolve(params) });
+}
+
+/** What the backend answers for a range. The total and the number are its own, whatever the entries are. */
+function answerRange(
+  range: string,
+  spendings: unknown[],
+  { limit = 200, interval = "DAY", total = "0.00", count = spendings.length } = {},
+) {
+  const path = "/api/v1/households/9/spendings";
+  answers[`${path}?${range}&limit=${limit}`] = spendings;
+  answers[`${path}/summary?${range}&interval=${interval}`] = {
+    total,
+    count,
+    byCategory: [],
+    overTime: [],
+  };
 }
 
 /** Where the arrows lead, if they are there. */
 function arrows() {
-  return ["Previous month", "Next month"].map((name) =>
+  return [/^Previous/, /^Next/].map((name) =>
     screen.queryByRole("link", { name })?.getAttribute("href"),
   );
 }
 
 test("a month is grouped by day, in the formats of the language", async () => {
-  answers["/api/v1/households/9/spendings?from=2026-02-01&to=2026-02-28"] = [
+  const spendings = [
     { ...GROCERIES, spentOn: "2026-02-20" },
     {
       ...GROCERIES,
@@ -287,7 +307,11 @@ test("a month is grouped by day, in the formats of the language", async () => {
     },
     { ...PARCEL, spentOn: "2026-02-01" },
   ];
-  await renderPage(month("2026-02"));
+  answerRange("from=2026-02-01&to=2026-02-28", spendings, { total: "5367.50" });
+  await renderPage(list({ month: "2026-02" }));
+  expect(screen.getByText(/5,367\.50/)).toBeDefined();
+  expect(screen.getByText("3 spendings")).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Show more" })).toBeNull();
   expect(headings()).toEqual([
     "February 2026",
     "Fri 20 February",
@@ -304,7 +328,7 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ]);
   cleanup();
 
-  await renderPage(month("2026-02"), "uk");
+  await renderPage(list({ month: "2026-02" }), "uk");
   expect(headings()).toEqual([
     "лютий 2026 р.",
     "пт, 20 лютого",
@@ -319,28 +343,82 @@ function headings() {
     .map((heading) => heading.textContent.replace(/\s/g, " "));
 }
 
-test("the arrows lead only to months that can have entries", async () => {
-  answers["/api/v1/households/9/spendings?from=2026-12-01&to=2026-12-31"] = [];
-  answers["/api/v1/households/9/spendings?from=2027-01-01&to=2027-01-31"] = [];
-  await renderPage(month("2026-12"));
+test("the arrows follow the clock, without asking the backend for other months", async () => {
+  answerRange("from=2026-12-01&to=2026-12-31", []);
+  await renderPage(list({ month: "2026-12" }));
   expect(screen.getByText("No spendings in this month.")).toBeDefined();
   expect(arrows()).toEqual(["/spendings?month=2026-11", undefined]);
   cleanup();
 
-  answers["/api/v1/households/9/spendings?from=2027-01-01&to=2027-01-31"] = [GROCERIES];
-  await renderPage(month("2026-12"));
+  // January starts tomorrow. The fake backend has no answer for it.
+  vi.setSystemTime(new Date("2026-12-30T22:30Z"));
+  await renderPage(list({ month: "2026-12" }));
   expect(arrows()[1]).toBe("/spendings?month=2027-01");
   cleanup();
 
-  // The backend accepts nothing earlier.
-  answers["/api/v1/households/9/spendings?from=2000-01-01&to=2000-01-31"] = [];
-  await renderPage(month("2000-01"));
-  expect(arrows()).toEqual([undefined, "/spendings?month=2000-02"]);
+  answerRange("from=2025-01-01&to=2025-12-31", [], { interval: "MONTH" });
+  await renderPage(list({ year: "2025" }));
+  expect(headings()).toEqual(["2025"]);
+  expect(arrows()).toEqual(["/spendings?year=2024", "/spendings?year=2026"]);
 });
 
-test("without a valid month, the current one opens", async () => {
-  for (const value of [undefined, "", "2026-13", "1999-12", ["2026-01", "x"]]) {
-    await expect(month(value)()).rejects.toThrow(
+test("a range of several years shows its dates and the years of the days, without arrows", async () => {
+  answerRange("from=2025-02-01&to=2026-12-20", [GROCERIES, PARCEL], {
+    interval: "MONTH",
+  });
+  const range = { from: "2025-02-01", to: "2026-12-20" };
+  await renderPage(list(range));
+  expect(headings()).toEqual([
+    "1 Feb 2025 – 20 Dec 2026",
+    "Sun, 20 December 2026",
+    "Mon, 3 February 2025",
+  ]);
+  expect(arrows()).toEqual([undefined, undefined]);
+  cleanup();
+
+  await renderPage(list(range), "uk");
+  expect(headings()[0]).toBe("1 лют. 2025 – 20 груд. 2026 рр.");
+});
+
+test("Show more adds 200 entries as long as there are others", async () => {
+  const more = () =>
+    screen.queryByRole("link", { name: "Show more" })?.getAttribute("href");
+  const month = "from=2026-12-01&to=2026-12-31";
+  // One entry stands for all of them, because only the number counts.
+  answerRange(month, [GROCERIES], { count: 401 });
+  await renderPage(list({ month: "2026-12" }));
+  expect(more()).toBe("/spendings?month=2026-12&limit=400");
+  expect(screen.getByText("401 spendings")).toBeDefined();
+  cleanup();
+
+  answerRange(month, [GROCERIES], { limit: 400, count: 400 });
+  await renderPage(list({ month: "2026-12", limit: "400" }));
+  expect(more()).toBeUndefined();
+  cleanup();
+
+  // Anything else in the address counts as the first 200.
+  for (const limit of ["", "0", "-200", "250", "1e3", "2000000000", ["400"]]) {
+    await renderPage(list({ month: "2026-12", limit }));
+    expect(more()).toBe("/spendings?month=2026-12&limit=400");
+    cleanup();
+  }
+});
+
+test("a range the backend refuses shows the reason", async () => {
+  refusal = "The end of the range must not be before its start.";
+  await renderPage(list({ from: "2026-12-20", to: "2026-12-10" }));
+  expect(screen.getByRole("alert").textContent).toBe(refusal);
+  expect(screen.queryByText("No spendings in this period.")).toBeNull();
+});
+
+test("without a valid period, the current month opens", async () => {
+  for (const params of [
+    {},
+    { month: "2026-13" },
+    { month: ["2026-01", "x"] },
+    { from: "2026-12-01" },
+  ]) {
+    await expect(list(params)()).rejects.toThrow(
       "Redirect to /spendings?month=2026-12",
     );
   }

@@ -1,76 +1,94 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { SpendingResponse } from "@/api/generated";
+import { buttonVariants } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 import { requireSession } from "@/session/session";
-import { formatMonth, formatWeekday } from "@/spendings/format";
+import { formatWeekday } from "@/spendings/format";
+import { limitIn, nextLimit } from "@/spendings/limit";
 import {
-  addMonths,
-  currentMonth,
-  isMonth,
-  pathOfMonth,
-} from "@/spendings/month";
-import { fetchSpendings } from "@/spendings/spendings";
+  currentPeriod,
+  pathOfPeriod,
+  periodIn,
+  rangeOf,
+  type PeriodParams,
+} from "@/spendings/period";
+import { fetchSpendings, fetchSummary } from "@/spendings/spendings";
 import { PeriodHeading } from "../period-heading";
+import { PeriodTotal } from "../period-total";
+import { Refusal } from "../refusal";
 import { SpendingItem } from "../spending-item";
 
 type Props = {
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<PeriodParams & { limit?: string | string[] }>;
 };
 
-/** The spendings of the month in the address. Without a valid one, it leads to the current month. */
+/** The newest spendings of the period in the address. Without a valid one, it leads to the current month. */
 export default async function SpendingsPage({ searchParams }: Props) {
   const { household } = await requireSession();
-  const { month } = await searchParams;
-  if (!isMonth(month)) {
-    redirect(pathOfMonth(currentMonth()));
+  const params = await searchParams;
+  const period = periodIn(params);
+  if (!period) {
+    redirect(pathOfPeriod("/spendings", currentPeriod()));
   }
-  const previous = addMonths(month, -1);
-  const next = addMonths(month, 1);
-  const [spendings, hasNext] = await Promise.all([
-    fetchSpendings(household.id, month),
-    // Later entries come from people whose clock is already in the next month.
-    month < currentMonth() ||
-      (isMonth(next) &&
-        fetchSpendings(household.id, next).then((later) => later.length > 0)),
+  const limit = limitIn(params.limit);
+  const [list, total] = await Promise.all([
+    fetchSpendings(household.id, period, limit),
+    fetchSummary(household.id, period),
   ]);
+  const { from, to } = rangeOf(period);
+  const isSeveralYears = from.slice(0, 4) !== to.slice(0, 4);
   const language = await getLocale();
   const t = await getTranslations("spendings");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <PeriodHeading
-        title={formatMonth(month, language)}
-        previous={
-          isMonth(previous)
-            ? { href: pathOfMonth(previous), label: t("previousMonth") }
-            : undefined
-        }
-        next={
-          hasNext
-            ? { href: pathOfMonth(next), label: t("nextMonth") }
-            : undefined
-        }
-      />
-      {spendings.length === 0 && (
-        <p className="text-muted-foreground">{t("noneInMonth")}</p>
+      <PeriodHeading page="/spendings" period={period} />
+      {"refusal" in total ? (
+        <Refusal reason={total.refusal} />
+      ) : "refusal" in list ? (
+        <Refusal reason={list.refusal} />
+      ) : (
+        <>
+          <PeriodTotal
+            summary={total.summary}
+            period={period}
+            baseCurrency={household.baseCurrency}
+          />
+          {byDay(list.spendings).map(([day, ofDay]) => (
+            <section key={day} className="flex flex-col gap-2">
+              <h2 className="font-medium text-muted-foreground">
+                {formatWeekday(day, language, isSeveralYears)}
+              </h2>
+              <ItemGroup className="gap-2">
+                {ofDay.map((spending) => (
+                  <SpendingItem
+                    key={spending.id}
+                    spending={spending}
+                    baseCurrency={household.baseCurrency}
+                  />
+                ))}
+              </ItemGroup>
+            </section>
+          ))}
+          {total.summary.count > limit && (
+            // In the address, so that Back from an entry returns to the same list. Replaces the shorter list,
+            // so that Back from here doesn't go through all of them.
+            <Link
+              href={`${pathOfPeriod("/spendings", period)}&limit=${nextLimit(limit)}`}
+              replace
+              scroll={false}
+              prefetch={false}
+              // Without cn, the transparent border of all buttons wins.
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+            >
+              {t("showMore")}
+            </Link>
+          )}
+        </>
       )}
-      {byDay(spendings).map(([day, ofDay]) => (
-        <section key={day} className="flex flex-col gap-2">
-          <h2 className="font-medium text-muted-foreground">
-            {formatWeekday(day, language)}
-          </h2>
-          <ItemGroup className="gap-2">
-            {ofDay.map((spending) => (
-              <SpendingItem
-                key={spending.id}
-                spending={spending}
-                baseCurrency={household.baseCurrency}
-              />
-            ))}
-          </ItemGroup>
-        </section>
-      ))}
     </main>
   );
 }

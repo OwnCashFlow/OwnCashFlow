@@ -36,9 +36,21 @@ export const uk: Messages = {
   },
   spendings: {
     noCategory: "Без категорії",
+    showMore: "Показати ще",
+  },
+  /** For the pages that show a period. */
+  period: {
     previousMonth: "Попередній місяць",
     nextMonth: "Наступний місяць",
-    noneInMonth: "У цьому місяці витрат немає.",
+    previousYear: "Попередній рік",
+    nextYear: "Наступний рік",
+    count:
+      "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
+    none: {
+      month: "У цьому місяці витрат немає.",
+      year: "У цьому році витрат немає.",
+      custom: "За цей період витрат немає.",
+    },
   },
   analysis: {
     period: "Період",
@@ -48,16 +60,10 @@ export const uk: Messages = {
     from: "Від",
     to: "До",
     show: "Показати",
-    previousYear: "Попередній рік",
-    nextYear: "Наступний рік",
-    count:
-      "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
     byCategory: "За категоріями",
     overTime: "За часом",
     date: "Дата",
     amount: "Сума",
-    noneInYear: "У цьому році витрат немає.",
-    noneInRange: "За цей період витрат немає.",
   },
   spendingForm: {
     addTitle: "Додати витрату",

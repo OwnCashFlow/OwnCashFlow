@@ -11,9 +11,9 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] `/spendings` takes a month, year or range, with the total, the number and the arrows of the analysis
-- [ ] The newest 200 entries, and Show more
-- [ ] End-to-end test, screenshots, review
+- [x] `/spendings` takes a month, year or range, with the total, the number and the arrows of the analysis
+- [x] The newest 200 entries, and Show more
+- [ ] Screenshots of the last fixes, review
 
 ## Next step
 

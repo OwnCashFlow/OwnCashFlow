@@ -1,7 +1,7 @@
 import type { SummaryData } from "@/api/generated";
 import { addMonths, currentMonth, daysOf, isMonth, monthOf } from "./month";
 
-/** What the analysis adds up. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
+/** What the analysis and the list of spendings show. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
 export type Period =
   | { unit: "month" | "year"; value: string }
   | CustomPeriod;
@@ -43,11 +43,14 @@ export function currentPeriod(): Period {
   return { unit: "month", value: currentMonth() };
 }
 
-/** The address of the analysis of a period. */
-export function pathOfAnalysis(period: Period): string {
+/** The pages that read a period from their address. */
+export type PeriodPage = "/analysis" | "/spendings";
+
+/** The address of a page for a period. */
+export function pathOfPeriod(page: PeriodPage, period: Period): string {
   return period.unit === "custom"
-    ? `/analysis?from=${period.from}&to=${period.to}`
-    : `/analysis?${period.unit}=${period.value}`;
+    ? `${page}?from=${period.from}&to=${period.to}`
+    : `${page}?${period.unit}=${period.value}`;
 }
 
 /** The first and last day of the period. */
