@@ -4,6 +4,7 @@ import { startTransition } from "react";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { LogoMarkSmall } from "@/components/logo-mark";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +27,10 @@ export function AppHeader() {
   return (
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-2 sm:px-8">
-        <span className="font-semibold tracking-tight">OwnCashFlow</span>
+        <div className="flex items-center gap-2">
+          <LogoMarkSmall className="size-6" />
+          <span className="font-semibold tracking-tight">OwnCashFlow</span>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

@@ -1,4 +1,9 @@
-# OwnCashFlow
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/svg/logo-dark.svg">
+    <img src="docs/logo/svg/logo-light.svg" alt="OwnCashFlow" width="356" height="48">
+  </picture>
+</h1>
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
