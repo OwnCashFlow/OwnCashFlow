@@ -52,7 +52,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
 
   await editAndDeleteForeignSpending(owner);
-  await analyseMonthAndYear(owner);
+  await analysePeriods(owner);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -178,7 +178,7 @@ async function editAndDeleteForeignSpending(page: Page) {
 }
 
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */
-async function analyseMonthAndYear(page: Page) {
+async function analysePeriods(page: Page) {
   await openFromMenu(page, "Analysis");
   await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
   await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
@@ -195,6 +195,25 @@ async function analyseMonthAndYear(page: Page) {
     "aria-pressed",
     "true",
   );
+
+  // The fields are filled in with the month. Only a real browser proves that they lead to the address and follow it.
+  await page.getByRole("button", { name: "Custom" }).click();
+  await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  const lastDay = await page.getByLabel("To", { exact: true }).inputValue();
+  await page.getByLabel("To", { exact: true }).fill("2001-01-01");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(
+    page.getByText("The end of the range must not be before its start."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/analysis\?from=\d{4}-\d{2}-01&to=2001-01-01$/);
+  await expect(page.getByLabel("To", { exact: true })).toHaveValue("2001-01-01");
+  // Changed but not shown, so going back has to undo it.
+  await page.getByLabel("From").fill("2000-06-15");
+  await page.goBack();
+  await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
+  await expect(page.getByLabel("To", { exact: true })).toHaveValue(lastDay);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
 }
 
 async function openFromMenu(page: Page, name: string) {

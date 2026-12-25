@@ -44,12 +44,17 @@ export const uk: Messages = {
     period: "Період",
     month: "Місяць",
     year: "Рік",
+    custom: "Довільний",
+    from: "Від",
+    to: "До",
+    show: "Показати",
     previousYear: "Попередній рік",
     nextYear: "Наступний рік",
     count:
       "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
     byCategory: "За категоріями",
     noneInYear: "У цьому році витрат немає.",
+    noneInRange: "За цей період витрат немає.",
   },
   spendingForm: {
     addTitle: "Додати витрату",

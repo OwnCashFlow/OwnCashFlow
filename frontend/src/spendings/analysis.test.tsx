@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
+import type { PeriodParams } from "@/spendings/period";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 
@@ -25,17 +26,25 @@ const DECEMBER = "from=2026-12-01&to=2026-12-31";
 
 /** By the range they are for. */
 let summaries: Record<string, unknown>;
+/** Why the backend refuses every range, if it does. */
+let refusal: string | undefined;
 let isSignedIn: boolean;
 
 beforeEach(async () => {
   vi.stubEnv("TZ", "Europe/Kyiv");
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T22:30Z") });
   summaries = {};
+  refusal = undefined;
   isSignedIn = true;
   await startBackend((request: IncomingMessage, response: ServerResponse) => {
     const range = request.url?.match(
       /^\/api\/v1\/households\/9\/spendings\/summary\?(.*)&interval=MONTH$/,
     )?.[1];
+    if (range && refusal) {
+      response.writeHead(400, { "Content-Type": "application/problem+json" });
+      response.end(JSON.stringify({ status: 400, detail: refusal }));
+      return;
+    }
     const answer = !isSignedIn
       ? undefined
       : request.url === "/api/v1/session"
@@ -55,7 +64,7 @@ afterEach(async () => {
   await stopBackend();
 });
 
-function analysis(params: { month?: string; year?: string }) {
+function analysis(params: PeriodParams) {
   return () => AnalysisPage({ searchParams: Promise.resolve(params) });
 }
 
@@ -103,6 +112,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
   expect(targets()).toEqual({
     Month: "/analysis?month=2026-12",
     Year: "/analysis?year=2026",
+    Custom: "/analysis?from=2026-12-01&to=2026-12-31",
     "Previous month": "/analysis?month=2026-11",
   });
   cleanup();
@@ -121,13 +131,55 @@ test("a year without spendings says so and can still be changed", async () => {
   expect(targets()).toEqual({
     Month: "/analysis?month=2025-12",
     Year: "/analysis?year=2025",
+    Custom: "/analysis?from=2025-01-01&to=2025-12-31",
     "Previous year": "/analysis?year=2024",
     "Next year": "/analysis?year=2026",
   });
 });
 
+/** What the date fields show. */
+function dates(from: string, to: string) {
+  return [from, to].map(
+    (label) => screen.getByLabelText<HTMLInputElement>(label).value,
+  );
+}
+
+test("a range of any length shows its total below the two dates", async () => {
+  summaries["from=2016-05-20&to=2026-03-10"] = {
+    ...NOTHING,
+    total: "620.00",
+    count: 1,
+    byCategory: [
+      { category: { id: "c1", name: "Housing" }, amount: "620.00", share: "100.0" },
+    ],
+  };
+  await renderPage(analysis({ from: "2016-05-20", to: "2026-03-10" }));
+  expect(dates("From", "To")).toEqual(["2016-05-20", "2026-03-10"]);
+  expect(categories()).toEqual(["Housing€620.00100.0%"]);
+  expect(targets()).toEqual({
+    Month: "/analysis?month=2026-03",
+    Year: "/analysis?year=2026",
+    Custom: "/analysis?from=2016-05-20&to=2026-03-10",
+  });
+  cleanup();
+
+  summaries["from=2016-05-20&to=2026-03-10"] = NOTHING;
+  await renderPage(analysis({ from: "2016-05-20", to: "2026-03-10" }), "uk");
+  expect(dates("Від", "До")).toEqual(["2016-05-20", "2026-03-10"]);
+  expect(screen.getByRole("button", { name: "Показати" })).toBeDefined();
+  expect(screen.getByText("За цей період витрат немає.")).toBeDefined();
+});
+
+test("a range the backend refuses shows the reason and keeps the dates", async () => {
+  refusal = "The end of the range must not be before its start.";
+  await renderPage(analysis({ from: "2026-12-20", to: "2026-12-10" }));
+  expect(screen.getByRole("alert").textContent).toBe(refusal);
+  expect(dates("From", "To")).toEqual(["2026-12-20", "2026-12-10"]);
+  expect(screen.queryByText("No spendings in this period.")).toBeNull();
+});
+
 test("without a valid period, the current month opens", async () => {
-  for (const params of [{}, { month: "2026-13" }, { year: "1999" }]) {
+  for (const params of [{}, { month: "2026-13" }, { year: "1999" }, { from: "2026-12-01", to: "2026-02-30" }]) {
     await expect(analysis(params)()).rejects.toThrow(
       "Redirect to /analysis?month=2026-12",
     );
