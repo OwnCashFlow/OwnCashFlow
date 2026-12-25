@@ -15,6 +15,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `docs/DECISIONS.md` | Decision log |
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
+| `docs/logo/` | The logo as SVG, PNG and web icons. Its `README.md` says which file to use where |
 | `docs/RETROSPECTIVES.md` | What each milestone taught us about working with agents |
 | `backend/` | Spring Boot API; the only module that touches the database. Packages by feature; migrations in `src/main/resources/db/migration/`. `openapi.json` is the generated description of the API |
 | `frontend/` | Next.js web app: browser client and its server part. Routes in `src/app/`, generated shadcn/ui components in `src/components/ui/`, generated API client in `src/api/generated/`. `src/session/` signs people in and out, changes their name and password and guards pages, `src/household/` sets up the household and lists, adds and manages its members, `src/categories/` reads and changes its categories, `src/spendings/` reads its last spendings and those of a month, adds, changes and deletes them, reads the last exchange rates, previews converted amounts, and formats amounts and dates. `src/messages/` has the texts, one file per language, and `src/i18n/` chooses the language of each request. Pages for members are in `src/app/(app)/`, which adds the header with the menu |
