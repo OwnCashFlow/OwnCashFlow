@@ -30,10 +30,10 @@ export default async function SpendingsPage({ searchParams }: Props) {
   const previous = addMonths(month, -1);
   const next = addMonths(month, 1);
   const [spendings, hasNext] = await Promise.all([
-    fetchSpendings(month),
+    fetchSpendings(household.id, month),
     // Later entries come from people whose clock is already in the next month.
     month < currentMonth() ||
-      fetchSpendings(next).then((later) => later.length > 0),
+      fetchSpendings(household.id, next).then((later) => later.length > 0),
   ]);
   const language = await getLocale();
   const t = await getTranslations("spendings");

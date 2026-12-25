@@ -116,9 +116,9 @@ beforeEach(async () => {
         role: "MEMBER",
       },
     },
-    "/api/v1/spendings/recent": [GROCERIES, PARCEL],
+    "/api/v1/households/9/spendings/recent": [GROCERIES, PARCEL],
     // As PostgreSQL sorts them.
-    "/api/v1/categories": [
+    "/api/v1/households/9/categories": [
       { id: "c1", name: "Продукти", archived: false },
       { id: "c2", name: "Хобі", archived: true },
       { id: "c3", name: "Їжа", archived: false },
@@ -130,7 +130,7 @@ beforeEach(async () => {
       { code: "UAH", decimals: 2 },
       { code: "USD", decimals: 2 },
     ],
-    "/api/v1/exchange-rates": [
+    "/api/v1/households/9/exchange-rates": [
       {
         currency: "USD",
         rate: "41.25",
@@ -138,7 +138,7 @@ beforeEach(async () => {
         spentOn: "2026-12-12",
       },
     ],
-    "/api/v1/household/members": [
+    "/api/v1/households/9/members": [
       ["1", "Sam", "OWNER", true],
       ["2", "Alex", "MEMBER", true],
       ["3", "Kim", "MEMBER", false],
@@ -159,7 +159,10 @@ beforeEach(async () => {
       let answer: [number, unknown] = [200, answers[request.url ?? ""]];
       if (request.headers["x-auth-token"] !== SESSION_ID) {
         answer = [401, {}];
-      } else if (request.method === "POST") {
+      } else if (
+        `${request.method} ${request.url}` ===
+        "POST /api/v1/households/9/spendings"
+      ) {
         added.push(JSON.parse(body));
         answer = addAnswer;
       } else if (request.method !== "GET") {
@@ -228,14 +231,14 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
 });
 
 test("home shows the exact amount, and that there are no spendings yet", async () => {
-  answers["/api/v1/spendings/recent"] = [
+  answers["/api/v1/households/9/spendings/recent"] = [
     { ...GROCERIES, baseAmount: "999999999999.999" },
   ];
   await renderPage(home());
   expect(entries()[0]).toContain("UAH 999,999,999,999.999");
   cleanup();
 
-  answers["/api/v1/spendings/recent"] = [];
+  answers["/api/v1/households/9/spendings/recent"] = [];
   await renderPage(home());
   expect(screen.getByText("No spendings yet.")).toBeDefined();
 });
@@ -271,7 +274,7 @@ function arrows() {
 }
 
 test("a month is grouped by day, in the formats of the language", async () => {
-  answers["/api/v1/spendings?from=2026-02-01&to=2026-02-28"] = [
+  answers["/api/v1/households/9/spendings?from=2026-02-01&to=2026-02-28"] = [
     { ...GROCERIES, spentOn: "2026-02-20" },
     {
       ...GROCERIES,
@@ -317,20 +320,20 @@ function headings() {
 }
 
 test("the arrows lead only to months that can have entries", async () => {
-  answers["/api/v1/spendings?from=2026-12-01&to=2026-12-31"] = [];
-  answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [];
+  answers["/api/v1/households/9/spendings?from=2026-12-01&to=2026-12-31"] = [];
+  answers["/api/v1/households/9/spendings?from=2027-01-01&to=2027-01-31"] = [];
   await renderPage(month("2026-12"));
   expect(screen.getByText("No spendings in this month.")).toBeDefined();
   expect(arrows()).toEqual(["/spendings?month=2026-11", undefined]);
   cleanup();
 
-  answers["/api/v1/spendings?from=2027-01-01&to=2027-01-31"] = [GROCERIES];
+  answers["/api/v1/households/9/spendings?from=2027-01-01&to=2027-01-31"] = [GROCERIES];
   await renderPage(month("2026-12"));
   expect(arrows()[1]).toBe("/spendings?month=2027-01");
   cleanup();
 
   // The backend accepts nothing earlier.
-  answers["/api/v1/spendings?from=2000-01-01&to=2000-01-31"] = [];
+  answers["/api/v1/households/9/spendings?from=2000-01-01&to=2000-01-31"] = [];
   await renderPage(month("2000-01"));
   expect(arrows()).toEqual([undefined, "/spendings?month=2000-02"]);
 });
@@ -380,7 +383,7 @@ test("the form offers a base currency that has left the list, but no other such 
     household: { baseCurrency: string };
   };
   session.household.baseCurrency = "BGN";
-  answers["/api/v1/exchange-rates"] = [
+  answers["/api/v1/households/9/exchange-rates"] = [
     {
       currency: "HRK",
       rate: "0.26",
@@ -456,7 +459,7 @@ test("what was entered before React runs counts", async () => {
 test("a foreign spending is sent with its rate, and a refused one stays as entered", async () => {
   addAnswer = [400, { detail: "A reason." }];
   // The next one in this currency starts with the direction used last.
-  answers["/api/v1/exchange-rates"] = [
+  answers["/api/v1/households/9/exchange-rates"] = [
     {
       currency: "CZK",
       rate: "0.6",
@@ -591,23 +594,25 @@ test("saving leads home, and a failure says what may have happened", async () =>
     spentOn: "2026-12-24",
     paidBy: "2",
   };
-  await expect(addSpending(spending)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
+  await expect(addSpending("9", spending)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
   addAnswer = [401, {}];
-  await expect(addSpending(spending)).rejects.toThrow("Redirect to /sign-in");
+  await expect(addSpending("9", spending)).rejects.toThrow("Redirect to /sign-in");
+  addAnswer = [404, { detail: "The reason." }];
+  expect(await addSpending("9", spending)).toEqual({ error: "The reason." });
   addAnswer = [500, {}];
-  expect(await addSpending(spending)).toEqual({
+  expect(await addSpending("9", spending)).toEqual({
     error: expect.stringContaining("may have been saved anyway"),
   });
 });
 
 function edit(spending: { id: string }) {
-  answers[`/api/v1/spendings/${spending.id}`] = spending;
+  answers[`/api/v1/households/9/spendings/${spending.id}`] = spending;
   return () => EditSpendingPage({ params: Promise.resolve({ id: spending.id }) });
 }
 
 test("editing starts with the stored values, also those no longer on offer, and sends them unchanged", async () => {
   // A newer rate in the same currency must not replace the stored one.
-  answers["/api/v1/exchange-rates"] = [
+  answers["/api/v1/households/9/exchange-rates"] = [
     { currency: "HRK", rate: "9", direction: "TO_BASE", spentOn: "2026-12-12" },
   ];
   changeAnswer = [400, { detail: "A reason." }];
@@ -649,7 +654,7 @@ test("editing starts with the stored values, also those no longer on offer, and 
   await screen.findByText("A reason.");
   expect(changes).toEqual([
     {
-      request: "PUT /api/v1/spendings/00000000-0000-7000-8000-000000000004",
+      request: "PUT /api/v1/households/9/spendings/00000000-0000-7000-8000-000000000004",
       body: {
         amount: "1000.50",
         currency: "HRK",
@@ -674,7 +679,7 @@ test("deleting asks first, and a failure says what may have happened", async () 
 
   fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
   await dialog.findByText(/may have been deleted anyway/);
-  expect(changes).toEqual([{ request: "DELETE /api/v1/spendings/00000000-0000-7000-8000-000000000002" }]);
+  expect(changes).toEqual([{ request: "DELETE /api/v1/households/9/spendings/00000000-0000-7000-8000-000000000002" }]);
 });
 
 test("changing and deleting lead to the month of the spending", async () => {
@@ -686,21 +691,21 @@ test("changing and deleting lead to the month of the spending", async () => {
     paidBy: "2",
   };
   const toMonth = "Redirect to /spendings?month=2025-02";
-  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow(toMonth);
+  await expect(changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow(toMonth);
   changeAnswer = [404, { detail: "Your household has no such spending." }];
-  expect(await changeSpending("00000000-0000-7000-8000-000000000004", spending)).toEqual({
+  expect(await changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).toEqual({
     error: "Your household has no such spending.",
   });
   // Someone else was faster, or the first answer was lost.
-  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
+  await expect(deleteSpending("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
   changeAnswer = [401, {}];
-  await expect(changeSpending("00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow("/sign-in");
-  await expect(deleteSpending("00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
+  await expect(changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow("/sign-in");
+  await expect(deleteSpending("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
 });
 
 test("a spending that is gone is not found", async () => {
   // The backend has a list at this address.
-  answers["/api/v1/spendings/recent"] = [GROCERIES];
+  answers["/api/v1/households/9/spendings/recent"] = [GROCERIES];
   for (const id of [GROCERIES.id, "recent"]) {
     const page = EditSpendingPage({ params: Promise.resolve({ id }) });
     await expect(page).rejects.toThrow("Not found");

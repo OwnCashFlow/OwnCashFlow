@@ -9,37 +9,44 @@ import { sessionHeaders } from "@/session/session";
 /** Without an error, the change was made. */
 export type ChangeCategoryState = { error?: string };
 
-export async function addCategory(name: string): Promise<ChangeCategoryState> {
+export async function addCategory(
+  householdId: string,
+  name: string,
+): Promise<ChangeCategoryState> {
   const { data, error, response } = await api.addCategory({
     ...backendOptions(),
     headers: await sessionHeaders(),
+    path: { householdId },
     body: { name },
   });
   return data ? {} : changeFailed(response, error);
 }
 
 export async function renameCategory(
+  householdId: string,
   id: string,
   name: string,
 ): Promise<ChangeCategoryState> {
-  return changeCategory(id, { name });
+  return changeCategory(householdId, id, { name });
 }
 
 export async function setCategoryArchived(
+  householdId: string,
   id: string,
   archived: boolean,
 ): Promise<ChangeCategoryState> {
-  return changeCategory(id, { archived });
+  return changeCategory(householdId, id, { archived });
 }
 
 async function changeCategory(
+  householdId: string,
   id: string,
   change: api.ChangeCategoryRequest,
 ): Promise<ChangeCategoryState> {
   const { data, error, response } = await api.changeCategory({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { id },
+    path: { householdId, id },
     body: change,
   });
   return data ? {} : changeFailed(response, error);

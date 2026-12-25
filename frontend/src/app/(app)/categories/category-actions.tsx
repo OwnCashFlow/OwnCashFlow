@@ -23,7 +23,13 @@ import { renameCategory, setCategoryArchived } from "@/categories/actions";
 import { attempt, CategoryDialog } from "./category-dialog";
 
 /** The menu of a category, with the dialog to rename it. */
-export function CategoryActions({ category }: { category: Category }) {
+export function CategoryActions({
+  householdId,
+  category,
+}: {
+  householdId: string;
+  category: Category;
+}) {
   const t = useTranslations("categories");
   // Separate from the error, which stays visible while its dialog fades out.
   const [open, setOpen] = useState<"rename" | "error">();
@@ -35,7 +41,7 @@ export function CategoryActions({ category }: { category: Category }) {
   function toggleArchived() {
     startTransition(async () => {
       const result = await attempt(() =>
-        setCategoryArchived(category.id, !category.archived),
+        setCategoryArchived(householdId, category.id, !category.archived),
       );
       startTransition(() => {
         if (result.error) {
@@ -82,7 +88,7 @@ export function CategoryActions({ category }: { category: Category }) {
         title={t("renameTitle")}
         submitLabel={t("save")}
         name={category.name}
-        save={(name) => renameCategory(category.id, name)}
+        save={(name) => renameCategory(householdId, category.id, name)}
       />
 
       <Dialog

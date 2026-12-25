@@ -61,7 +61,10 @@ export type AddMemberState = {
   added?: MemberWithPassword;
 };
 
-export async function addMember(form: FormData): Promise<AddMemberState> {
+export async function addMember(
+  householdId: string,
+  form: FormData,
+): Promise<AddMemberState> {
   const entered = {
     displayName: String(form.get("displayName") ?? ""),
     username: String(form.get("username") ?? ""),
@@ -70,6 +73,7 @@ export async function addMember(form: FormData): Promise<AddMemberState> {
   const { data, error, response } = await api.addMember({
     ...backendOptions(),
     headers: await sessionHeaders(),
+    path: { householdId },
     body: entered,
   });
   if (data?.temporaryPassword) {
@@ -80,10 +84,8 @@ export async function addMember(form: FormData): Promise<AddMemberState> {
     redirect("/sign-in");
   }
   // The backend knows the rules, and its reason is written for people.
-  if (
-    (response?.status === 400 || response?.status === 409) &&
-    error?.detail
-  ) {
+  // 404: someone from another household has signed in since the page was opened.
+  if (response && [400, 404, 409].includes(response.status) && error?.detail) {
     return { ...entered, error: error.detail };
   }
   console.error(
@@ -106,12 +108,13 @@ export type ManageMemberState = {
 };
 
 export async function resetPassword(
+  householdId: string,
   userId: string,
 ): Promise<ManageMemberState> {
   const { data, error, response } = await api.resetPassword({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { userId },
+    path: { householdId, userId },
   });
   if (data?.temporaryPassword) {
     return { reset: data };
@@ -120,13 +123,14 @@ export async function resetPassword(
 }
 
 export async function setMemberActive(
+  householdId: string,
   userId: string,
   active: boolean,
 ): Promise<ManageMemberState> {
   const { data, error, response } = await api.changeMember({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { userId },
+    path: { householdId, userId },
     body: { active },
   });
   if (data) {

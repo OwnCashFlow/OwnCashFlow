@@ -1,4 +1,4 @@
-import type { SpendingResponse } from "@/api/generated";
+import type { Household, SpendingResponse } from "@/api/generated";
 import { fetchCategories } from "@/categories/categories";
 import { fetchCurrencies, type Currency } from "@/household/currencies";
 import { fetchMembers } from "@/household/members";
@@ -10,18 +10,19 @@ import { fetchLastRates } from "@/spendings/spendings";
  * category and payer on offer, even if they are no longer in use.
  */
 export async function loadForm(
-  baseCurrency: string,
+  { id: householdId, baseCurrency }: Household,
   language: Language,
   spending?: SpendingResponse,
 ) {
   const [categories, members, currencies, lastRates] = await Promise.all([
-    fetchCategories(language),
-    fetchMembers(language),
+    fetchCategories(householdId, language),
+    fetchMembers(householdId, language),
     fetchCurrencies(language),
-    fetchLastRates(),
+    fetchLastRates(householdId),
   ]);
   const used = lastRates.map(({ currency }) => currency);
   return {
+    householdId,
     baseCurrency,
     lastRates,
     currencies: sorted(currencies, baseCurrency, used, spending?.currency),

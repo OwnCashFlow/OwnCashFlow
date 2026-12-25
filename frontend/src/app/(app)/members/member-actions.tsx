@@ -33,14 +33,24 @@ import { TemporaryPassword } from "./temporary-password";
 
 type Action = "reset" | "deactivate" | "reactivate";
 
-function run(action: Action, userId: string): Promise<ManageMemberState> {
+function run(
+  householdId: string,
+  action: Action,
+  userId: string,
+): Promise<ManageMemberState> {
   return action === "reset"
-    ? resetPassword(userId)
-    : setMemberActive(userId, action === "reactivate");
+    ? resetPassword(householdId, userId)
+    : setMemberActive(householdId, userId, action === "reactivate");
 }
 
 /** The menu of a member for the owner, with the dialogs that its actions open. */
-export function MemberActions({ member }: { member: Member }) {
+export function MemberActions({
+  householdId,
+  member,
+}: {
+  householdId: string;
+  member: Member;
+}) {
   const t = useTranslations();
   const [action, setAction] = useState<Action>("reset");
   // Separate from the content, which stays visible while a dialog fades out.
@@ -63,7 +73,7 @@ export function MemberActions({ member }: { member: Member }) {
 
   function perform(chosen: Action) {
     startTransition(async () => {
-      const result = await run(chosen, member.userId).catch(
+      const result = await run(householdId, chosen, member.userId).catch(
         (error): ManageMemberState => {
           // Next.js redirects by throwing.
           unstable_rethrow(error);

@@ -109,11 +109,11 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         household: { id: "9", name: "Our home", baseCurrency: "EUR", role },
       },
     ],
-    "GET /api/v1/household/members": [200, members],
-    "POST /api/v1/household/members": addAnswer,
-    "PATCH /api/v1/household/members/2": changeAnswer,
-    "PATCH /api/v1/household/members/4": changeAnswer,
-    "POST /api/v1/household/members/4/password-reset": resetAnswer,
+    "GET /api/v1/households/9/members": [200, members],
+    "POST /api/v1/households/9/members": addAnswer,
+    "PATCH /api/v1/households/9/members/2": changeAnswer,
+    "PATCH /api/v1/households/9/members/4": changeAnswer,
+    "POST /api/v1/households/9/members/4/password-reset": resetAnswer,
   };
   const known = answers[`${request.method} ${request.url}`];
   const [status, content] =
@@ -192,21 +192,21 @@ test("the owner comes first, then the names in the order of the chosen language"
 
 test("a failed attempt says why and keeps what was entered", async () => {
   await startBackend(answer);
-  for (const status of [400, 409]) {
+  for (const status of [400, 404, 409]) {
     addAnswer = [status, { detail: "The reason." }];
-    expect(await addMember(enteredForm())).toEqual({
+    expect(await addMember("9", enteredForm())).toEqual({
       ...ENTERED,
       error: "The reason.",
     });
   }
 
   addAnswer = [401, {}];
-  await expect(addMember(enteredForm())).rejects.toThrow(
+  await expect(addMember("9", enteredForm())).rejects.toThrow(
     "Redirect to /sign-in",
   );
 
   await stopBackend();
-  expect(await addMember(enteredForm())).toEqual({
+  expect(await addMember("9", enteredForm())).toEqual({
     ...ENTERED,
     error: expect.stringContaining("may have been added anyway"),
   });
@@ -322,7 +322,7 @@ test("an inactive member can only be reactivated, without a confirmation", async
 
   fireEvent.click(entries[0]);
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  expect(requests).toContain("PATCH /api/v1/household/members/2");
+  expect(requests).toContain("PATCH /api/v1/households/9/members/2");
   expect(JSON.parse(received ?? "")).toEqual({ active: true });
 });
 
@@ -342,18 +342,18 @@ test("a failed change says why", async () => {
   await startBackend(answer);
   for (const status of [404, 409]) {
     resetAnswer = changeAnswer = [status, { detail: "The reason." }];
-    expect(await resetPassword("4")).toEqual({ error: "The reason." });
-    expect(await setMemberActive("4", false)).toEqual({ error: "The reason." });
+    expect(await resetPassword("9", "4")).toEqual({ error: "The reason." });
+    expect(await setMemberActive("9", "4", false)).toEqual({ error: "The reason." });
   }
 
   resetAnswer = changeAnswer = [401, {}];
-  await expect(resetPassword("4")).rejects.toThrow("Redirect to /sign-in");
-  await expect(setMemberActive("4", false)).rejects.toThrow(
+  await expect(resetPassword("9", "4")).rejects.toThrow("Redirect to /sign-in");
+  await expect(setMemberActive("9", "4", false)).rejects.toThrow(
     "Redirect to /sign-in",
   );
 
   await stopBackend();
   const unavailable = { error: expect.stringContaining("made anyway") };
-  expect(await resetPassword("4")).toEqual(unavailable);
-  expect(await setMemberActive("4", false)).toEqual(unavailable);
+  expect(await resetPassword("9", "4")).toEqual(unavailable);
+  expect(await setMemberActive("9", "4", false)).toEqual(unavailable);
 });

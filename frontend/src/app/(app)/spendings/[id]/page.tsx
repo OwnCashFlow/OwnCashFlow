@@ -12,9 +12,9 @@ type Props = {
 export default async function EditSpendingPage({ params }: Props) {
   const { user, household } = await requireSession();
   const { id } = await params;
-  const spending = (await fetchSpending(id)) ?? notFound();
+  const spending = (await fetchSpending(household.id, id)) ?? notFound();
   const form = await loadForm(
-    household.baseCurrency,
+    household,
     await getLocale(),
     spending,
   );

@@ -15,14 +15,14 @@ import { MemberActions } from "./member-actions";
 
 export default async function MembersPage() {
   const { household } = await requireSession();
-  const members = await fetchMembers(await getLocale());
+  const members = await fetchMembers(household.id, await getLocale());
   const t = await getTranslations("members");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        {household.role === "OWNER" && <AddMember />}
+        {household.role === "OWNER" && <AddMember householdId={household.id} />}
       </header>
       <ItemGroup className="gap-2">
         {members.map((member) => (
@@ -42,7 +42,7 @@ export default async function MembersPage() {
                 <Badge variant="outline">{t("inactive")}</Badge>
               )}
               {household.role === "OWNER" && member.role !== "OWNER" && (
-                <MemberActions member={member} />
+                <MemberActions householdId={household.id} member={member} />
               )}
             </ItemActions>
           </Item>

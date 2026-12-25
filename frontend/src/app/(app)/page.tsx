@@ -16,7 +16,7 @@ type Props = {
 
 export default async function HomePage({ searchParams }: Props) {
   const { household } = await requireSession();
-  const spendings = await fetchRecentSpendings();
+  const spendings = await fetchRecentSpendings(household.id);
   const { added: addedId } = await searchParams;
   const added = spendings.find(({ id }) => id === addedId);
   const language = await getLocale();

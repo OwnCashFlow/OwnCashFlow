@@ -21,7 +21,13 @@ import { monthOf } from "@/spendings/month";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
 /** A button that asks before it deletes the spending. */
-export function DeleteSpending({ spending }: { spending: SpendingResponse }) {
+export function DeleteSpending({
+  householdId,
+  spending,
+}: {
+  householdId: string;
+  spending: SpendingResponse;
+}) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
@@ -32,6 +38,7 @@ export function DeleteSpending({ spending }: { spending: SpendingResponse }) {
     startTransition(async () => {
       refreshOnLeaving.current = false;
       const { error } = await deleteSpending(
+        householdId,
         spending.id,
         monthOf(spending.spentOn),
       ).catch((error) => {

@@ -26,7 +26,7 @@ import { TemporaryPassword } from "./temporary-password";
 const EMPTY: AddMemberState = { displayName: "", username: "" };
 
 /** A button that opens a dialog, which first asks for the new member and then shows the temporary password. */
-export function AddMember() {
+export function AddMember({ householdId }: { householdId: string }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(EMPTY);
@@ -50,16 +50,18 @@ export function AddMember() {
 
   function submit(form: FormData) {
     startTransition(async () => {
-      const result = await addMember(form).catch((error): AddMemberState => {
-        // Next.js redirects by throwing.
-        unstable_rethrow(error);
-        return {
-          displayName: String(form.get("displayName") ?? ""),
-          username: String(form.get("username") ?? ""),
-          error:
-            "The connection failed. The member may have been added anyway, so check the list before you try again.",
-        };
-      });
+      const result = await addMember(householdId, form).catch(
+        (error): AddMemberState => {
+          // Next.js redirects by throwing.
+          unstable_rethrow(error);
+          return {
+            displayName: String(form.get("displayName") ?? ""),
+            username: String(form.get("username") ?? ""),
+            error:
+              "The connection failed. The member may have been added anyway, so check the list before you try again.",
+          };
+        },
+      );
       startTransition(() => setState(result));
     });
   }

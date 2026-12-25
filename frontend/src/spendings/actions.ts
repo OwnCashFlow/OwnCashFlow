@@ -23,11 +23,13 @@ export type EnteredSpending = {
 
 /** Leads to the home page, which confirms what was saved. Returns only when that failed. */
 export async function addSpending(
+  householdId: string,
   spending: EnteredSpending,
 ): Promise<{ error: string }> {
   const { data, error, response } = await api.addSpending({
     ...backendOptions(),
     headers: await sessionHeaders(),
+    path: { householdId },
     body: spending,
   });
   if (data) {
@@ -40,7 +42,8 @@ export async function addSpending(
     redirect("/sign-in");
   }
   // The backend knows the rules, and its reason is written for people.
-  if (response?.status === 400 && error?.detail) {
+  // 404: someone from another household has signed in since the form was opened.
+  if ((response?.status === 400 || response?.status === 404) && error?.detail) {
     return { error: error.detail };
   }
   console.error(
@@ -57,13 +60,14 @@ export async function addSpending(
 
 /** Leads to the month of the spending. Returns only when saving failed. */
 export async function changeSpending(
+  householdId: string,
   id: string,
   spending: EnteredSpending,
 ): Promise<{ error: string }> {
   const { data, error, response } = await api.changeSpending({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { id },
+    path: { householdId, id },
     body: spending,
   });
   if (data) {
@@ -90,13 +94,14 @@ export async function changeSpending(
 
 /** Leads to the month, which is that of the spending. Returns only when deleting failed. */
 export async function deleteSpending(
+  householdId: string,
   id: string,
   month: Month,
 ): Promise<{ error: string }> {
   const { error, response } = await api.deleteSpending({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { id },
+    path: { householdId, id },
   });
   // 404: already deleted, perhaps by an earlier attempt whose answer was lost.
   if (response?.ok || response?.status === 404) {
