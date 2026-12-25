@@ -12,6 +12,7 @@ export const uk: Messages = {
     open: "Меню",
     home: "Головна",
     spendings: "Витрати",
+    analysis: "Аналіз",
     categories: "Категорії",
     members: "Учасники",
     account: "Обліковий запис",
@@ -38,6 +39,17 @@ export const uk: Messages = {
     previousMonth: "Попередній місяць",
     nextMonth: "Наступний місяць",
     noneInMonth: "У цьому місяці витрат немає.",
+  },
+  analysis: {
+    period: "Період",
+    month: "Місяць",
+    year: "Рік",
+    previousYear: "Попередній рік",
+    nextYear: "Наступний рік",
+    count:
+      "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
+    byCategory: "За категоріями",
+    noneInYear: "У цьому році витрат немає.",
   },
   spendingForm: {
     addTitle: "Додати витрату",
