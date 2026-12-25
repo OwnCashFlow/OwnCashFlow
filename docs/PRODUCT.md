@@ -6,30 +6,43 @@ Planning spending requires a history that can be analysed. A Google Sheet did th
 
 ## MVP
 
+Everything up to `v1.0`. `docs/WORKFLOW.md` says which milestone brings what.
+
 - **Accounts:** sign-in with local users. No external identity provider.
   - On first start, when no users exist, the app creates the owner account with a random password and writes it to the log once. It must be changed at first sign-in.
   - The owner creates accounts for the other members.
+  - Two-factor sign-in, which each member can turn on.
   - The owner can deactivate and reactivate members and reset their passwords. A command on the host resets the owner's password.
 - **Household:** several members share one household and its data. One owner manages members; in everything else all members have equal rights.
-- **Spendings:** only spending, not income. Fast, mobile-friendly manual entry, plus editing and deleting. Fields: amount, currency, date, category, the member who paid, note. The category may be missing if there is a note.
+- **Spendings:** fast, mobile-friendly manual entry, plus editing and deleting. Fields: amount, currency, date, category, the member who paid, note. The category may be missing if there is a note.
+- **Income:** entered like a spending, with categories of its own and the member who received it. All members see it. No account balances and no transfers between accounts.
+- **Refunds:** lower the spendings of their category and don't count as income.
 - **Categories:** managed by the household.
 - **Currencies:** a spending keeps its original currency and is converted to the household's base currency at a rate the user can enter.
-- **Analysis:** filter by date range, category and member; totals and charts by category and over time.
+- **Analysis:** filter by date range, category and member; totals and charts by category and over time, income and spendings with their difference, and a search in the notes. On a PC, a table of categories by year and month, whose cells lead to their entries.
 - **Languages:** the user interface in Ukrainian and English. Error messages are English only for now.
-- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy.
+- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy. Technical metrics for Prometheus, off by default.
 
 ## Later, not in the MVP
 
 - Translated error messages, and further languages
-- Income tracking alongside spending. This is a definite goal, so avoid designs that rule it out.
-- Planning: budgets, forecasts extrapolated from past data, and regular payments such as subscriptions
-- Invite links with a limited lifetime
-- Receipt photos, with or without text recognition
-- Telegram and other messenger bots
-- Adapters that fetch data automatically from external systems
+- **Telegram bot:** a menu that asks for a spending step by step and saves it only after a tap on Save. Members link their account with a one-time code. One-line messages, reports and warnings come later.
+- **Receipts:** one receipt split into several categories, then photos and files read automatically, also from Telegram. Shop and items come from the receipt.
+- **Entries to confirm:** what is read from a receipt or added by an AI counts only after a member has saved it. The app warns about likely duplicates.
+- **MCP server:** lets an AI assistant read the household's data and suggest entries
+- **Regular payments,** such as rent, subscriptions or salary, with a preview of what is due
+- **Budgets:** limits per category with warnings, savings goals, forecasts from past data
+- **Pivot table** with rows and columns of one's choice, saved reports and dashboards
+- Tags across categories, and rules that choose a category automatically
+- Invites by one-time link, later also by email
+- Other messenger bots, and adapters that fetch data automatically from external systems
 - Several households or projects on one instance. The data model allows for it from the start; the UI doesn't.
 - Google sign-in (nice to have), optional and off by default
 - Data import, such as CSV. No current need.
+
+## Decided against
+
+- **A shop field to fill in by hand.** Too much to enter was one reason why the spreadsheet was given up.
 
 ## Open questions
 
