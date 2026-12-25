@@ -21,7 +21,7 @@ Everything up to `v1.0`. `docs/WORKFLOW.md` says which milestone brings what.
 - **Currencies:** a spending keeps its original currency and is converted to the household's base currency at a rate the user can enter.
 - **Analysis:** filter by date range, category and member; totals and charts by category and over time, income and spendings with their difference, and a search in the notes. On a PC, a table of categories by year and month, whose cells lead to their entries.
 - **Languages:** the user interface in Ukrainian and English. Error messages are English only for now.
-- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy. Technical metrics for Prometheus, off by default.
+- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy. Technical metrics for the user's own Prometheus and Grafana, off by default.
 
 ## Later, not in the MVP
 
