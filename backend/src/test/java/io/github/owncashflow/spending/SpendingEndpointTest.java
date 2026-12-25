@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -25,6 +26,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -263,6 +266,111 @@ class SpendingEndpointTest {
     }
 
     @Test
+    void addsUpTheSpendingsOfARange() throws Exception {
+        TestUser sam = addToHouseholdOf(member);
+        UUID groceries = addCategory(member, "Groceries", false);
+        UUID eatingOut = addCategory(member, "Eating out", true);
+        insert(member, groceries, "2025-11-14", "1000");
+        insert(member, groceries, "2025-11-15", "10");
+        insert(sam, eatingOut, "2025-12-31", "20.72");
+        // 39.53 euros.
+        add(token, """
+                {"spentOn": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "25.30",
+                 "rateDirection": "FROM_BASE", "categoryId": "%s", "paidBy": "%s"}
+                """.formatted(eatingOut, sam.id())).andExpect(status().isCreated());
+        insert(member, null, "2026-12-20", "5.50");
+        insert(member, groceries, "2027-01-10", "24.25");
+        insert(member, groceries, "2027-01-11", "1000");
+        String range = "from=2025-11-15&to=2027-01-10";
+
+        // The shares are 60.25, 34.25 and 5.5 before rounding.
+        summary(token, range + "&interval=YEAR").andExpect(status().isOk()).andExpect(content().json("""
+                {"total": "100.00", "count": 5,
+                 "byCategory": [
+                   {"category": {"id": "%s", "name": "Eating out"}, "amount": "60.25", "share": "60.3"},
+                   {"category": {"id": "%s", "name": "Groceries"}, "amount": "34.25", "share": "34.3"},
+                   {"amount": "5.50", "share": "5.5"}],
+                 "overTime": [
+                   {"start": "2025-11-15", "amount": "30.72"},
+                   {"start": "2026-01-01", "amount": "45.03"},
+                   {"start": "2027-01-01", "amount": "24.25"}]}
+                """.formatted(eatingOut, groceries), JsonCompareMode.STRICT));
+        summary(token, range + "&interval=MONTH")
+                .andExpect(jsonPath("$.total").value("100.00"))
+                .andExpect(jsonPath("$.overTime[*].start", contains(
+                        "2025-11-15", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01",
+                        "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01",
+                        "2026-11-01", "2026-12-01", "2027-01-01")))
+                .andExpect(jsonPath("$.overTime[*].amount", contains(
+                        "10.00", "20.72", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00",
+                        "0.00", "0.00", "45.03", "24.25")));
+        summary(token, "from=2026-12-19&to=2026-12-21&interval=DAY").andExpect(content().json("""
+                {"total": "45.03", "count": 2,
+                 "byCategory": [
+                   {"category": {"id": "%s", "name": "Eating out"}, "amount": "39.53", "share": "87.8"},
+                   {"amount": "5.50", "share": "12.2"}],
+                 "overTime": [
+                   {"start": "2026-12-19", "amount": "0.00"},
+                   {"start": "2026-12-20", "amount": "45.03"},
+                   {"start": "2026-12-21", "amount": "0.00"}]}
+                """.formatted(eatingOut), JsonCompareMode.STRICT));
+
+        // The shares refer to the filtered total.
+        summary(token, range + "&interval=YEAR&withoutCategory=true&categoryId=" + groceries + "&categoryId="
+                + eatingOut + "&paidBy=" + member.id()).andExpect(content().json("""
+                {"total": "39.75", "count": 3,
+                 "byCategory": [
+                   {"category": {"id": "%s", "name": "Groceries"}, "amount": "34.25", "share": "86.2"},
+                   {"amount": "5.50", "share": "13.8"}],
+                 "overTime": [
+                   {"start": "2025-11-15", "amount": "10.00"},
+                   {"start": "2026-01-01", "amount": "5.50"},
+                   {"start": "2027-01-01", "amount": "24.25"}]}
+                """.formatted(groceries), JsonCompareMode.STRICT));
+        summary(token, "from=2026-12-20&to=2026-12-20&interval=DAY&categoryId=" + groceries)
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"total": "0.00", "count": 0, "byCategory": [],
+                         "overTime": [{"start": "2026-12-20", "amount": "0.00"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void aTotalOfZeroHasSharesOfZero() throws Exception {
+        jdbcClient.sql("""
+                        UPDATE household SET base_currency = 'JPY'
+                        WHERE id = (SELECT household_id FROM household_member WHERE user_id = ?)
+                        """)
+                .param(member.id()).update();
+        // Too little for one yen.
+        add(token, """
+                {"spentOn": "2026-12-20", "amount": "0.01", "currency": "USD", "exchangeRate": "1",
+                 "rateDirection": "TO_BASE", "paidBy": "%s", "note": "Parcel"}
+                """.formatted(member.id())).andExpect(status().isCreated());
+
+        summary(token, "from=2026-12-20&to=2026-12-20&interval=MONTH")
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"total": "0", "count": 1, "byCategory": [{"amount": "0", "share": "0.0"}],
+                         "overTime": [{"start": "2026-12-20", "amount": "0"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    /** The range and the filters are read as for the list. */
+    @ParameterizedTest
+    @CsvSource({
+            "from=2026-12-01&to=2026-12-31",
+            "from=2026-12-01&to=2026-12-31&interval=WEEK",
+            "from=2026-12-02&to=2026-12-01&interval=DAY",
+            "from=2026-12-01&to=2026-12-31&interval=DAY&categoryId=",
+    })
+    void refusesInvalidSummaries(String query) throws Exception {
+        summary(token, query)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
     void eachHouseholdSeesAndUsesOnlyItsOwn() throws Exception {
         TestUser other = testUsers.addMember(false);
         String otherToken = tokenOf(other);
@@ -294,11 +402,27 @@ class SpendingEndpointTest {
                 "&categoryId=" + otherCategory, "&categoryId=" + UUID.randomUUID(),
                 "&paidBy=" + other.id(), "&paidBy=" + UUID.randomUUID())) {
             filtered(token, nothing).andExpect(status().isOk()).andExpect(content().json("[]", JsonCompareMode.STRICT));
+            summary(token, "from=2026-12-01&to=2026-12-31&interval=YEAR" + nothing)
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            {"total": "0.00", "count": 0, "byCategory": [],
+                             "overTime": [{"start": "2026-12-01", "amount": "0.00"}]}
+                            """, JsonCompareMode.STRICT));
         }
         // An ID of another household adds nothing to the own ones.
-        filtered(token, "&withoutCategory=true&categoryId=" + category + "&categoryId=" + otherCategory
-                + "&paidBy=" + member.id() + "&paidBy=" + other.id())
-                .andExpect(jsonPath("$[*].paidBy.userId", contains(member.id().toString())));
+        String ownAndForeign = "&withoutCategory=true&categoryId=" + category + "&categoryId=" + otherCategory
+                + "&paidBy=" + member.id() + "&paidBy=" + other.id();
+        filtered(token, ownAndForeign).andExpect(jsonPath("$[*].paidBy.userId", contains(member.id().toString())));
+
+        String december = "from=2026-12-01&to=2026-12-31&interval=YEAR";
+        for (String own : List.of("", ownAndForeign)) {
+            summary(token, december + own)
+                    .andExpect(jsonPath("$.count").value(1))
+                    .andExpect(jsonPath("$.byCategory[*].category.id", contains(category.toString())));
+        }
+        summary(otherToken, december)
+                .andExpect(jsonPath("$.count").value(1))
+                .andExpect(jsonPath("$.byCategory[*].category.id", contains(otherCategory.toString())));
     }
 
     @Test
@@ -461,6 +585,26 @@ class SpendingEndpointTest {
         assertFalse(output.getAll().contains(secret), "The log contains the note.");
     }
 
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void theSummaryStaysOutOfTheDebugLog(CapturedOutput output) throws Exception {
+        String secret = "Surprise" + UUID.randomUUID();
+        insert(member, addCategory(member, secret, false), "2026-12-20", "98765.43");
+        LoggingSystem logging = LoggingSystem.get(getClass().getClassLoader());
+
+        logging.setLogLevel("org.springframework.web", LogLevel.DEBUG);
+        try {
+            summary(token, "from=2026-12-20&to=2026-12-20&interval=DAY")
+                    .andExpect(jsonPath("$.total").value("98765.43"));
+        } finally {
+            logging.setLogLevel("org.springframework.web", null);
+        }
+
+        assertTrue(output.getAll().contains("SummaryResponse[]"), "The response wasn't logged at all.");
+        assertFalse(output.getAll().contains(secret), "The log contains the category.");
+        assertFalse(output.getAll().contains("98765.43"), "The log contains the amount.");
+    }
+
     private static String inEuros(String date, UUID categoryId, UUID paidBy) {
         return """
                 {"spentOn": "%s", "amount": "43.10", "currency": "EUR", "categoryId": "%s", "paidBy": "%s"}
@@ -518,6 +662,10 @@ class SpendingEndpointTest {
     private ResultActions filtered(String token, String filters) throws Exception {
         return mockMvc.perform(get(spendingsOf(token) + "?from=2026-12-01&to=2026-12-31" + filters)
                 .header(TOKEN, token));
+    }
+
+    private ResultActions summary(String token, String query) throws Exception {
+        return mockMvc.perform(get(spendingsOf(token) + "/summary?" + query).header(TOKEN, token));
     }
 
     /** Past the API, which refuses dates after tomorrow. Without a category, it gets a note. */

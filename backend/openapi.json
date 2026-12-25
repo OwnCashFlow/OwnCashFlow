@@ -893,6 +893,109 @@
         "tags" : [ "spending-controller" ]
       }
     },
+    "/api/v1/households/{householdId}/spendings/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "interval",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAY", "MONTH", "YEAR" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "withoutCategory",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "paidBy",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not Found"
+          }
+        },
+        "tags" : [ "spending-controller" ]
+      }
+    },
     "/api/v1/households/{householdId}/spendings/{id}" : {
       "delete" : {
         "operationId" : "deleteSpending",
@@ -1254,6 +1357,25 @@
         },
         "required" : [ "archived", "id", "name" ]
       },
+      "CategoryTotalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "category" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SpendingCategory"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "share" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "share" ]
+      },
       "ChangeAccountRequest" : {
         "type" : "object",
         "properties" : {
@@ -1414,6 +1536,19 @@
           }
         },
         "required" : [ "member", "temporaryPassword" ]
+      },
+      "PeriodTotalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "amount", "start" ]
       },
       "ProblemDetail" : {
         "type" : "object",
@@ -1625,6 +1760,31 @@
           }
         },
         "required" : [ "schemaVersion", "version" ]
+      },
+      "SummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "byCategory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTotalResponse"
+            }
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "overTime" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PeriodTotalResponse"
+            }
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "byCategory", "count", "overTime", "total" ]
       },
       "User" : {
         "type" : "object",

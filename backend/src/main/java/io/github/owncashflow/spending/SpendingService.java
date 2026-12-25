@@ -4,6 +4,7 @@ import io.github.owncashflow.currency.Currencies;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.input.Names;
 import io.github.owncashflow.spending.SpendingRepository.CheckedSpending;
+import io.github.owncashflow.spending.SpendingSummary.Interval;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -32,6 +33,11 @@ class SpendingService {
             throw new InvalidInputException("The limit must be at least 1.");
         }
         return spendingRepository.findMatching(householdId, filter, limit);
+    }
+
+    /** All numbers come from one query, so they match each other. */
+    SpendingSummary summary(UUID householdId, SpendingFilter filter, Interval interval) {
+        return SpendingSummary.of(filter, interval, spendingRepository.findDailyTotals(householdId, filter));
     }
 
     /** The last ones entered, newest first, whatever their date. */
