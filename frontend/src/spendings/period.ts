@@ -71,21 +71,23 @@ export function nextPeriod(period: Period): Period | undefined {
   return next && rangeOf(next).from <= tomorrow() ? next : undefined;
 }
 
-/** The year of the last day. */
+/** The year of the last day, or the current one if the backend accepts no spendings in that year. */
 export function toYear(period: Period): Period {
-  return { unit: "year", value: rangeOf(period).to.slice(0, 4) };
+  return (
+    periodIn({ year: rangeOf(period).to.slice(0, 4) }) ?? {
+      unit: "year",
+      value: currentMonth().slice(0, 4),
+    }
+  );
 }
 
-/** The current month in the current year, otherwise the month of the last day. */
+/** The current month in the current year, otherwise the month of the last day if the backend accepts it. */
 export function toMonth(period: Period): Period {
-  const current = currentMonth();
-  return {
-    unit: "month",
-    value:
-      period.unit === "year" && current.startsWith(period.value)
-        ? current
-        : monthOf(rangeOf(period).to),
-  };
+  const current = currentPeriod();
+  if (period.unit === "year" && currentMonth().startsWith(period.value)) {
+    return current;
+  }
+  return periodIn({ month: monthOf(rangeOf(period).to) }) ?? current;
 }
 
 /** The same days as a range that people can change. */

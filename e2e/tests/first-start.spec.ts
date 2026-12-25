@@ -208,7 +208,10 @@ async function analysePeriods(page: Page) {
   ).toBeVisible();
   await expect(page).toHaveURL(/\/analysis\?from=\d{4}-\d{2}-01&to=2001-01-01$/);
   await expect(page.getByLabel("To", { exact: true })).toHaveValue("2001-01-01");
+  // Changed but not shown, so going back has to undo it.
+  await page.getByLabel("From").fill("2000-06-15");
   await page.goBack();
+  await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
   await expect(page.getByLabel("To", { exact: true })).toHaveValue(lastDay);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
 }

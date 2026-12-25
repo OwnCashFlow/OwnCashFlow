@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #97 Analyse any range of dates
-- **Branch:** `feat/97-custom-range`
-- **Updated:** 2026-12-25
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-1. [x] Ranges in the rules for periods, with tests
-2. [x] The fields, the refusal and the texts on the page, with tests
-3. [ ] End-to-end step, screenshots, `/code-review`, PR description
+None.
 
 ## Next step
 
-Step 3. Run `scripts/e2e`, take the screenshots, then `/code-review`.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

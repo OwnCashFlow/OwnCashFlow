@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { CustomPeriod } from "@/spendings/period";
+import { pathOfAnalysis, type CustomPeriod } from "@/spendings/period";
 
 /** The first and last day to analyse. Showing them puts them in the address, where the page reads them. */
 export function RangeForm({ period }: { period: CustomPeriod }) {
@@ -21,7 +21,8 @@ export function RangeForm({ period }: { period: CustomPeriod }) {
           <FieldLabel htmlFor={name}>{t(name)}</FieldLabel>
           <Input
             // A field someone has changed only follows the address, such as after Back, when it is new itself.
-            key={period[name]}
+            // Both are new with every range, so that they never show other days than the total is for.
+            key={pathOfAnalysis(period)}
             id={name}
             name={name}
             type="date"

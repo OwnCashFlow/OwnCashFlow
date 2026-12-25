@@ -93,6 +93,11 @@ test("a range has no arrows, and its last day decides where switching leads", ()
   expect(toYear(trip)).toEqual(year("2026"));
   // Not the current month, although it is the current year.
   expect(toMonth(trip)).toEqual(month("2026-01"));
+  // The backend refuses these ranges.
+  for (const to of ["0026-12-10", "2100-01-01"]) {
+    expect(toYear(custom("2025-12-28", to))).toEqual(year("2026"));
+    expect(toMonth(custom("2025-12-28", to))).toEqual(month("2026-12"));
+  }
   expect(toCustom(trip)).toEqual(trip);
   expect(toCustom(month("2026-11"))).toEqual(custom("2026-11-01", "2026-11-30"));
 });
