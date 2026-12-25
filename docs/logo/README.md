@@ -58,7 +58,7 @@ Based on the code at version 0.3.0. Check that it still holds.
    ```
 
    A size of 24 px (`size-6`) with `gap-2` suits the current header.
-4. **Sign-in and status pages.** Both have the name as an `<h1>`. Keep it as real text: a test finds the status heading by that name. A mark there is optional and not decided; ask the human first.
+4. **Sign-in and status pages.** Both have the name as an `<h1>`. Keep it as real text: a test finds the status heading by that name. The sign-in page gets the mark next to the name; the status page stays without it.
 
 ## Accessibility
 
