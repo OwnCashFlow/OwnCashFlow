@@ -7,7 +7,6 @@ import { requireSession } from "@/session/session";
 import { formatAmount, formatMonth } from "@/spendings/format";
 import {
   currentPeriod,
-  intervalOf,
   nextPeriod,
   pathOfAnalysis,
   periodIn,
@@ -116,7 +115,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
           />
           <OverTime
             totals={result.summary.overTime}
-            interval={intervalOf(period)}
+            period={period}
             baseCurrency={household.baseCurrency}
           />
         </>

@@ -12,6 +12,7 @@ export type Column = {
   /** The first day that counts, such as "2026-12-20". */
   start: string;
   date: string;
+  /** For the axis. */
   shortDate: string;
   amount: string;
   /** From 0 to 1000. */
@@ -29,18 +30,24 @@ export function OverTimeChart({ columns }: { columns: Column[] }) {
   );
 
   return (
-    <ChartContainer aria-hidden config={CONFIG} className="aspect-auto h-52 w-full">
+    <ChartContainer
+      aria-hidden
+      config={CONFIG}
+      // The first date can be wider than its column, and then uses the margin of the page.
+      className="aspect-auto h-52 w-full [&_.recharts-surface]:overflow-visible"
+    >
       <BarChart
         data={columns}
         accessibilityLayer={false}
         // Room for the amount above the line.
-        margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
+        margin={{ top: 20, right: 0, bottom: 0, left: 4 }}
         barCategoryGap="15%"
       >
         <XAxis
           dataKey="start"
           tickFormatter={(start: string) => shortDates.get(start) ?? ""}
           tickLine={false}
+          axisLine={{ stroke: "var(--color-border)" }}
           interval="equidistantPreserveStart"
           minTickGap={12}
         />
@@ -58,6 +65,7 @@ export function OverTimeChart({ columns }: { columns: Column[] }) {
         {highest && (
           <ReferenceLine
             y={HIGHEST_COLUMN}
+            stroke="var(--color-muted-foreground)"
             strokeDasharray="4 4"
             label={{
               value: highest.amount,

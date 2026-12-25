@@ -1,5 +1,6 @@
 import type { Language } from "@/i18n/language";
-import type { Month } from "./month";
+import { monthOf, type Month } from "./month";
+import type { Interval } from "./period";
 
 /** Shows all decimals the backend sent. The amount stays text, because a number could lose digits. */
 export function formatAmount(
@@ -63,9 +64,32 @@ export function formatMonth(month: Month, language: Language): string {
   return format(month, language, { month: "long", year: "numeric" });
 }
 
-/** Turns "2026-12" into "Dec 26", which fits below a column. */
-export function formatShortMonth(month: Month, language: Language): string {
-  return format(month, language, { month: "short", year: "2-digit" });
+/**
+ * Turns the start of a day, month or year into a label that fits below a column, such as "20 Dec", "12/2026" or
+ * "2026". Leaves out what is the same for all columns, as in "20" within one month or "Dec" within one year.
+ */
+export function formatColumn(
+  start: string,
+  interval: Interval,
+  range: { from: string; to: string },
+  language: Language,
+): string {
+  if (interval === "YEAR") {
+    return start.slice(0, 4);
+  }
+  if (interval === "DAY") {
+    const isOneMonth = monthOf(range.from) === monthOf(range.to);
+    return format(start, language, {
+      day: "numeric",
+      month: isOneMonth ? undefined : "short",
+    });
+  }
+  const isOneYear = range.from.slice(0, 4) === range.to.slice(0, 4);
+  return format(
+    start,
+    language,
+    isOneYear ? { month: "short" } : { month: "2-digit", year: "numeric" },
+  );
 }
 
 function format(
