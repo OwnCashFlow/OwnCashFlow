@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-1. [ ] The interval of a period and the column heights, with tests
+1. [x] The interval of a period and the column heights, with tests
 2. [ ] The shadcn/ui chart, the table for screen readers and the texts on the page, with tests
 3. [ ] End-to-end step, compressed size, screenshots, `/code-review`, PR description
 
 ## Next step
 
-Step 1. The approach is in the PR.
+Step 2. The approach is in the PR.
 
 ## Notes for the next session
 

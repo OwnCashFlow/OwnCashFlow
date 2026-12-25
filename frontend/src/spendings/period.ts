@@ -1,3 +1,4 @@
+import type { SummaryData } from "@/api/generated";
 import { addMonths, currentMonth, daysOf, isMonth, monthOf } from "./month";
 
 /** What the analysis adds up. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
@@ -7,6 +8,9 @@ export type Period =
 
 /** Both days are real ones, but the backend may still refuse the range. */
 export type CustomPeriod = { unit: "custom"; from: string; to: string };
+
+/** What one column of the totals over time stands for. */
+export type Interval = SummaryData["query"]["interval"];
 
 /** What an address may contain. Anyone can type anything there. */
 export type PeriodParams = {
@@ -55,6 +59,20 @@ export function rangeOf(period: Period): { from: string; to: string } {
   return unit === "month"
     ? daysOf(value)
     : { from: `${value}-01-01`, to: `${value}-12-31` };
+}
+
+const MAX_DAYS = 62;
+const MAX_YEARS_OF_MONTHS = 3;
+
+/** Days up to 62 days, months up to three years, otherwise years, so that the columns fit on a phone. */
+export function intervalOf(period: Period): Interval {
+  const { from, to } = rangeOf(period);
+  if (to < addDays(from, MAX_DAYS)) {
+    return "DAY";
+  }
+  const [year, ...monthAndDay] = from.split("-");
+  const end = [Number(year) + MAX_YEARS_OF_MONTHS, ...monthAndDay].join("-");
+  return to < end ? "MONTH" : "YEAR";
 }
 
 /** Undefined before 2000, and for a custom range. */
@@ -123,5 +141,11 @@ function tomorrow(): string {
   const date = new Date(
     Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1),
   );
+  return date.toISOString().slice(0, 10);
+}
+
+function addDays(day: string, count: number): string {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + count);
   return date.toISOString().slice(0, 10);
 }
