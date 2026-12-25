@@ -27,10 +27,11 @@ export function AppHeader() {
   return (
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-2 sm:px-8">
-        <div className="flex items-center gap-2">
+        {/* As high as the menu button, so that it is easy to tap. */}
+        <Link href="/" className="flex h-9 items-center gap-2">
           <LogoMarkSmall className="size-6" />
           <span className="font-semibold tracking-tight">OwnCashFlow</span>
-        </div>
+        </Link>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
