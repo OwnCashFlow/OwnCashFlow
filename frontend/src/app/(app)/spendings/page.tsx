@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { requireSession } from "@/session/session";
+import { filtersIn, type FilterParams } from "@/spendings/filters";
 import { formatWeekday } from "@/spendings/format";
 import { limitIn, nextLimit } from "@/spendings/limit";
 import {
@@ -16,36 +17,48 @@ import {
   type PeriodParams,
 } from "@/spendings/period";
 import { fetchSpendings, fetchSummary } from "@/spendings/spendings";
+import { FilterLine } from "../filter-line";
+import { loadFilterNames } from "../load-filter-names";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { SpendingItem } from "../spending-item";
 
 type Props = {
-  searchParams: Promise<PeriodParams & { limit?: string | string[] }>;
+  searchParams: Promise<
+    PeriodParams & FilterParams & { limit?: string | string[] }
+  >;
 };
 
-/** The newest spendings of the period in the address. Without a valid one, it leads to the current month. */
+/** The newest spendings that match the period and the filters in the address. Without a valid period, it leads to the current month. */
 export default async function SpendingsPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const params = await searchParams;
   const period = periodIn(params);
+  const filters = filtersIn(params);
   if (!period) {
-    redirect(pathOfPeriod("/spendings", currentPeriod()));
+    redirect(pathOfPeriod("/spendings", currentPeriod(), filters));
   }
   const limit = limitIn(params.limit);
-  const [list, total] = await Promise.all([
-    fetchSpendings(household.id, period, limit),
-    fetchSummary(household.id, period),
+  const language = await getLocale();
+  const [list, total, filterNames] = await Promise.all([
+    fetchSpendings(household.id, period, filters, limit),
+    fetchSummary(household.id, period, filters),
+    loadFilterNames(household.id, filters, language),
   ]);
   const { from, to } = rangeOf(period);
   const isSeveralYears = from.slice(0, 4) !== to.slice(0, 4);
-  const language = await getLocale();
   const t = await getTranslations("spendings");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <PeriodHeading page="/spendings" period={period} />
+      <PeriodHeading page="/spendings" period={period} filters={filters} />
+      {filterNames && (
+        <FilterLine
+          names={filterNames}
+          hrefWithout={pathOfPeriod("/spendings", period)}
+        />
+      )}
       {"refusal" in total ? (
         <Refusal reason={total.refusal} />
       ) : "refusal" in list ? (
@@ -77,7 +90,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
             // In the address, so that Back from an entry returns to the same list. Replaces the shorter list,
             // so that Back from here doesn't go through all of them.
             <Link
-              href={`${pathOfPeriod("/spendings", period)}&limit=${nextLimit(limit)}`}
+              href={`${pathOfPeriod("/spendings", period, filters)}&limit=${nextLimit(limit)}`}
               replace
               scroll={false}
               prefetch={false}

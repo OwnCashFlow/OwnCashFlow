@@ -3,10 +3,17 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { filterEntries, type Filters } from "@/spendings/filters";
 import { pathOfPeriod, type CustomPeriod } from "@/spendings/period";
 
+type Props = {
+  period: CustomPeriod;
+  /** Stay the same with other days. */
+  filters: Filters;
+};
+
 /** The first and last day to analyse. Showing them puts them in the address, where the page reads them. */
-export function RangeForm({ period }: { period: CustomPeriod }) {
+export function RangeForm({ period, filters }: Props) {
   const t = useTranslations("analysis");
 
   return (
@@ -32,6 +39,9 @@ export function RangeForm({ period }: { period: CustomPeriod }) {
             defaultValue={period[name]}
           />
         </Field>
+      ))}
+      {filterEntries(filters).map(([name, value]) => (
+        <input key={name + value} type="hidden" name={name} value={value} />
       ))}
       <Button type="submit" className="col-span-2 sm:col-span-1">
         {t("show")}

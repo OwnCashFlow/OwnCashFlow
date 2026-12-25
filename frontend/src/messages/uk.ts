@@ -52,6 +52,11 @@ export const uk: Messages = {
       custom: "За цей період витрат немає.",
     },
   },
+  filters: {
+    remove: "Прибрати фільтри",
+    unknownCategory: "Невідома категорія",
+    unknownMember: "Невідомий учасник",
+  },
   analysis: {
     period: "Період",
     month: "Місяць",

@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
+import type { FilterParams } from "@/spendings/filters";
 import type { PeriodParams } from "@/spendings/period";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
@@ -24,7 +25,10 @@ const SESSION = {
 const NOTHING = { total: "0.00", count: 0, byCategory: [], overTime: [] };
 const DECEMBER = "from=2026-12-01&to=2026-12-31&interval=DAY";
 
-/** By the range and interval they are for. */
+const HOUSING = "00000000-0000-7000-8000-0000000000c1";
+const SAM = "00000000-0000-7000-8000-000000000001";
+
+/** By the range, filters and interval they are for. */
 let summaries: Record<string, unknown>;
 /** Why the backend refuses every range, if it does. */
 let refusal: string | undefined;
@@ -49,6 +53,10 @@ beforeEach(async () => {
       ? undefined
       : request.url === "/api/v1/session"
         ? SESSION
+        : request.url === "/api/v1/households/9/categories"
+        ? [{ id: HOUSING, name: "Housing", archived: false }]
+        : request.url === "/api/v1/households/9/members"
+        ? [{ userId: SAM, displayName: "Sam", username: "sam", role: "OWNER", active: true }]
         : summaries[range ?? ""];
     response.writeHead(answer ? 200 : isSignedIn ? 404 : 401, {
       "Content-Type": answer ? "application/json" : "application/problem+json",
@@ -64,7 +72,7 @@ afterEach(async () => {
   await stopBackend();
 });
 
-function analysis(params: PeriodParams) {
+function analysis(params: PeriodParams & FilterParams) {
   return () => AnalysisPage({ searchParams: Promise.resolve(params) });
 }
 
@@ -84,10 +92,17 @@ function overTime() {
     );
 }
 
-/** Where the arrows and the choice of the unit lead, by their names. */
+/** Where the categories lead. */
+function categoryTargets() {
+  return screen
+    .getAllByRole("listitem")
+    .map((item) => within(item).getByRole("link").getAttribute("href"));
+}
+
+/** Where the arrows, the choice of the unit and the removal of the filters lead, by their names. */
 function targets() {
   return Object.fromEntries(
-    [...document.querySelectorAll("a")].map((link) => [
+    [...document.querySelectorAll("a:not([role=listitem] a)")].map((link) => [
       link.getAttribute("aria-label") ?? link.textContent,
       link.getAttribute("href"),
     ]),
@@ -128,6 +143,10 @@ test("a month shows its total and the categories as the backend sorts them", asy
   expect(
     screen.getByRole("button", { name: "Month" }).getAttribute("aria-pressed"),
   ).toBe("true");
+  expect(categoryTargets()).toEqual([
+    "/spendings?month=2026-12&category=c1",
+    "/spendings?month=2026-12&category=none",
+  ]);
   // January starts later than tomorrow.
   expect(targets()).toEqual({
     Month: "/analysis?month=2026-12",
@@ -197,6 +216,46 @@ test("a range of any length shows its total below the two dates", async () => {
   expect(dates("Від", "До")).toEqual(["2016-05-20", "2026-03-10"]);
   expect(screen.getByRole("button", { name: "Показати" })).toBeDefined();
   expect(screen.getByText("За цей період витрат немає.")).toBeDefined();
+});
+
+test("filters in the address apply to the total, and stay with every link and other dates", async () => {
+  summaries[
+    `from=2026-03-01&to=2026-03-10&categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}&interval=DAY`
+  ] = {
+    ...NOTHING,
+    total: "620.00",
+    count: 1,
+    byCategory: [
+      { category: { id: HOUSING, name: "Housing" }, amount: "620.00", share: "100.0" },
+    ],
+  };
+  await renderPage(
+    analysis({
+      from: "2026-03-01",
+      to: "2026-03-10",
+      category: [HOUSING, "none"],
+      member: SAM,
+    }),
+  );
+  expect(screen.getByText("Housing, No category · Sam")).toBeDefined();
+  expect(categoryTargets()).toEqual([
+    `/spendings?from=2026-03-01&to=2026-03-10&category=${HOUSING}&member=${SAM}`,
+  ]);
+  const filters = `category=${HOUSING}&category=none&member=${SAM}`;
+  expect(targets()).toEqual({
+    Month: `/analysis?month=2026-03&${filters}`,
+    Year: `/analysis?year=2026&${filters}`,
+    Custom: `/analysis?from=2026-03-01&to=2026-03-10&${filters}`,
+    "Remove filters": "/analysis?from=2026-03-01&to=2026-03-10",
+  });
+  const form = new FormData(document.querySelector("form") ?? undefined);
+  expect([...form]).toEqual([
+    ["from", "2026-03-01"],
+    ["to", "2026-03-10"],
+    ["category", HOUSING],
+    ["category", "none"],
+    ["member", SAM],
+  ]);
 });
 
 test("a range the backend refuses shows the reason and keeps the dates", async () => {

@@ -11,8 +11,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Both pages read the filters in the address, name them, and keep them when the period changes
-- [ ] A category in the analysis leads to its entries
+- [x] Both pages read the filters in the address, name them, and keep them when the period changes
+- [x] A category in the analysis leads to its entries
 - [ ] End-to-end test, screenshots, review
 
 ## Next step

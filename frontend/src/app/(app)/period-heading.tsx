@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { Filters } from "@/spendings/filters";
 import { formatPeriod } from "@/spendings/format";
 import {
   nextPeriod,
@@ -16,10 +17,12 @@ type Props = {
   /** Where the arrows lead. */
   page: PeriodPage;
   period: Period;
+  /** The arrows keep them. */
+  filters: Filters;
 };
 
 /** The period a page shows, between the arrows to the ones before and after it. A custom range has no arrows. */
-export function PeriodHeading({ page, period }: Props) {
+export function PeriodHeading({ page, period, filters }: Props) {
   const language = useLocale();
   const t = useTranslations("period");
   const isYear = period.unit === "year";
@@ -32,7 +35,7 @@ export function PeriodHeading({ page, period }: Props) {
     // Its two dates need the whole width of a phone.
     return title;
   }
-  const href = (to: Period | undefined) => to && pathOfPeriod(page, to);
+  const href = (to: Period | undefined) => to && pathOfPeriod(page, to, filters);
 
   return (
     <div className="flex items-center justify-between gap-2">

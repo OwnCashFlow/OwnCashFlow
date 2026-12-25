@@ -270,7 +270,7 @@ function list(params: Awaited<Parameters<typeof SpendingsPage>[0]["searchParams"
   return () => SpendingsPage({ searchParams: Promise.resolve(params) });
 }
 
-/** What the backend answers for a range. The total and the number are its own, whatever the entries are. */
+/** What the backend answers for a range, with the filters if there are any. The total and the number are its own, whatever the entries are. */
 function answerRange(
   range: string,
   spendings: unknown[],
@@ -402,6 +402,58 @@ test("Show more adds 200 entries as long as there are others", async () => {
     expect(more()).toBe("/spendings?month=2026-12&limit=400");
     cleanup();
   }
+});
+
+test("filters are named, and apply to the total and the entries", async () => {
+  const [food, unknown, sam] = ["c1", "c9", "01"].map(
+    (end) => `00000000-0000-7000-8000-0000000000${end}`,
+  );
+  answers["/api/v1/households/9/categories"] = [
+    { id: food, name: "Groceries", archived: true },
+  ];
+  answers["/api/v1/households/9/members"] = [
+    { userId: sam, displayName: "Sam", username: "sam", role: "OWNER", active: false },
+  ];
+  const month = "from=2026-11-01&to=2026-11-30";
+  answerRange(`${month}&categoryId=${food}&paidBy=${sam}`, [GROCERIES], {
+    total: "1234.50",
+    count: 201,
+  });
+  // Twice, and once in capitals, is still one filter.
+  const category = [food, food.toUpperCase()];
+  await renderPage(list({ month: "2026-11", category, member: sam }));
+  expect(screen.getByText("Groceries · Sam")).toBeDefined();
+  expect(screen.getByText("201 spendings")).toBeDefined();
+  expect(entries()).toHaveLength(1);
+  const filters = `category=${food}&member=${sam}`;
+  expect(arrows()).toEqual([
+    `/spendings?month=2026-10&${filters}`,
+    `/spendings?month=2026-12&${filters}`,
+  ]);
+  const href = (name: string) =>
+    screen.getByRole("link", { name }).getAttribute("href");
+  expect(href("Show more")).toBe(`/spendings?month=2026-11&${filters}&limit=400`);
+  expect(href("Remove filters")).toBe("/spendings?month=2026-11");
+  cleanup();
+
+  answerRange(`${month}&withoutCategory=true`, [PARCEL]);
+  await renderPage(list({ month: "2026-11", category: "none" }), "uk");
+  expect(screen.getByRole("link", { name: "Прибрати фільтри" })).toBeDefined();
+  expect(entries()).toHaveLength(1);
+  cleanup();
+
+  // The household has no such category or member, so nothing matches.
+  answerRange(`${month}&categoryId=${unknown}&paidBy=${unknown}`, []);
+  await renderPage(list({ month: "2026-11", category: unknown, member: unknown }));
+  expect(screen.getByText("Unknown category · Unknown member")).toBeDefined();
+  expect(screen.getByText("No spendings in this month.")).toBeDefined();
+  cleanup();
+
+  // These can't be IDs, so there is no filter.
+  answerRange(month, [GROCERIES, PARCEL]);
+  await renderPage(list({ month: "2026-11", category: ["", "x"], member: "none" }));
+  expect(screen.queryByRole("link", { name: "Remove filters" })).toBeNull();
+  expect(entries()).toHaveLength(2);
 });
 
 test("a range the backend refuses shows the reason", async () => {
