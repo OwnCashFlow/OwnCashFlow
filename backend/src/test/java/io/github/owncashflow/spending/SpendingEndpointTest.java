@@ -250,6 +250,9 @@ class SpendingEndpointTest {
             "from=2026-12-01&to=2026-12-31&limit=many, 400",
             "from=2026-12-01&to=2026-12-31&categoryId=groceries, 400",
             "from=2026-12-01&to=2026-12-31&paidBy=alex, 400",
+            "from=2026-12-01&to=2026-12-31&categoryId=, 400",
+            "from=2026-12-01&to=2026-12-31&paidBy=, 400",
+            "from=2026-12-01&to=2026-12-31&limit=, 400",
     })
     void refusesInvalidRangesLimitsAndFilters(String query, int expected) throws Exception {
         ResultActions answer = mockMvc.perform(get(spendingsOf(token) + "?" + query).header(TOKEN, token))

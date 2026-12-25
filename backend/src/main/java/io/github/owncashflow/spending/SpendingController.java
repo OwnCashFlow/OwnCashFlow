@@ -6,7 +6,9 @@ import io.github.owncashflow.spending.Spending.SpendingCategory;
 import io.github.owncashflow.spending.Spending.SpendingPayer;
 import io.github.owncashflow.spending.SpendingService.SpendingNotFoundException;
 import io.github.owncashflow.user.CurrentUser.Membership;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -50,11 +52,20 @@ class SpendingController {
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> paidBy,
             @RequestParam(required = false) @Nullable Integer limit,
+            HttpServletRequest request,
             @RequestAttribute Membership household) {
+        refuseEmptyParameters(request);
         SpendingFilter filter = new SpendingFilter(from, to, categoryId, withoutCategory, paidBy);
         return spendingService.matching(household.householdId(), filter, limit).stream()
                 .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
                 .toList();
+    }
+
+    /** Spring treats them as missing, so an empty filter would return everything. */
+    private static void refuseEmptyParameters(HttpServletRequest request) {
+        if (request.getParameterMap().values().stream().flatMap(Arrays::stream).anyMatch(String::isBlank)) {
+            throw new InvalidInputException("A parameter must not be empty. Leave it out instead.");
+        }
     }
 
     @GetMapping("/recent")
