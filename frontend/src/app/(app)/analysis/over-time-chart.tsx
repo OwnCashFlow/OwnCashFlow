@@ -33,6 +33,8 @@ export function OverTimeChart({ columns }: { columns: Column[] }) {
     <ChartContainer
       aria-hidden
       config={CONFIG}
+      // Only a tap shows an amount. Recharts would also show one while someone scrolls past, and leave it open.
+      onTouchMoveCapture={(event) => event.stopPropagation()}
       // The first date can be wider than its column, and then uses the margin of the page.
       className="aspect-auto h-52 w-full [&_.recharts-surface]:overflow-visible"
     >
