@@ -10,8 +10,11 @@ vi.mock("@/session/actions", () => ({ signOut: vi.fn() }));
 
 afterEach(cleanup);
 
-test("the menu leads to the pages and signs out", async () => {
+test("the logo leads home, and the menu leads to the pages and signs out", async () => {
   renderWithTexts(<AppHeader />);
+
+  const logo = screen.getByRole("link", { name: "OwnCashFlow" });
+  expect(logo.getAttribute("href")).toBe("/");
 
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 
