@@ -344,6 +344,7 @@ function headings() {
 }
 
 test("the arrows follow the clock, without asking the backend for other months", async () => {
+  // The fake backend has no answer for any other month.
   answerRange("from=2026-12-01&to=2026-12-31", []);
   await renderPage(list({ month: "2026-12" }));
   expect(screen.getByText("No spendings in this month.")).toBeDefined();
