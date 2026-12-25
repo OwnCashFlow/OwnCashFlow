@@ -4,7 +4,6 @@ import {
   nextPeriod,
   periodIn,
   previousPeriod,
-  rangeOf,
   toCustom,
   toMonth,
   toYear,
@@ -61,11 +60,6 @@ test("a range can be any two dates that exist", () => {
   }
 });
 
-test("a period has a first and last day", () => {
-  expect(rangeOf(month("2024-02"))).toEqual({ from: "2024-02-01", to: "2024-02-29" });
-  expect(rangeOf(year("2026"))).toEqual({ from: "2026-01-01", to: "2026-12-31" });
-});
-
 test("a column is a day up to 62 days, a month up to three years, and otherwise a year", () => {
   for (const [period, interval] of [
     [month("2026-12"), "DAY"],
@@ -119,7 +113,7 @@ test("a range has no arrows, and its last day decides where switching leads", ()
     expect(toMonth(custom("2025-12-28", to))).toEqual(month("2026-12"));
   }
   expect(toCustom(trip)).toEqual(trip);
-  expect(toCustom(month("2026-11"))).toEqual(custom("2026-11-01", "2026-11-30"));
+  expect(toCustom(month("2024-02"))).toEqual(custom("2024-02-01", "2024-02-29"));
 });
 
 test("switching keeps the year, and leads to its current or last month", () => {

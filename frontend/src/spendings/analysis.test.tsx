@@ -331,7 +331,7 @@ test("a range the backend refuses shows the reason and keeps the dates", async (
 });
 
 test("without a valid period, the current month opens", async () => {
-  for (const params of [{}, { month: "2026-13" }, { year: "1999" }, { from: "2026-12-01", to: "2026-02-30" }]) {
+  for (const params of [{}, { month: "2026-13" }]) {
     await expect(analysis(params)()).rejects.toThrow(
       "Redirect to /analysis?month=2026-12",
     );

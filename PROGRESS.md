@@ -13,12 +13,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 - [x] Measure tests and durations before the change, and read every test
 - [x] Remove or merge backend tests
-- [ ] Remove or merge frontend and end-to-end tests
+- [x] Remove or merge frontend and end-to-end tests
 - [ ] Break the covered code on purpose, before and after, and measure again
 
 ## Next step
 
-Remove the frontend and end-to-end duplicates.
+Run `scripts/check` and `scripts/e2e`, record the numbers, then `/code-review`.
 
 ## Notes for the next session
 
