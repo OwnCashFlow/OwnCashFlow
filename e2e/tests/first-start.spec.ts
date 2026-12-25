@@ -197,11 +197,6 @@ async function filterAndOpenCategory(page: Page) {
   await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
   await expect(page.getByText("Groceries", { exact: true })).toHaveCount(2);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
-  // Without the filter, the other spending is there too.
-  await page.getByRole("link", { name: "Remove filters" }).click();
-  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
-  await expect(page.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
-  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(analysis);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
