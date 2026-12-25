@@ -109,7 +109,17 @@ Agents tend to add more tests than needed, which slows down builds and reviews. 
 | `v0.2` Accounts | The generated owner account can sign in and create members; household data is isolated |
 | `v0.3` Spendings | Add, edit and list spendings with categories and currencies, comfortably on a phone, in Ukrainian or English |
 | `v0.4` Analysis | Filters, totals and charts |
-| `v1.0` MVP | Backup and restore, also scheduled, data export, upgrade path, hosting guide, security review |
+| `v0.5` PC layout and quick entry | The analysis uses a wide screen, with a table of categories by year and month. Several spendings in a row are quick to add |
+| `v0.6` Income | Income and refunds, and a search in the notes |
+| `v1.0` MVP | Backup and restore, also scheduled, data export, two-factor sign-in, metrics, upgrade path, hosting guide, security review |
+| `v1.1` Telegram bot | Add a spending from Telegram, step by step |
+| `v1.2` Receipts | Split a receipt, read photos and files, confirm the result |
+| `v1.3` MCP server | An AI assistant reads the data and suggests entries |
+| `v1.4` Regular payments | Rent, subscriptions and salary, with a preview |
+| `v1.5` Budgets | Limits with warnings, savings goals, reports in the bot |
+| `v1.6` Pivot table | Rows and columns of one's choice, saved reports, dashboards |
+
+The order after `v1.0` is reviewed after each release, because real use will change it.
 
 No real use is expected before `v1.0`. Once you use the app for real, what annoys you there is the best source of new issues.
 
