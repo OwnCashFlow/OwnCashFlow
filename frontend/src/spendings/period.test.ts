@@ -4,6 +4,7 @@ import {
   periodIn,
   previousPeriod,
   rangeOf,
+  toCustom,
   toMonth,
   toYear,
   type Period,
@@ -26,12 +27,36 @@ function now(time: string) {
 
 const month = (value: string): Period => ({ unit: "month", value });
 const year = (value: string): Period => ({ unit: "year", value });
+const custom = (from: string, to: string): Period => ({ unit: "custom", from, to });
 
 test("only a month or year since 2000 is a period", () => {
   expect(periodIn({ month: "2026-12" })).toEqual(month("2026-12"));
   expect(periodIn({ year: "2000" })).toEqual(year("2000"));
   for (const invalid of [undefined, "", "1999", "2026-1", "20260", ["2026"]]) {
     expect(periodIn({ month: invalid, year: invalid })).toBeUndefined();
+  }
+});
+
+test("a range can be any two dates that exist", () => {
+  // The backend refuses the second one, and explains why.
+  for (const [from, to] of [
+    ["2000-01-01", "2099-12-31"],
+    ["2024-02-29", "0026-01-01"],
+  ]) {
+    expect(periodIn({ from, to })).toEqual(custom(from, to));
+  }
+  for (const invalid of [
+    undefined,
+    "",
+    "2026-02-30",
+    "2026-13-01",
+    "2026-1-1",
+    "12026-01-01",
+    "2026-12-20T00:00",
+    ["2026-12-20"],
+  ]) {
+    expect(periodIn({ from: invalid, to: "2026-12-31" })).toBeUndefined();
+    expect(periodIn({ from: "2026-12-01", to: invalid })).toBeUndefined();
   }
 });
 
@@ -59,6 +84,17 @@ test("the next period starts tomorrow at the latest", () => {
     expect(nextPeriod(month("2026-12"))).toEqual(isOffered ? month("2027-01") : undefined);
     expect(nextPeriod(year("2026"))).toEqual(isOffered ? year("2027") : undefined);
   }
+});
+
+test("a range has no arrows, and its last day decides where switching leads", () => {
+  const trip = custom("2025-12-28", "2026-01-05");
+  expect(previousPeriod(trip)).toBeUndefined();
+  expect(nextPeriod(trip)).toBeUndefined();
+  expect(toYear(trip)).toEqual(year("2026"));
+  // Not the current month, although it is the current year.
+  expect(toMonth(trip)).toEqual(month("2026-01"));
+  expect(toCustom(trip)).toEqual(trip);
+  expect(toCustom(month("2026-11"))).toEqual(custom("2026-11-01", "2026-11-30"));
 });
 
 test("switching keeps the year, and leads to its current or last month", () => {

@@ -1,25 +1,38 @@
-import { addMonths, currentMonth, daysOf, isMonth } from "./month";
+import { addMonths, currentMonth, daysOf, isMonth, monthOf } from "./month";
 
-/** What the analysis adds up. The value is as in the address, such as "2026-12" or "2026". */
-export type Period = { unit: "month" | "year"; value: string };
+/** What the analysis adds up. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
+export type Period =
+  | { unit: "month" | "year"; value: string }
+  | CustomPeriod;
+
+/** Both days are real ones, but the backend may still refuse the range. */
+export type CustomPeriod = { unit: "custom"; from: string; to: string };
 
 /** What an address may contain. Anyone can type anything there. */
 export type PeriodParams = {
   month?: string | string[];
   year?: string | string[];
+  from?: string | string[];
+  to?: string | string[];
 };
 
 /** The backend accepts no spendings before 2000. */
 const YEAR = /^20\d\d$/;
 
 /** Undefined if the address has no valid period. */
-export function periodIn({ month, year }: PeriodParams): Period | undefined {
+export function periodIn({
+  month,
+  year,
+  from,
+  to,
+}: PeriodParams): Period | undefined {
   if (isMonth(month)) {
     return { unit: "month", value: month };
   }
-  return typeof year === "string" && YEAR.test(year)
-    ? { unit: "year", value: year }
-    : undefined;
+  if (typeof year === "string" && YEAR.test(year)) {
+    return { unit: "year", value: year };
+  }
+  return isDate(from) && isDate(to) ? { unit: "custom", from, to } : undefined;
 }
 
 export function currentPeriod(): Period {
@@ -27,51 +40,79 @@ export function currentPeriod(): Period {
 }
 
 /** The address of the analysis of a period. */
-export function pathOfAnalysis({ unit, value }: Period): string {
-  return `/analysis?${unit}=${value}`;
+export function pathOfAnalysis(period: Period): string {
+  return period.unit === "custom"
+    ? `/analysis?from=${period.from}&to=${period.to}`
+    : `/analysis?${period.unit}=${period.value}`;
 }
 
 /** The first and last day of the period. */
-export function rangeOf({ unit, value }: Period): { from: string; to: string } {
+export function rangeOf(period: Period): { from: string; to: string } {
+  if (period.unit === "custom") {
+    return { from: period.from, to: period.to };
+  }
+  const { unit, value } = period;
   return unit === "month"
     ? daysOf(value)
     : { from: `${value}-01-01`, to: `${value}-12-31` };
 }
 
-/** Undefined before 2000. */
+/** Undefined before 2000, and for a custom range. */
 export function previousPeriod(period: Period): Period | undefined {
   return move(period, -1);
 }
 
-/** Undefined if it starts later than tomorrow, because the backend accepts no spendings after that day. */
+/**
+ * Undefined if it starts later than tomorrow, because the backend accepts no spendings after that day.
+ * Also undefined for a custom range.
+ */
 export function nextPeriod(period: Period): Period | undefined {
   const next = move(period, 1);
   return next && rangeOf(next).from <= tomorrow() ? next : undefined;
 }
 
-/** The year of a month. */
-export function toYear({ value }: Period): Period {
-  return { unit: "year", value: value.slice(0, 4) };
+/** The year of the last day. */
+export function toYear(period: Period): Period {
+  return { unit: "year", value: rangeOf(period).to.slice(0, 4) };
 }
 
-/** The current month in the current year, otherwise December. */
+/** The current month in the current year, otherwise the month of the last day. */
 export function toMonth(period: Period): Period {
-  if (period.unit === "month") {
-    return period;
-  }
   const current = currentMonth();
   return {
     unit: "month",
-    value: current.startsWith(period.value) ? current : `${period.value}-12`,
+    value:
+      period.unit === "year" && current.startsWith(period.value)
+        ? current
+        : monthOf(rangeOf(period).to),
   };
 }
 
-function move({ unit, value }: Period, count: number): Period | undefined {
+/** The same days as a range that people can change. */
+export function toCustom(period: Period): CustomPeriod {
+  return { unit: "custom", ...rangeOf(period) };
+}
+
+function move(period: Period, count: number): Period | undefined {
+  if (period.unit === "custom") {
+    return undefined;
+  }
+  const { unit, value } = period;
   return periodIn(
     unit === "month"
       ? { month: addMonths(value, count) }
       : { year: String(Number(value) + count) },
   );
+}
+
+/** A day that exists, in any year of four digits. */
+function isDate(text: unknown): text is string {
+  if (typeof text !== "string" || !/^\d{4}-\d\d-\d\d$/.test(text)) {
+    return false;
+  }
+  const date = new Date(text);
+  // 30 February becomes a day in March.
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }
 
 /** By the server's clock, like the current month. */

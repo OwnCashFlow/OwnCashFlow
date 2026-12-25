@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-1. [ ] Ranges in the rules for periods, with tests
-2. [ ] The fields, the refusal and the texts on the page, with tests
+1. [x] Ranges in the rules for periods, with tests
+2. [x] The fields, the refusal and the texts on the page, with tests
 3. [ ] End-to-end step, screenshots, `/code-review`, PR description
 
 ## Next step
 
-Step 1. The approach is in the PR.
+Step 3. Run `scripts/e2e`, take the screenshots, then `/code-review`.
 
 ## Notes for the next session
 

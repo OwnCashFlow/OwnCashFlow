@@ -49,24 +49,28 @@ export async function fetchSpendings(
   return data;
 }
 
-/** The total of a period and its parts. Runs on the server only. */
+/** The total of a period and its parts, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,
-): Promise<SummaryResponse> {
-  const { data, error } = await summary({
+): Promise<{ summary: SummaryResponse } | { refusal: string }> {
+  const { data, error, response } = await summary({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
     // No page shows the totals over time yet, so this only keeps the answer short.
     query: { ...rangeOf(period), interval: "MONTH" },
   });
+  // The backend knows the rules for ranges, and its reason is written for people.
+  if (response?.status === 400 && error?.detail) {
+    return { refusal: error.detail };
+  }
   if (!data) {
     throw new Error("Adding up the spendings at the backend failed.", {
       cause: error,
     });
   }
-  return data;
+  return { summary: data };
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
