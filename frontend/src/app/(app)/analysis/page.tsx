@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { fetchCategories } from "@/categories/categories";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { fetchMembers } from "@/household/members";
 import { requireSession } from "@/session/session";
-import { filtersIn, type FilterParams } from "@/spendings/filters";
+import { filtersIn, NO_CATEGORY, type FilterParams } from "@/spendings/filters";
 import {
   currentPeriod,
   pathOfPeriod,
@@ -15,11 +17,12 @@ import {
 } from "@/spendings/period";
 import { fetchSummary } from "@/spendings/spendings";
 import { FilterLine } from "../filter-line";
-import { loadFilterNames } from "../load-filter-names";
+import { filterNames } from "../filter-names";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
+import { FilterDialog } from "./filter-dialog";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
 
@@ -37,12 +40,15 @@ export default async function AnalysisPage({ searchParams }: Props) {
     redirect(pathOfPeriod("/analysis", currentPeriod(), filters));
   }
   const language = await getLocale();
-  const [result, filterNames] = await Promise.all([
+  const [result, categories, members] = await Promise.all([
     fetchSummary(household.id, period, filters),
-    loadFilterNames(household.id, filters, language),
+    fetchCategories(household.id, language),
+    fetchMembers(household.id, language),
   ]);
+  const names = await filterNames(filters, categories, members);
   const t = await getTranslations("analysis");
   const tMenu = await getTranslations("menu");
+  const tSpendings = await getTranslations("spendings");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
@@ -79,9 +85,23 @@ export default async function AnalysisPage({ searchParams }: Props) {
           filters={filters}
         />
       )}
-      {filterNames && (
+      <FilterDialog
+        period={period}
+        filters={filters}
+        // Old spendings can have archived categories and inactive members.
+        categories={[
+          ...categories.filter(({ archived }) => !archived),
+          { id: NO_CATEGORY, name: tSpendings("noCategory") },
+          ...categories.filter(({ archived }) => archived),
+        ].map(({ id, name }) => ({ id, name }))}
+        members={[
+          ...members.filter(({ active }) => active),
+          ...members.filter(({ active }) => !active),
+        ].map(({ userId, displayName }) => ({ id: userId, name: displayName }))}
+      />
+      {names && (
         <FilterLine
-          names={filterNames}
+          names={names}
           hrefWithout={pathOfPeriod("/analysis", period)}
         />
       )}

@@ -53,6 +53,9 @@ export const uk: Messages = {
     },
   },
   filters: {
+    title: "Фільтри",
+    clear: "Очистити",
+    apply: "Застосувати",
     remove: "Прибрати фільтри",
     unknownCategory: "Невідома категорія",
     unknownMember: "Невідомий учасник",

@@ -46,8 +46,11 @@ export const en = {
       custom: "No spendings in this period.",
     },
   },
-  /** For the line that names the filters of a page. */
+  /** For the dialog to choose filters and the line that names them. */
   filters: {
+    title: "Filters",
+    clear: "Clear",
+    apply: "Apply",
     remove: "Remove filters",
     unknownCategory: "Unknown category",
     unknownMember: "Unknown member",

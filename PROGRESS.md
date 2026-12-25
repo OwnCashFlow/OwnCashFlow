@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] The Filters dialog on the analysis page, with page tests
+- [x] The Filters dialog on the analysis page, with page tests
 - [ ] End-to-end test, screenshots, review
 
 ## Next step
