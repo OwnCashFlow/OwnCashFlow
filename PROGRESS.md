@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Filters, limit and date bounds in the backend, with tests and the generated description and client
+- [x] Filters, limit and date bounds in the backend, with tests and the generated description and client
 - [ ] Checks, code review, PR description
 
 ## Next step
 
-Add the filters to `SpendingController`, `SpendingService` and `SpendingRepository`.
+Run the frontend check, e2e and code review, then complete the PR description.
 
 ## Notes for the next session
 

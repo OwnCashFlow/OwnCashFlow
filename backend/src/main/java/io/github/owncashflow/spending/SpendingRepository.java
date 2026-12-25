@@ -41,14 +41,33 @@ class SpendingRepository {
                 .optional();
     }
 
-    /** By date, newest first. On the same day, the last one created comes first. Both dates are included. */
-    List<Spending> findBetween(UUID householdId, LocalDate from, LocalDate to) {
-        return jdbcClient.sql(SELECT + "AND s.spent_on BETWEEN :from AND :to ORDER BY s.spent_on DESC, s.id DESC")
+    /** By date, newest first. On the same day, the last one created comes first. Without a limit, all of them. */
+    List<Spending> findMatching(UUID householdId, SpendingFilter filter, @Nullable Integer limit) {
+        StatementSpec statement = jdbcClient.sql(SELECT + conditions(filter)
+                        + "ORDER BY s.spent_on DESC, s.id DESC" + (limit == null ? "" : " LIMIT :limit"))
                 .param("householdId", householdId)
-                .param("from", from)
-                .param("to", to)
-                .query(SpendingRepository::spending)
-                .list();
+                .param("from", filter.from())
+                .param("to", filter.to())
+                .param("categoryIds", filter.categoryIds())
+                .param("paidBy", filter.paidBy())
+                .param("limit", limit);
+        return statement.query(SpendingRepository::spending).list();
+    }
+
+    /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
+    private static String conditions(SpendingFilter filter) {
+        String conditions = "AND s.spent_on BETWEEN :from AND :to\n";
+        if (!filter.categoryIds().isEmpty()) {
+            conditions += filter.withoutCategory()
+                    ? "AND (s.category_id IN (:categoryIds) OR s.category_id IS NULL)\n"
+                    : "AND s.category_id IN (:categoryIds)\n";
+        } else if (filter.withoutCategory()) {
+            conditions += "AND s.category_id IS NULL\n";
+        }
+        if (!filter.paidBy().isEmpty()) {
+            conditions += "AND s.paid_by IN (:paidBy)\n";
+        }
+        return conditions;
     }
 
     /** The last ones created come first, because the IDs are in creation order. */

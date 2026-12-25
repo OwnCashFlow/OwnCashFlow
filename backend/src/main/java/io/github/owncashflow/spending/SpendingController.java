@@ -38,13 +38,21 @@ class SpendingController {
         this.spendingService = spendingService;
     }
 
-    /** Both dates are included. */
+    /**
+     * Newest date first. Both dates are included. A spending must match the categories and the payers, and any value
+     * matches within each of them. With a limit, only the newest ones.
+     */
     @GetMapping
     List<SpendingResponse> spendings(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "") List<UUID> categoryId,
+            @RequestParam(defaultValue = "false") boolean withoutCategory,
+            @RequestParam(defaultValue = "") List<UUID> paidBy,
+            @RequestParam(required = false) @Nullable Integer limit,
             @RequestAttribute Membership household) {
-        return spendingService.between(household.householdId(), from, to).stream()
+        SpendingFilter filter = new SpendingFilter(from, to, categoryId, withoutCategory, paidBy);
+        return spendingService.matching(household.householdId(), filter, limit).stream()
                 .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
                 .toList();
     }

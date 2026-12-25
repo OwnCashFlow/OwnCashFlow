@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -201,16 +202,56 @@ class SpendingEndpointTest {
                 .andExpect(jsonPath("$[1].category.name").value("Groceries"));
     }
 
+    @Test
+    void filtersByAnyOfTheCategoriesAndAnyOfThePayers() throws Exception {
+        TestUser sam = addToHouseholdOf(member);
+        TestUser kim = addToHouseholdOf(member);
+        UUID groceries = addCategory(member, "Groceries", false);
+        UUID hobbies = addCategory(member, "Hobbies", true);
+        UUID pets = addCategory(member, "Pets", false);
+        insert(member, groceries, "2026-12-01", "1");
+        insert(sam, groceries, "2026-12-02", "2");
+        insert(member, hobbies, "2026-12-03", "3");
+        insert(kim, pets, "2026-12-04", "4");
+        insert(sam, null, "2026-12-05", "5");
+        insert(member, null, "2026-12-06", "6");
+        testUsers.deactivate(kim);
+
+        expectAmounts("", "6.00", "5.00", "4.00", "3.00", "2.00", "1.00");
+        expectAmounts("&categoryId=" + groceries, "2.00", "1.00");
+        expectAmounts("&categoryId=" + groceries + "&categoryId=" + hobbies, "3.00", "2.00", "1.00");
+        expectAmounts("&withoutCategory=true", "6.00", "5.00");
+        expectAmounts("&withoutCategory=true&categoryId=" + pets, "6.00", "5.00", "4.00");
+        expectAmounts("&paidBy=" + sam.id() + "&paidBy=" + kim.id(), "5.00", "4.00", "2.00");
+        expectAmounts("&categoryId=" + groceries + "&paidBy=" + sam.id(), "2.00");
+        // The payer also counts for the spendings without a category.
+        expectAmounts("&withoutCategory=true&categoryId=" + groceries + "&paidBy=" + sam.id(), "5.00", "2.00");
+        expectAmounts("&limit=2", "6.00", "5.00");
+        expectAmounts("&limit=1&categoryId=" + groceries, "2.00");
+    }
+
+    /** The amounts of December 2026, in the order of the list. */
+    private void expectAmounts(String filters, String... amounts) throws Exception {
+        filtered(token, filters)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].amount", contains(amounts)));
+    }
+
     @ParameterizedTest
     @CsvSource({
             "from=2026-12-01, 400",
             "to=2026-12-31, 400",
             "from=2026-12-02&to=2026-12-01, 400",
             "from=2026-12-01&to=2026-12-01, 200",
-            "from=2024-01-01&to=2024-12-31, 200",
-            "from=2024-01-01&to=2025-01-01, 400",
+            "from=2000-01-01&to=2099-12-31, 200",
+            "from=1999-12-31&to=2026-12-01, 400",
+            "from=2026-12-01&to=2100-01-01, 400",
+            "from=2026-12-01&to=2026-12-31&limit=0, 400",
+            "from=2026-12-01&to=2026-12-31&limit=many, 400",
+            "from=2026-12-01&to=2026-12-31&categoryId=groceries, 400",
+            "from=2026-12-01&to=2026-12-31&paidBy=alex, 400",
     })
-    void aRangeNeedsBothDatesAndHasAtMost366Days(String query, int expected) throws Exception {
+    void refusesInvalidRangesLimitsAndFilters(String query, int expected) throws Exception {
         ResultActions answer = mockMvc.perform(get(spendingsOf(token) + "?" + query).header(TOKEN, token))
                 .andExpect(status().is(expected));
         if (expected == 400) {
@@ -246,6 +287,15 @@ class SpendingEndpointTest {
         for (ResultActions own : List.of(recent(otherToken), between(otherToken, "2026-12-01", "2026-12-31"))) {
             own.andExpect(jsonPath("$[*].paidBy.userId", contains(other.id().toString())));
         }
+        for (String nothing : List.of(
+                "&categoryId=" + otherCategory, "&categoryId=" + UUID.randomUUID(),
+                "&paidBy=" + other.id(), "&paidBy=" + UUID.randomUUID())) {
+            filtered(token, nothing).andExpect(status().isOk()).andExpect(content().json("[]", JsonCompareMode.STRICT));
+        }
+        // An ID of another household adds nothing to the own ones.
+        filtered(token, "&withoutCategory=true&categoryId=" + category + "&categoryId=" + otherCategory
+                + "&paidBy=" + member.id() + "&paidBy=" + other.id())
+                .andExpect(jsonPath("$[*].paidBy.userId", contains(member.id().toString())));
     }
 
     @Test
@@ -461,13 +511,19 @@ class SpendingEndpointTest {
         return mockMvc.perform(get(spendingsOf(token)).param("from", from).param("to", to).header(TOKEN, token));
     }
 
-    /** Past the API, which refuses dates after tomorrow. */
-    private void insert(TestUser payer, UUID category, String date, String amount) {
+    /** The spendings of December 2026 that match the filters, such as "&limit=1". */
+    private ResultActions filtered(String token, String filters) throws Exception {
+        return mockMvc.perform(get(spendingsOf(token) + "?from=2026-12-01&to=2026-12-31" + filters)
+                .header(TOKEN, token));
+    }
+
+    /** Past the API, which refuses dates after tomorrow. Without a category, it gets a note. */
+    private void insert(TestUser payer, @Nullable UUID category, String date, String amount) {
         jdbcClient.sql("""
                         INSERT INTO spending (household_id, paid_by, category_id, spent_on, amount, currency,
-                                              exchange_rate, rate_direction, base_amount)
-                        SELECT household_id, user_id, :category, :date::date, :amount::numeric, 'EUR',
-                               1, 'TO_BASE', :amount::numeric
+                                              exchange_rate, rate_direction, base_amount, note)
+                        SELECT household_id, user_id, :category::uuid, :date::date, :amount::numeric, 'EUR',
+                               1, 'TO_BASE', :amount::numeric, CASE WHEN :category::uuid IS NULL THEN 'Parcel' END
                         FROM household_member WHERE user_id = :payer
                         """)
                 .param("category", category)
