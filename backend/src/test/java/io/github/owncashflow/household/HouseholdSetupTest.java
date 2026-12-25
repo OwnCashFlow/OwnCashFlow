@@ -39,7 +39,6 @@ import org.springframework.test.web.servlet.ResultActions;
 class HouseholdSetupTest {
 
     private static final String SESSION = "/api/v1/session";
-    private static final String CATEGORIES = "/api/v1/categories";
     private static final String CURRENCIES = "/api/v1/currencies";
     private static final String TOKEN = "X-Auth-Token";
 
@@ -154,11 +153,11 @@ class HouseholdSetupTest {
         setUp(english, "Our home", "EUR", "Sam", "\"en\"").andExpect(status().isCreated());
         setUp(ukrainian, "Our home", "UAH", "Sam", "\"uk\"").andExpect(status().isCreated());
 
-        mockMvc.perform(get(CATEGORIES).header(TOKEN, english))
+        mockMvc.perform(get(categoriesOf(english)).header(TOKEN, english))
                 .andExpect(jsonPath("$[*].name", containsInAnyOrder(
                         "Clothing", "Eating out", "Education", "Entertainment", "Gifts", "Groceries",
                         "Health", "Household", "Housing", "Pets", "Transport", "Travel")));
-        mockMvc.perform(get(CATEGORIES).header(TOKEN, ukrainian))
+        mockMvc.perform(get(categoriesOf(ukrainian)).header(TOKEN, ukrainian))
                 .andExpect(jsonPath("$[*].name", containsInAnyOrder(
                         "Одяг", "Кафе й ресторани", "Освіта", "Розваги", "Подарунки", "Продукти",
                         "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі")));
@@ -196,12 +195,16 @@ class HouseholdSetupTest {
     /** The language is raw JSON, so that it can be something else than text. */
     private ResultActions setUp(
             String token, String name, String baseCurrency, String ownerDisplayName, String language) throws Exception {
-        return mockMvc.perform(post("/api/v1/household")
+        return mockMvc.perform(post("/api/v1/households")
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "%s", "baseCurrency": "%s", "ownerDisplayName": "%s", "language": %s}
                         """.formatted(name, baseCurrency, ownerDisplayName, language)));
+    }
+
+    private String categoriesOf(String token) throws Exception {
+        return TestUsers.householdPath(mockMvc, token) + "/categories";
     }
 
     private String tokenOf(TestUser user) throws Exception {

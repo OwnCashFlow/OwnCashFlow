@@ -42,7 +42,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @Import(TestUsers.class)
 class SpendingEndpointTest {
 
-    private static final String SPENDINGS = "/api/v1/spendings";
     private static final String TOKEN = "X-Auth-Token";
 
     @Autowired
@@ -212,7 +211,7 @@ class SpendingEndpointTest {
             "from=2024-01-01&to=2025-01-01, 400",
     })
     void aRangeNeedsBothDatesAndHasAtMost366Days(String query, int expected) throws Exception {
-        ResultActions answer = mockMvc.perform(get(SPENDINGS + "?" + query).header(TOKEN, token))
+        ResultActions answer = mockMvc.perform(get(spendingsOf(token) + "?" + query).header(TOKEN, token))
                 .andExpect(status().is(expected));
         if (expected == 400) {
             answer.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
@@ -424,11 +423,11 @@ class SpendingEndpointTest {
     }
 
     private ResultActions rates(String token) throws Exception {
-        return mockMvc.perform(get("/api/v1/exchange-rates").header(TOKEN, token));
+        return mockMvc.perform(get(TestUsers.householdPath(mockMvc, token) + "/exchange-rates").header(TOKEN, token));
     }
 
     private ResultActions add(String token, String spending) throws Exception {
-        return mockMvc.perform(post(SPENDINGS)
+        return mockMvc.perform(post(spendingsOf(token))
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(spending));
@@ -440,26 +439,26 @@ class SpendingEndpointTest {
     }
 
     private ResultActions one(String token, String id) throws Exception {
-        return mockMvc.perform(get(SPENDINGS + "/" + id).header(TOKEN, token));
+        return mockMvc.perform(get(spendingsOf(token) + "/" + id).header(TOKEN, token));
     }
 
     private ResultActions change(String token, String id, String spending) throws Exception {
-        return mockMvc.perform(put(SPENDINGS + "/" + id)
+        return mockMvc.perform(put(spendingsOf(token) + "/" + id)
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(spending));
     }
 
     private ResultActions delete(String token, String id) throws Exception {
-        return mockMvc.perform(MockMvcRequestBuilders.delete(SPENDINGS + "/" + id).header(TOKEN, token));
+        return mockMvc.perform(MockMvcRequestBuilders.delete(spendingsOf(token) + "/" + id).header(TOKEN, token));
     }
 
     private ResultActions recent(String token) throws Exception {
-        return mockMvc.perform(get(SPENDINGS + "/recent").header(TOKEN, token));
+        return mockMvc.perform(get(spendingsOf(token) + "/recent").header(TOKEN, token));
     }
 
     private ResultActions between(String token, String from, String to) throws Exception {
-        return mockMvc.perform(get(SPENDINGS).param("from", from).param("to", to).header(TOKEN, token));
+        return mockMvc.perform(get(spendingsOf(token)).param("from", from).param("to", to).header(TOKEN, token));
     }
 
     /** Past the API, which refuses dates after tomorrow. */
@@ -498,6 +497,10 @@ class SpendingEndpointTest {
                         """)
                 .params(name, archived, user.id())
                 .query(UUID.class).single();
+    }
+
+    private String spendingsOf(String token) throws Exception {
+        return TestUsers.householdPath(mockMvc, token) + "/spendings";
     }
 
     private String tokenOf(TestUser user) throws Exception {

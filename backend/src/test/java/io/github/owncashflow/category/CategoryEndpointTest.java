@@ -31,7 +31,6 @@ import org.springframework.test.web.servlet.ResultActions;
 @Import(TestUsers.class)
 class CategoryEndpointTest {
 
-    private static final String CATEGORIES = "/api/v1/categories";
     private static final String TOKEN = "X-Auth-Token";
 
     @Autowired
@@ -154,14 +153,14 @@ class CategoryEndpointTest {
     }
 
     private ResultActions add(String token, String name) throws Exception {
-        return mockMvc.perform(post(CATEGORIES)
+        return mockMvc.perform(post(categoriesOf(token))
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\": \"%s\"}".formatted(name)));
     }
 
     private ResultActions change(String token, UUID id, String body) throws Exception {
-        return mockMvc.perform(patch(CATEGORIES + "/{id}", id)
+        return mockMvc.perform(patch(categoriesOf(token) + "/{id}", id)
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
@@ -179,7 +178,11 @@ class CategoryEndpointTest {
     }
 
     private ResultActions list(String token) throws Exception {
-        return mockMvc.perform(get(CATEGORIES).header(TOKEN, token));
+        return mockMvc.perform(get(categoriesOf(token)).header(TOKEN, token));
+    }
+
+    private String categoriesOf(String token) throws Exception {
+        return TestUsers.householdPath(mockMvc, token) + "/categories";
     }
 
     private String tokenOf(TestUser user) throws Exception {

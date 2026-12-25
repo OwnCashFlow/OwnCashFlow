@@ -5,7 +5,7 @@ import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.spending.Spending.SpendingCategory;
 import io.github.owncashflow.spending.Spending.SpendingPayer;
 import io.github.owncashflow.spending.SpendingService.SpendingNotFoundException;
-import io.github.owncashflow.user.CurrentUser;
+import io.github.owncashflow.user.CurrentUser.Membership;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -14,22 +14,22 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The spendings of the caller's household. Every member can add, change and delete them, also those of others. */
+/** The spendings of a household. Every member can add, change and delete them, also those of others. */
 @RestController
-@RequestMapping("/api/v1/spendings")
+@RequestMapping("/api/v1/households/{householdId}/spendings")
 class SpendingController {
 
     private final SpendingService spendingService;
@@ -43,30 +43,28 @@ class SpendingController {
     List<SpendingResponse> spendings(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
-            @AuthenticationPrincipal CurrentUser user) {
-        return spendingService.between(user.membership().householdId(), from, to).stream()
-                .map(spending -> SpendingResponse.of(spending, user.membership().baseCurrency()))
+            @RequestAttribute Membership household) {
+        return spendingService.between(household.householdId(), from, to).stream()
+                .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
                 .toList();
     }
 
     @GetMapping("/recent")
-    List<SpendingResponse> recentSpendings(@AuthenticationPrincipal CurrentUser user) {
-        return spendingService.recent(user.membership().householdId()).stream()
-                .map(spending -> SpendingResponse.of(spending, user.membership().baseCurrency()))
+    List<SpendingResponse> recentSpendings(@RequestAttribute Membership household) {
+        return spendingService.recent(household.householdId()).stream()
+                .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    SpendingResponse addSpending(@RequestBody SpendingRequest spending, @AuthenticationPrincipal CurrentUser user) {
-        return SpendingResponse.of(
-                spendingService.add(user.membership(), spending), user.membership().baseCurrency());
+    SpendingResponse addSpending(@RequestBody SpendingRequest spending, @RequestAttribute Membership household) {
+        return SpendingResponse.of(spendingService.add(household, spending), household.baseCurrency());
     }
 
     @GetMapping("/{id}")
-    SpendingResponse spending(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser user) {
-        return SpendingResponse.of(
-                spendingService.find(user.membership().householdId(), id), user.membership().baseCurrency());
+    SpendingResponse spending(@PathVariable UUID id, @RequestAttribute Membership household) {
+        return SpendingResponse.of(spendingService.find(household.householdId(), id), household.baseCurrency());
     }
 
     /** Replaces everything, so what is missing in the request is removed. */
@@ -74,15 +72,14 @@ class SpendingController {
     SpendingResponse changeSpending(
             @PathVariable UUID id,
             @RequestBody SpendingRequest spending,
-            @AuthenticationPrincipal CurrentUser user) {
-        return SpendingResponse.of(
-                spendingService.change(user.membership(), id, spending), user.membership().baseCurrency());
+            @RequestAttribute Membership household) {
+        return SpendingResponse.of(spendingService.change(household, id, spending), household.baseCurrency());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteSpending(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser user) {
-        spendingService.delete(user.membership().householdId(), id);
+    void deleteSpending(@PathVariable UUID id, @RequestAttribute Membership household) {
+        spendingService.delete(household.householdId(), id);
     }
 
     @ExceptionHandler
