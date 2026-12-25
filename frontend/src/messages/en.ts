@@ -46,6 +46,12 @@ export const en = {
       custom: "No spendings in this period.",
     },
   },
+  /** For the line that names the filters of a page. */
+  filters: {
+    remove: "Remove filters",
+    unknownCategory: "Unknown category",
+    unknownMember: "Unknown member",
+  },
   analysis: {
     period: "Period",
     month: "Month",

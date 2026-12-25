@@ -10,6 +10,7 @@ import {
   type SummaryResponse,
 } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
+import { filterQuery, isId, type Filters } from "./filters";
 import { intervalOf, rangeOf, type Period } from "./period";
 
 /** Runs on the server only. The last ones the household entered, newest first, whatever their date. */
@@ -29,17 +30,18 @@ export async function fetchRecentSpendings(
   return data;
 }
 
-/** The newest spendings of a period, newest first, or why the backend refuses the range. Runs on the server only. */
+/** The newest matching spendings of a period, newest first, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSpendings(
   householdId: string,
   period: Period,
+  filters: Filters,
   limit: number,
 ): Promise<{ spendings: SpendingResponse[] } | { refusal: string }> {
   const { data, error, response } = await spendings({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: { ...rangeOf(period), limit },
+    query: { ...rangeOf(period), ...filterQuery(filters), limit },
   });
   // The backend knows the rules for ranges, and its reason is written for people.
   if (response?.status === 400 && error?.detail) {
@@ -53,16 +55,21 @@ export async function fetchSpendings(
   return { spendings: data };
 }
 
-/** The total of a period and its parts, or why the backend refuses the range. Runs on the server only. */
+/** The total of the matching spendings of a period and its parts, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,
+  filters: Filters,
 ): Promise<{ summary: SummaryResponse } | { refusal: string }> {
   const { data, error, response } = await summary({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: { ...rangeOf(period), interval: intervalOf(period) },
+    query: {
+      ...rangeOf(period),
+      ...filterQuery(filters),
+      interval: intervalOf(period),
+    },
   });
   // The backend knows the rules for ranges, and its reason is written for people.
   if (response?.status === 400 && error?.detail) {
@@ -76,15 +83,13 @@ export async function fetchSummary(
   return { summary: data };
 }
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
 /** Undefined if the household has no such spending. Runs on the server only. */
 export async function fetchSpending(
   householdId: string,
   id: string,
 ): Promise<SpendingResponse | undefined> {
   // Anything else in the address could lead to another endpoint, such as "recent".
-  if (!UUID.test(id)) {
+  if (!isId(id)) {
     return undefined;
   }
   const { data, error, response } = await spending({

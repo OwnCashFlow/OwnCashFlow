@@ -53,6 +53,9 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(owner.getByText("€82.63", { exact: true })).toBeVisible();
   await expect(owner.getByText("2 spendings", { exact: true })).toBeVisible();
 
+  await openFromMenu(owner, "Analysis");
+  await openCategory(owner);
+  await openFromMenu(owner, "Spendings");
   await editAndDeleteForeignSpending(owner);
   await analysePeriods(owner);
 
@@ -179,6 +182,24 @@ async function editAndDeleteForeignSpending(page: Page) {
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
 }
 
+/** Only the whole app proves that the backend understands the filters, and that Back leads to the analysis as it was. */
+async function openCategory(page: Page) {
+  await expect(page).toHaveURL(/\/analysis\?/);
+  const analysis = page.url();
+  await page.getByRole("link", { name: /Groceries/ }).click();
+  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
+  await expect(page.getByText("Groceries", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
+  // Without the filter, the other spending is there too.
+  await page.getByRole("link", { name: "Remove filters" }).click();
+  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(analysis);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/, /Eating out/]);
+}
+
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */
 async function analysePeriods(page: Page) {
   await openFromMenu(page, "Analysis");
@@ -227,6 +248,13 @@ async function analysePeriods(page: Page) {
   await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
   await expect(page.getByLabel("To", { exact: true })).toHaveValue(lastDay);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  // Removing the filters has to undo it too.
+  await page.goto(`${page.url()}&category=none`);
+  await expect(page.getByText("No spendings in this period.")).toBeVisible();
+  await page.getByLabel("From").fill("2000-06-15");
+  await page.getByRole("link", { name: "Remove filters" }).click();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
 }
 
 async function openFromMenu(page: Page, name: string) {
