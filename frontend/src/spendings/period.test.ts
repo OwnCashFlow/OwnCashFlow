@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  intervalOf,
   nextPeriod,
   periodIn,
   previousPeriod,
@@ -63,6 +64,25 @@ test("a range can be any two dates that exist", () => {
 test("a period has a first and last day", () => {
   expect(rangeOf(month("2024-02"))).toEqual({ from: "2024-02-01", to: "2024-02-29" });
   expect(rangeOf(year("2026"))).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+});
+
+test("a column is a day up to 62 days, a month up to three years, and otherwise a year", () => {
+  for (const [period, interval] of [
+    [month("2026-12"), "DAY"],
+    [custom("2026-07-01", "2026-08-31"), "DAY"],
+    [custom("2026-07-01", "2026-09-01"), "MONTH"],
+    [year("2026"), "MONTH"],
+    [custom("2023-12-25", "2026-12-24"), "MONTH"],
+    [custom("2023-12-25", "2026-12-25"), "YEAR"],
+    // No 29 February three years later.
+    [custom("2024-02-29", "2027-02-28"), "MONTH"],
+    [custom("2024-02-29", "2027-03-01"), "YEAR"],
+    // The backend refuses them, so any interval will do.
+    [custom("2026-12-20", "2026-12-10"), "DAY"],
+    [custom("9999-12-31", "9999-12-31"), "YEAR"],
+  ] as const) {
+    expect(intervalOf(period)).toBe(interval);
+  }
 });
 
 test("the periods before start in 2000", () => {

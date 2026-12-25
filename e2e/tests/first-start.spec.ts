@@ -183,6 +183,17 @@ async function analysePeriods(page: Page) {
   await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
   await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries.*€43\.10.*100\.0%/]);
+  // Only a real browser draws the chart. Days with nothing spent have no column.
+  const column = page.locator(".recharts-bar-rectangle path");
+  await expect(column).toHaveCount(1);
+  // At the line that marks the highest column.
+  await expect(
+    page.locator("[data-slot=chart]").getByText("€43.10"),
+  ).toBeVisible();
+  await column.click();
+  await expect(page.locator(".recharts-tooltip-wrapper")).toHaveText(
+    /^\w{3} \d{1,2} \w+€43\.10$/,
+  );
 
   await page.getByRole("button", { name: "Year" }).click();
   await expect(page).toHaveURL(/\/analysis\?year=\d{4}$/);

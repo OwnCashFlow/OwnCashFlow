@@ -20,6 +20,7 @@ import {
 import { fetchSummary } from "@/spendings/spendings";
 import { PeriodHeading } from "../period-heading";
 import { CategoryTotals } from "./category-totals";
+import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
 
 type Props = {
@@ -110,6 +111,11 @@ export default async function AnalysisPage({ searchParams }: Props) {
           </div>
           <CategoryTotals
             totals={result.summary.byCategory}
+            baseCurrency={household.baseCurrency}
+          />
+          <OverTime
+            totals={result.summary.overTime}
+            period={period}
             baseCurrency={household.baseCurrency}
           />
         </>
