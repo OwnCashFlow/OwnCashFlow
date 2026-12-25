@@ -248,6 +248,13 @@ async function analysePeriods(page: Page) {
   await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
   await expect(page.getByLabel("To", { exact: true })).toHaveValue(lastDay);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  // Removing the filters has to undo it too.
+  await page.goto(`${page.url()}&category=none`);
+  await expect(page.getByText("No spendings in this period.")).toBeVisible();
+  await page.getByLabel("From").fill("2000-06-15");
+  await page.getByRole("link", { name: "Remove filters" }).click();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
 }
 
 async function openFromMenu(page: Page, name: string) {

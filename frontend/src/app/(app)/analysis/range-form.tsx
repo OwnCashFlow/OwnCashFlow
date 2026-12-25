@@ -28,8 +28,8 @@ export function RangeForm({ period, filters }: Props) {
           <FieldLabel htmlFor={name}>{t(name)}</FieldLabel>
           <Input
             // A field someone has changed only follows the address, such as after Back, when it is new itself.
-            // Both are new with every range, so that they never show other days than the total is for.
-            key={pathOfPeriod("/analysis", period)}
+            // Both are new with every range and choice of filters, so that they never show other days than the total is for.
+            key={pathOfPeriod("/analysis", period, filters)}
             id={name}
             name={name}
             type="date"
