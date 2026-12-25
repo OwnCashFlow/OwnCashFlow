@@ -34,6 +34,11 @@ export function formatNumber(number: string, language: Language): string {
   return number.replace(".", separator ?? ".");
 }
 
+/** Turns "68.1" into "68,1%" where people write a comma. */
+export function formatPercentage(share: string, language: Language): string {
+  return `${formatNumber(share, language)}%`;
+}
+
 /** Turns "2026-12-20" into "20 Dec", with the year if it isn't the current one. */
 export function formatDay(date: string, language: Language): string {
   const isThisYear = date.startsWith(`${new Date().getFullYear()}-`);

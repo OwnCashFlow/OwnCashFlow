@@ -1,9 +1,6 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { SpendingResponse } from "@/api/generated";
-import { buttonVariants } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
 import { requireSession } from "@/session/session";
 import { formatMonth, formatWeekday } from "@/spendings/format";
@@ -14,6 +11,7 @@ import {
   pathOfMonth,
 } from "@/spendings/month";
 import { fetchSpendings } from "@/spendings/spendings";
+import { PeriodHeading } from "../period-heading";
 import { SpendingItem } from "../spending-item";
 
 type Props = {
@@ -41,34 +39,19 @@ export default async function SpendingsPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <div className="flex items-center justify-between gap-2">
-        {isMonth(previous) ? (
-          <Link
-            href={pathOfMonth(previous)}
-            aria-label={t("previousMonth")}
-            className={buttonVariants({ variant: "outline", size: "icon-lg" })}
-          >
-            <ChevronLeftIcon />
-          </Link>
-        ) : (
-          // Keeps the month in the middle.
-          <span className="size-9" />
-        )}
-        <h1 className="text-lg font-semibold">
-          {formatMonth(month, language)}
-        </h1>
-        {hasNext ? (
-          <Link
-            href={pathOfMonth(next)}
-            aria-label={t("nextMonth")}
-            className={buttonVariants({ variant: "outline", size: "icon-lg" })}
-          >
-            <ChevronRightIcon />
-          </Link>
-        ) : (
-          <span className="size-9" />
-        )}
-      </div>
+      <PeriodHeading
+        title={formatMonth(month, language)}
+        previous={
+          isMonth(previous)
+            ? { href: pathOfMonth(previous), label: t("previousMonth") }
+            : undefined
+        }
+        next={
+          hasNext
+            ? { href: pathOfMonth(next), label: t("nextMonth") }
+            : undefined
+        }
+      />
       {spendings.length === 0 && (
         <p className="text-muted-foreground">{t("noneInMonth")}</p>
       )}

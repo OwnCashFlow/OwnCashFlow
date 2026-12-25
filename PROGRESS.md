@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-1. [ ] Periods: reading the address, moving, switching between month and year, with tests
-2. [ ] The page, the menu entry and the texts, with tests
+1. [x] Periods: reading the address, moving, switching between month and year, with tests
+2. [x] The page, the menu entry and the texts, with tests
 3. [ ] End-to-end step, screenshots, `/code-review`, PR description
 
 ## Next step
 
-Step 1. The approach is in the PR.
+Step 3. The end-to-end step passes; screenshots, `/code-review` and the PR description are left.
 
 ## Notes for the next session
 

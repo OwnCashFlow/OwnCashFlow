@@ -4,11 +4,14 @@ import {
   recentSpendings,
   spending,
   spendings,
+  summary,
   type ExchangeRateResponse,
   type SpendingResponse,
+  type SummaryResponse,
 } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import { daysOf, type Month } from "./month";
+import { rangeOf, type Period } from "./period";
 
 /** Runs on the server only. The last ones the household entered, newest first, whatever their date. */
 export async function fetchRecentSpendings(
@@ -40,6 +43,26 @@ export async function fetchSpendings(
   });
   if (!data) {
     throw new Error("Reading the spendings from the backend failed.", {
+      cause: error,
+    });
+  }
+  return data;
+}
+
+/** The total of a period and its parts. Runs on the server only. */
+export async function fetchSummary(
+  householdId: string,
+  period: Period,
+): Promise<SummaryResponse> {
+  const { data, error } = await summary({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { householdId },
+    // No page shows the totals over time yet, so this only keeps the answer short.
+    query: { ...rangeOf(period), interval: "MONTH" },
+  });
+  if (!data) {
+    throw new Error("Adding up the spendings at the backend failed.", {
       cause: error,
     });
   }

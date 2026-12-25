@@ -52,6 +52,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
 
   await editAndDeleteForeignSpending(owner);
+  await analyseMonthAndYear(owner);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -174,6 +175,26 @@ async function editAndDeleteForeignSpending(page: Page) {
     .click();
   await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+}
+
+/** Only the real app proves that switching changes the address, and that Back and reloading follow it. */
+async function analyseMonthAndYear(page: Page) {
+  await openFromMenu(page, "Analysis");
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
+  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries.*€43\.10.*100\.0%/]);
+
+  await page.getByRole("button", { name: "Year" }).click();
+  await expect(page).toHaveURL(/\/analysis\?year=\d{4}$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^\d{4}$/ })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
+  await expect(page.getByRole("button", { name: "Month" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 }
 
 async function openFromMenu(page: Page, name: string) {
