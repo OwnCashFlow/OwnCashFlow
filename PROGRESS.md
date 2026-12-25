@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #99
+- **Branch:** feat/99-list-any-period
+- **Updated:** 2026-12-25
 
 ## Steps
 
-None.
+- [ ] `/spendings` takes a month, year or range, with the total, the number and the arrows of the analysis
+- [ ] The newest 200 entries, and Show more
+- [ ] End-to-end test, screenshots, review
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first open step above.
 
 ## Notes for the next session
 
