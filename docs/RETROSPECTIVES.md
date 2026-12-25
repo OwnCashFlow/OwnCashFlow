@@ -26,9 +26,18 @@ What each milestone taught us about working with agents. Newest first. `docs/WOR
 - The phone test kept its state in a comment on #102.
 - Screenshots led to two fixes in #116, and #111 and #112 measured their queries with 100,000 invented spendings.
 
+**The maintainer's view:** the milestone went fine. The backend code is clear to them, but they are not so confident reading frontend code. They want a full review of the tests once in a while.
+
+**Closed from v0.3:** the slow saving of foreign spendings never came back. It may have been the network.
+
+**Still open:** whether `v1.0` comes next. The maintainer first wants to discuss which features belong before it.
+
 **Changes**
 
 - `CLAUDE.md` names the mistake with forms and the address.
+- For the frontend, PRs give steps to try in the app instead of code to read.
+- The test clean-up covers the milestone's own tests. All tests are reviewed before `v1.0` and at least every fourth milestone.
+- `/plan-milestone` plans no checks on a real iPhone, because the maintainer has none. The changelog says so.
 - `/design` checks the API and the data model against what `docs/PRODUCT.md` lists for later.
 
 ## v0.3 Spendings (2026-12-24)

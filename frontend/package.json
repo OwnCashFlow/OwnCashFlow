@@ -1,6 +1,6 @@
 {
   "name": "owncashflow-frontend",
-  "version": "1.0.0-SNAPSHOT",
+  "version": "0.5.0-SNAPSHOT",
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
