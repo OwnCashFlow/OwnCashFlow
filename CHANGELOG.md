@@ -3,6 +3,36 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.4.0 (2026-12-25)
+
+Analysis: everyone in the household sees where the money went, by category and over time.
+
+### Added
+
+- An analysis page, in the menu after Spendings, with the total and the number of spendings of a month, a year or any other range of dates
+- Spending by category, largest first, with amounts and percentages. A tap on a category opens the spendings behind it
+- Spending over time as a chart by day, month or year, depending on the length of the period. A tap on a column shows its date and amount
+- Filters by category and by the member who paid, several at once. They also offer archived categories and inactive members
+- The total and the number of spendings above the list of spendings
+- The logo in the app, in the browser tab and as the icon on an iPhone's home screen. In the header it leads to the start page
+
+### Changed
+
+- The list of spendings can also show a year or any range of dates, when you open it from the analysis. It shows the newest 200 entries first, and "Show more" adds others
+- The paths of the API contain the household's ID, and the old paths are gone. This matters only if you call the API yourself
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone
+- After you correct a spending, the list shows the whole month of that spending, without the filters or the range you came from
+- There are no backup instructions yet. If you enter data you want to keep, back up the database yourself
+
+### Upgrading
+
+- **From 0.3.0:** no new `compose.yaml`, no new settings and no change to the database. If you set `APP_VERSION` in `.env`, change it to `0.4.0`. Then run `docker compose pull` and `docker compose up --detach --wait`. Reload pages that were open during the update.
+- **From 0.2.0:** the same steps. Also read the upgrade notes of 0.3.0 below about the categories.
+- **From 0.1.0:** also download `compose.yaml` again, and read the upgrade notes of 0.2.0 below about the first sign-in and HTTPS.
+
 ## 0.3.0 (2026-12-24)
 
 Spendings: everyone in the household logs them on their phone, in Ukrainian or English. There are no totals or charts yet.
