@@ -1,22 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #106
+- **Branch:** `feat/106-household-paths`
+- **Updated:** 2026-12-25
 
 ## Steps
 
-None.
+- [ ] Backend: new paths, membership check in one place, tests, generated description and client
+- [ ] Frontend: household ID from the session in all calls, tests
+- [ ] `scripts/check`, `scripts/e2e`, code review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Backend: `HouseholdAccess` in the `security` package.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+The approach is in the PR. The frontend doesn't compile between the first and the second step.
