@@ -2,6 +2,35 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.4 Analysis (2026-12-25)
+
+**Outcome:** goal met. All 13 issues closed, three of them added after planning, and `0.4.0` published. The maintainer tried a pre-release on a real Android phone and found no problems. Again not tried on an iPhone. The first ten issues, from the API paths to the logo, were merged within 2.5 hours.
+
+**Rework**
+
+- 13 of 16 merged PRs went through unchanged. The maintainer's input changed #93, #109 and #116: no limit on date ranges, the logo on the sign-in page too, and the same border fix on the home page.
+- `/code-review` led to fixes in six of the eleven feature PRs: #110, #111, #114, #115, #117 and #118.
+- Three of those fixes, in #114, #117 and #118, were for the same mistake: after going back or removing filters, a form or dialog still showed values that no longer matched the address.
+- No CI or release run failed. 14 CI runs were cancelled because a newer commit replaced them.
+
+**What didn't work**
+
+- The merged design left the household out of the API paths, although several households are on the list for later. The maintainer raised it after planning. It cost a design change (#107) and an extra issue (#106), but came before the new endpoints were built.
+- The test clean-up (#103) read every test and tried 32 deliberate faults, but removed only a few cases and made nothing measurably faster.
+- #112 still reset `PROGRESS.md` in a commit of its own.
+
+**Did the v0.3 changes help?** Yes.
+
+- No feature PR was over 500 changed lines without tests, generated files and shadcn/ui components. The largest had about 450.
+- Both pre-releases could be tagged without a PR for the version.
+- The phone test kept its state in a comment on #102.
+- Screenshots led to two fixes in #116, and #111 and #112 measured their queries with 100,000 invented spendings.
+
+**Changes**
+
+- `CLAUDE.md` names the mistake with forms and the address.
+- `/design` checks the API and the data model against what `docs/PRODUCT.md` lists for later.
+
 ## v0.3 Spendings (2026-12-24)
 
 **Outcome:** goal met. All 11 issues closed, `0.3.0` published and tried by the maintainer on a real Android phone, but not on an iPhone. Building the nine features took about 4 hours, spread over two days.
