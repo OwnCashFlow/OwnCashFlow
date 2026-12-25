@@ -59,5 +59,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 53 | The address of the analysis and of the list of spendings holds the period and the filters, as dates and IDs | Accepted | Back, reloading and bookmarks work, and nothing has to be stored |
 | 54 | Ranges of dates have no longest length, in the analysis and in the list of spendings. The list loads 200 entries at a time | Accepted | Totals over many years are wanted, and adding up ten years took 27 ms in a test |
 | 55 | Household data is under `/households/{householdId}/` in the API. Membership is checked in one place, and another household gives the same 404 as one that doesn't exist | Accepted | Several households later won't break the API, and every request says which household it means. Changing it is cheap while the frontend is the only client |
+| 56 | The original logo files are in `docs/logo/`, and the app gets copies of only the icons it uses. The coin's colour belongs to the logo and is not a theme colour | Accepted | One source for the README and the app, and unused files stay out of the image. The colour has too little contrast on white for text or buttons |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
