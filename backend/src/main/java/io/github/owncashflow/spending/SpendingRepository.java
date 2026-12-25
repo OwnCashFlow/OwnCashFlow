@@ -2,6 +2,7 @@ package io.github.owncashflow.spending;
 
 import io.github.owncashflow.spending.Spending.SpendingCategory;
 import io.github.owncashflow.spending.Spending.SpendingPayer;
+import io.github.owncashflow.spending.SpendingSummary.DailyTotal;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -52,6 +53,28 @@ class SpendingRepository {
                 .param("paidBy", filter.paidBy())
                 .param("limit", limit);
         return statement.query(SpendingRepository::spending).list();
+    }
+
+    /** What matches the filter, added up in the base currency by day and category. Categories are in creation order. */
+    List<DailyTotal> findDailyTotals(UUID householdId, SpendingFilter filter) {
+        return jdbcClient.sql("""
+                        SELECT s.spent_on, c.id AS category_id, c.name AS category_name,
+                               sum(s.base_amount) AS amount, count(*) AS count
+                        FROM spending s
+                        LEFT JOIN category c ON c.id = s.category_id
+                        WHERE s.household_id = :householdId
+                        """ + conditions(filter) + "GROUP BY s.spent_on, c.id ORDER BY c.id, s.spent_on")
+                .param("householdId", householdId)
+                .param("from", filter.from())
+                .param("to", filter.to())
+                .param("categoryIds", filter.categoryIds())
+                .param("paidBy", filter.paidBy())
+                .query((row, rowNumber) -> new DailyTotal(
+                        row.getObject("spent_on", LocalDate.class),
+                        category(row),
+                        row.getBigDecimal("amount"),
+                        row.getLong("count")))
+                .list();
     }
 
     /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
@@ -172,7 +195,6 @@ class SpendingRepository {
     }
 
     private static Spending spending(ResultSet row, int rowNumber) throws SQLException {
-        UUID categoryId = row.getObject("category_id", UUID.class);
         return new Spending(
                 row.getObject("id", UUID.class),
                 row.getObject("spent_on", LocalDate.class),
@@ -181,9 +203,14 @@ class SpendingRepository {
                 row.getBigDecimal("exchange_rate"),
                 RateDirection.valueOf(row.getString("rate_direction")),
                 row.getBigDecimal("base_amount"),
-                categoryId == null ? null : new SpendingCategory(categoryId, row.getString("category_name")),
+                category(row),
                 new SpendingPayer(row.getObject("paid_by", UUID.class), row.getString("payer_name")),
                 row.getString("note"));
+    }
+
+    private static @Nullable SpendingCategory category(ResultSet row) throws SQLException {
+        UUID id = row.getObject("category_id", UUID.class);
+        return id == null ? null : new SpendingCategory(id, row.getString("category_name"));
     }
 
     /** The values of a new or changed spending, which follow all rules. */

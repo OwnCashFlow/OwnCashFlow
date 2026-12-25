@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-1. [ ] `GET /spendings/summary` with its tests and the generated API description and client
+1. [x] `GET /spendings/summary` with its tests and the generated API description and client
 2. [ ] Speed with 100,000 invented spendings, `/code-review`, PR description
 
 ## Next step
 
-Step 1. The approach is in the PR.
+Step 2.
 
 ## Notes for the next session
 

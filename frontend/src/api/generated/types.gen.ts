@@ -25,6 +25,12 @@ export type Category = {
     name: string;
 };
 
+export type CategoryTotalResponse = {
+    amount: string;
+    category?: SpendingCategory | null;
+    share: string;
+};
+
 export type ChangeAccountRequest = {
     displayName: string;
 };
@@ -80,6 +86,11 @@ export type Member = {
 export type MemberWithPassword = {
     member: Member;
     temporaryPassword: string;
+};
+
+export type PeriodTotalResponse = {
+    amount: string;
+    start: string;
 };
 
 export type ProblemDetail = {
@@ -146,6 +157,13 @@ export type SpendingResponse = {
 export type StatusResponse = {
     schemaVersion: string;
     version: string;
+};
+
+export type SummaryResponse = {
+    byCategory: Array<CategoryTotalResponse>;
+    count: number;
+    overTime: Array<PeriodTotalResponse>;
+    total: string;
 };
 
 export type User = {
@@ -630,6 +648,44 @@ export type RecentSpendingsResponses = {
 };
 
 export type RecentSpendingsResponse = RecentSpendingsResponses[keyof RecentSpendingsResponses];
+
+export type SummaryData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query: {
+        from: string;
+        to: string;
+        interval: 'DAY' | 'MONTH' | 'YEAR';
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        paidBy?: Array<string>;
+    };
+    url: '/api/v1/households/{householdId}/spendings/summary';
+};
+
+export type SummaryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type SummaryError = SummaryErrors[keyof SummaryErrors];
+
+export type SummaryResponses = {
+    /**
+     * OK
+     */
+    200: SummaryResponse;
+};
+
+export type SummaryResponse2 = SummaryResponses[keyof SummaryResponses];
 
 export type DeleteSpendingData = {
     body?: never;
