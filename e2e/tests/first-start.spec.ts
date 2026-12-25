@@ -50,6 +50,8 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await owner.getByRole("link", { name: "All spendings" }).click();
   await expect(owner).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
+  await expect(owner.getByText("€82.63", { exact: true })).toBeVisible();
+  await expect(owner.getByText("2 spendings", { exact: true })).toBeVisible();
 
   await editAndDeleteForeignSpending(owner);
   await analysePeriods(owner);

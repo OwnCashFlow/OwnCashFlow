@@ -19,11 +19,6 @@ export function monthOf(date: string): Month {
   return date.slice(0, 7);
 }
 
-/** The address of the list of a month. */
-export function pathOfMonth(month: Month): string {
-  return `/spendings?month=${month}`;
-}
-
 /** Another month, a number of months later, or earlier if the number is negative. */
 export function addMonths(month: Month, count: number): Month {
   const [year, number] = month.split("-").map(Number);

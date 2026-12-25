@@ -1,24 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { getTranslations } from "next-intl/server";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { requireSession } from "@/session/session";
-import { formatAmount, formatMonth } from "@/spendings/format";
 import {
   currentPeriod,
-  nextPeriod,
-  pathOfAnalysis,
+  pathOfPeriod,
   periodIn,
-  previousPeriod,
   toCustom,
   toMonth,
   toYear,
-  type Period,
   type PeriodParams,
 } from "@/spendings/period";
 import { fetchSummary } from "@/spendings/spendings";
 import { PeriodHeading } from "../period-heading";
+import { PeriodTotal } from "../period-total";
+import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
@@ -32,21 +29,11 @@ export default async function AnalysisPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const period = periodIn(await searchParams);
   if (!period) {
-    redirect(pathOfAnalysis(currentPeriod()));
+    redirect(pathOfPeriod("/analysis", currentPeriod()));
   }
   const result = await fetchSummary(household.id, period);
-  const language = await getLocale();
   const t = await getTranslations("analysis");
-  const tSpendings = await getTranslations("spendings");
   const tMenu = await getTranslations("menu");
-  const isMonth = period.unit === "month";
-  const none = {
-    month: tSpendings("noneInMonth"),
-    year: t("noneInYear"),
-    custom: t("noneInRange"),
-  }[period.unit];
-  const target = (to: Period | undefined, label: string) =>
-    to && { href: pathOfAnalysis(to), label };
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
@@ -64,7 +51,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
             value={choice.unit}
             className="flex-1"
             nativeButton={false}
-            render={<Link href={pathOfAnalysis(choice)} />}
+            render={<Link href={pathOfPeriod("/analysis", choice)} />}
           >
             {t(choice.unit)}
           </ToggleGroupItem>
@@ -77,47 +64,30 @@ export default async function AnalysisPage({ searchParams }: Props) {
           <RangeForm period={period} />
         </>
       ) : (
-        <PeriodHeading
-          title={isMonth ? formatMonth(period.value, language) : period.value}
-          previous={target(
-            previousPeriod(period),
-            isMonth ? tSpendings("previousMonth") : t("previousYear"),
-          )}
-          next={target(
-            nextPeriod(period),
-            isMonth ? tSpendings("nextMonth") : t("nextYear"),
-          )}
-        />
+        <PeriodHeading page="/analysis" period={period} />
       )}
       {"refusal" in result ? (
-        <Alert variant="destructive" lang="en">
-          <AlertDescription>{result.refusal}</AlertDescription>
-        </Alert>
-      ) : result.summary.count === 0 ? (
-        <p className="text-muted-foreground">{none}</p>
+        <Refusal reason={result.refusal} />
       ) : (
         <>
-          <div>
-            <p className="text-3xl font-semibold wrap-anywhere tabular-nums">
-              {formatAmount(
-                result.summary.total,
-                household.baseCurrency,
-                language,
-              )}
-            </p>
-            <p className="text-muted-foreground">
-              {t("count", { count: result.summary.count })}
-            </p>
-          </div>
-          <CategoryTotals
-            totals={result.summary.byCategory}
-            baseCurrency={household.baseCurrency}
-          />
-          <OverTime
-            totals={result.summary.overTime}
+          <PeriodTotal
+            summary={result.summary}
             period={period}
             baseCurrency={household.baseCurrency}
           />
+          {result.summary.count > 0 && (
+            <>
+              <CategoryTotals
+                totals={result.summary.byCategory}
+                baseCurrency={household.baseCurrency}
+              />
+              <OverTime
+                totals={result.summary.overTime}
+                period={period}
+                baseCurrency={household.baseCurrency}
+              />
+            </>
+          )}
         </>
       )}
     </main>

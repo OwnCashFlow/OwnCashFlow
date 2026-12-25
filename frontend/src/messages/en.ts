@@ -31,9 +31,20 @@ export const en = {
   },
   spendings: {
     noCategory: "No category",
+    showMore: "Show more",
+  },
+  /** For the pages that show a period. */
+  period: {
     previousMonth: "Previous month",
     nextMonth: "Next month",
-    noneInMonth: "No spendings in this month.",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    count: "{count, plural, one {# spending} other {# spendings}}",
+    none: {
+      month: "No spendings in this month.",
+      year: "No spendings in this year.",
+      custom: "No spendings in this period.",
+    },
   },
   analysis: {
     period: "Period",
@@ -43,15 +54,10 @@ export const en = {
     from: "From",
     to: "To",
     show: "Show",
-    previousYear: "Previous year",
-    nextYear: "Next year",
-    count: "{count, plural, one {# spending} other {# spendings}}",
     byCategory: "By category",
     overTime: "Over time",
     date: "Date",
     amount: "Amount",
-    noneInYear: "No spendings in this year.",
-    noneInRange: "No spendings in this period.",
   },
   spendingForm: {
     addTitle: "Add spending",

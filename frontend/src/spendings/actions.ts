@@ -6,7 +6,8 @@ import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import type { RateDirection } from "./money";
-import { monthOf, pathOfMonth, type Month } from "./month";
+import { monthOf, type Month } from "./month";
+import { pathOfPeriod } from "./period";
 
 /** As entered, except that the numbers have a decimal point. */
 export type EnteredSpending = {
@@ -125,5 +126,8 @@ function leaveFor(month: Month): never {
   // The browser may have kept the lists without the change.
   revalidatePath("/", "layout");
   // Going back must not lead to the form again.
-  redirect(pathOfMonth(month), RedirectType.replace);
+  redirect(
+    pathOfPeriod("/spendings", { unit: "month", value: month }),
+    RedirectType.replace,
+  );
 }
