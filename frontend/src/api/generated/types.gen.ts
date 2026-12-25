@@ -539,6 +539,10 @@ export type SpendingsData = {
     query: {
         from: string;
         to: string;
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        paidBy?: Array<string>;
+        limit?: number | null;
     };
     url: '/api/v1/households/{householdId}/spendings';
 };

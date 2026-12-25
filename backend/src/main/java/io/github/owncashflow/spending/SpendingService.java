@@ -7,7 +7,6 @@ import io.github.owncashflow.spending.SpendingRepository.CheckedSpending;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -18,11 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 class SpendingService {
 
     private static final int RECENT = 20;
-    /** A leap year. */
-    private static final int MAX_DAYS = 366;
     /** Older rates are no useful suggestion. Two years still cover a trip once a year. */
     private static final int YEARS_OF_LAST_RATES = 2;
-    private static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
 
     private final SpendingRepository spendingRepository;
 
@@ -30,12 +26,12 @@ class SpendingService {
         this.spendingRepository = spendingRepository;
     }
 
-    /** Newest date first. Both dates are included. */
-    List<Spending> between(UUID householdId, LocalDate from, LocalDate to) {
-        if (from.isAfter(to) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
-            throw new InvalidInputException("The range must have 1 to " + MAX_DAYS + " days.");
+    /** Newest date first. Without a limit, all of them. */
+    List<Spending> matching(UUID householdId, SpendingFilter filter, @Nullable Integer limit) {
+        if (limit != null && limit < 1) {
+            throw new InvalidInputException("The limit must be at least 1.");
         }
-        return spendingRepository.findBetween(householdId, from, to);
+        return spendingRepository.findMatching(householdId, filter, limit);
     }
 
     /** The last ones entered, newest first, whatever their date. */
@@ -100,7 +96,8 @@ class SpendingService {
                 amount, rate.value(), rate.direction(), Currencies.decimals(household.baseCurrency()));
 
         // Tomorrow allows for people in time zones ahead of the server.
-        if (request.spentOn().isBefore(EARLIEST_DATE) || request.spentOn().isAfter(LocalDate.now().plusDays(1))) {
+        if (request.spentOn().isBefore(SpendingFilter.EARLIEST_DATE)
+                || request.spentOn().isAfter(LocalDate.now().plusDays(1))) {
             throw new InvalidInputException("The date must be between 1 January 2000 and today.");
         }
 

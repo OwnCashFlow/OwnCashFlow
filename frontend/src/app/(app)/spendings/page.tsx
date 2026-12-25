@@ -33,7 +33,8 @@ export default async function SpendingsPage({ searchParams }: Props) {
     fetchSpendings(household.id, month),
     // Later entries come from people whose clock is already in the next month.
     month < currentMonth() ||
-      fetchSpendings(household.id, next).then((later) => later.length > 0),
+      (isMonth(next) &&
+        fetchSpendings(household.id, next).then((later) => later.length > 0)),
   ]);
   const language = await getLocale();
   const t = await getTranslations("spendings");
