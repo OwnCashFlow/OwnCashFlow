@@ -18,7 +18,7 @@ import {
 } from "@/spendings/period";
 import { fetchSpendings, fetchSummary } from "@/spendings/spendings";
 import { FilterLine } from "../filter-line";
-import { loadFilterNames } from "../load-filter-names";
+import { loadFilterNames } from "../filter-names";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";

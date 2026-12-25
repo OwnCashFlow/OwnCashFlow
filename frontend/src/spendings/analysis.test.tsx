@@ -1,11 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
 import type { FilterParams } from "@/spendings/filters";
 import type { PeriodParams } from "@/spendings/period";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => ({ value: "a-session" }) }),
@@ -15,6 +17,7 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
+  useRouter: () => ({ push }),
 }));
 
 const SESSION = {
@@ -26,7 +29,20 @@ const NOTHING = { total: "0.00", count: 0, byCategory: [], overTime: [] };
 const DECEMBER = "from=2026-12-01&to=2026-12-31&interval=DAY";
 
 const HOUSING = "00000000-0000-7000-8000-0000000000c1";
+const GROCERIES = "00000000-0000-7000-8000-0000000000c2";
+const BOATS = "00000000-0000-7000-8000-0000000000c3";
 const SAM = "00000000-0000-7000-8000-000000000001";
+const ALEX = "00000000-0000-7000-8000-000000000002";
+
+const CATEGORIES = [
+  { id: BOATS, name: "Boats", archived: true },
+  { id: GROCERIES, name: "Groceries", archived: false },
+  { id: HOUSING, name: "Housing", archived: false },
+];
+const MEMBERS = [
+  { userId: SAM, displayName: "Sam", username: "sam", role: "OWNER", active: false },
+  { userId: ALEX, displayName: "Alex", username: "alex", role: "MEMBER", active: true },
+];
 
 /** By the range, filters and interval they are for. */
 let summaries: Record<string, unknown>;
@@ -54,9 +70,9 @@ beforeEach(async () => {
       : request.url === "/api/v1/session"
         ? SESSION
         : request.url === "/api/v1/households/9/categories"
-        ? [{ id: HOUSING, name: "Housing", archived: false }]
+        ? CATEGORIES
         : request.url === "/api/v1/households/9/members"
-        ? [{ userId: SAM, displayName: "Sam", username: "sam", role: "OWNER", active: true }]
+        ? MEMBERS
         : summaries[range ?? ""];
     response.writeHead(answer ? 200 : isSignedIn ? 404 : 401, {
       "Content-Type": answer ? "application/json" : "application/problem+json",
@@ -69,6 +85,7 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  push.mockClear();
   await stopBackend();
 });
 
@@ -256,6 +273,53 @@ test("filters in the address apply to the total, and stay with every link and ot
     ["category", "none"],
     ["member", SAM],
   ]);
+});
+
+/** The choices of a group in the dialog, with a mark before those chosen. */
+function choices(group: string) {
+  return within(screen.getByRole("group", { name: group }))
+    .getAllByRole("button")
+    .map(
+      (button) =>
+        (button.getAttribute("aria-pressed") === "true" ? "✓ " : "") +
+        button.textContent,
+    );
+}
+
+function tap(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+test("the dialog starts with the filters of the address and puts the new choice there", async () => {
+  const unknown = "00000000-0000-7000-8000-0000000000ff";
+  summaries[
+    `from=2025-01-01&to=2025-12-31&categoryId=${HOUSING}&categoryId=${unknown}&interval=MONTH`
+  ] = NOTHING;
+  await renderPage(analysis({ year: "2025", category: [HOUSING, unknown] }));
+  expect(screen.getByText("No spendings in this year.")).toBeDefined();
+  tap("Filters");
+  // Archived categories and inactive members come last.
+  expect(choices("Category")).toEqual(["Groceries", "✓ Housing", "No category", "Boats"]);
+  expect(choices("Paid by")).toEqual(["Alex", "Sam"]);
+
+  tap("Boats");
+  tap("No category");
+  tap("Sam");
+  tap("Alex");
+  tap("Housing");
+  tap("Apply");
+  // In the order on offer, and without the category that the dialog can't show.
+  expect(push.mock.lastCall).toEqual([
+    `/analysis?year=2025&category=none&category=${BOATS}&member=${ALEX}&member=${SAM}`,
+  ]);
+
+  // The page stays as it was here, so the dialog starts with its filters again.
+  tap("Filters");
+  expect(choices("Category")).toEqual(["Groceries", "✓ Housing", "No category", "Boats"]);
+  tap("Clear");
+  expect(choices("Category")).toEqual(["Groceries", "Housing", "No category", "Boats"]);
+  tap("Apply");
+  expect(push.mock.lastCall).toEqual(["/analysis?year=2025"]);
 });
 
 test("a range the backend refuses shows the reason and keeps the dates", async () => {

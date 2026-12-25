@@ -26,14 +26,12 @@ import {
   FieldGroup,
   FieldLabel,
   FieldSet,
-  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Currency } from "@/household/currencies";
 import {
   addSpending,
@@ -51,6 +49,7 @@ import {
   withDecimalPoint,
   type RateDirection,
 } from "@/spendings/money";
+import { ChoiceField } from "../choice-field";
 import { DeleteSpending } from "./delete-spending";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
@@ -278,27 +277,12 @@ export function SpendingForm({
                 </Field>
               )}
               {categories.length > 0 && (
-                <Field>
-                  <FieldTitle id="category-label">{t("category")}</FieldTitle>
-                  <ToggleGroup
-                    aria-labelledby="category-label"
-                    className="flex-wrap"
-                    variant="outline"
-                    size="lg"
-                    value={categoryId ? [categoryId] : []}
-                    onValueChange={([chosen]) => setCategoryId(chosen)}
-                  >
-                    {categories.map(({ id, name }) => (
-                      <ToggleGroupItem
-                        key={id}
-                        value={id}
-                        className="h-auto min-h-9 max-w-full py-1 text-base wrap-anywhere whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                      >
-                        {name}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </Field>
+                <ChoiceField
+                  label={t("category")}
+                  choices={categories}
+                  chosen={categoryId ? [categoryId] : []}
+                  onChange={([chosen]) => setCategoryId(chosen)}
+                />
               )}
               <Field>
                 <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
