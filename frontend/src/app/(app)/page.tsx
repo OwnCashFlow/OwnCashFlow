@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 import { requireSession } from "@/session/session";
 import { formatAmount } from "@/spendings/format";
 import { fetchRecentSpendings } from "@/spendings/spendings";
@@ -39,7 +40,8 @@ export default async function HomePage({ searchParams }: Props) {
       )}
       <Link
         href="/spendings/new"
-        className={buttonVariants({ size: "lg", className: "h-12 text-base" })}
+        // Without cn, the size and border of all buttons can win over the ones chosen here.
+        className={cn(buttonVariants({ size: "lg" }), "h-12 text-base")}
       >
         <PlusIcon />
         {t("addSpending")}
@@ -61,11 +63,10 @@ export default async function HomePage({ searchParams }: Props) {
         </ItemGroup>
         <Link
           href="/spendings"
-          className={buttonVariants({
-            variant: "outline",
-            size: "lg",
-            className: "h-12 text-base",
-          })}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "h-12 text-base",
+          )}
         >
           {t("allSpendings")}
         </Link>
