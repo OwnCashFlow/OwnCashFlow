@@ -3,27 +3,27 @@ package io.github.owncashflow.category;
 import io.github.owncashflow.category.CategoryService.CategoryExistsException;
 import io.github.owncashflow.category.CategoryService.CategoryNotFoundException;
 import io.github.owncashflow.input.InvalidInputException;
-import io.github.owncashflow.user.CurrentUser;
+import io.github.owncashflow.user.CurrentUser.Membership;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The categories of the caller's household. Every member can change them. */
+/** The categories of a household. Every member can change them. */
 @RestController
-@RequestMapping("/api/v1/categories")
+@RequestMapping("/api/v1/households/{householdId}/categories")
 class CategoryController {
 
     private final CategoryService categoryService;
@@ -33,22 +33,22 @@ class CategoryController {
     }
 
     @GetMapping
-    List<Category> categories(@AuthenticationPrincipal CurrentUser user) {
-        return categoryService.list(user.membership().householdId());
+    List<Category> categories(@RequestAttribute Membership household) {
+        return categoryService.list(household.householdId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Category addCategory(@RequestBody AddCategoryRequest category, @AuthenticationPrincipal CurrentUser user) {
-        return categoryService.add(user.membership().householdId(), category.name());
+    Category addCategory(@RequestBody AddCategoryRequest category, @RequestAttribute Membership household) {
+        return categoryService.add(household.householdId(), category.name());
     }
 
     @PatchMapping("/{id}")
     Category changeCategory(
             @PathVariable UUID id,
             @RequestBody ChangeCategoryRequest change,
-            @AuthenticationPrincipal CurrentUser user) {
-        return categoryService.change(user.membership().householdId(), id, change.name(), change.archived());
+            @RequestAttribute Membership household) {
+        return categoryService.change(household.householdId(), id, change.name(), change.archived());
     }
 
     @ExceptionHandler

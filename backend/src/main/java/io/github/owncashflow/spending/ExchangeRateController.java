@@ -1,13 +1,13 @@
 package io.github.owncashflow.spending;
 
-import io.github.owncashflow.user.CurrentUser;
+import io.github.owncashflow.user.CurrentUser.Membership;
 import java.time.LocalDate;
 import java.util.List;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The rates that the caller's household used last, as suggestions for its next spendings. */
+/** The rates that a household used last, as suggestions for its next spendings. */
 @RestController
 class ExchangeRateController {
 
@@ -17,9 +17,9 @@ class ExchangeRateController {
         this.spendingService = spendingService;
     }
 
-    @GetMapping("/api/v1/exchange-rates")
-    List<ExchangeRateResponse> exchangeRates(@AuthenticationPrincipal CurrentUser user) {
-        return spendingService.lastRates(user.membership()).stream()
+    @GetMapping("/api/v1/households/{householdId}/exchange-rates")
+    List<ExchangeRateResponse> exchangeRates(@RequestAttribute Membership household) {
+        return spendingService.lastRates(household).stream()
                 .map(ExchangeRateResponse::of)
                 .toList();
     }

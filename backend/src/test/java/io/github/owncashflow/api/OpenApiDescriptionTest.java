@@ -11,11 +11,15 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.media.UUIDSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.parameters.PathParameter;
 import io.swagger.v3.oas.models.servers.Server;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
@@ -77,7 +81,8 @@ class OpenApiDescriptionTest {
                             Signing in and changing the password return a new session ID in the X-Auth-Token \
                             response header. Send it in a request header of the same name. Without a valid session, every endpoint except the \
                             public ones answers 401. 403 comes with a code: password-change-required, \
-                            setup-required or not-allowed."""))
+                            setup-required or not-allowed. A household \
+                            that the caller doesn't belong to answers 404, as one that doesn't exist."""))
                     .servers(List.of(new Server().url("/")));
         }
 
@@ -89,6 +94,23 @@ class OpenApiDescriptionTest {
                 fields.remove("properties");
                 fields.put("code", new StringSchema());
             };
+        }
+
+        /** Adds the household to the paths. The access rules read it, so no controller has a parameter for it. */
+        @Bean
+        OpenApiCustomizer householdInPath() {
+            return openApi -> openApi.getPaths().forEach((path, endpoints) -> {
+                if (path.contains("{householdId}")) {
+                    endpoints.readOperations().forEach(operation -> {
+                        List<Parameter> parameters = new ArrayList<>();
+                        parameters.add(new PathParameter().name("householdId").schema(new UUIDSchema()));
+                        if (operation.getParameters() != null) {
+                            parameters.addAll(operation.getParameters());
+                        }
+                        operation.setParameters(parameters);
+                    });
+                }
+            });
         }
 
         /** Marks the fields of records as required, or as nullable if they are {@link Nullable}. */

@@ -7,7 +7,7 @@ import { addCategory } from "@/categories/actions";
 import { CategoryDialog } from "./category-dialog";
 
 /** A button that opens the dialog for a new category. */
-export function AddCategory() {
+export function AddCategory({ householdId }: { householdId: string }) {
   const t = useTranslations("categories");
   const [open, setOpen] = useState(false);
 
@@ -21,7 +21,7 @@ export function AddCategory() {
         onClose={() => setOpen(false)}
         title={t("addTitle")}
         submitLabel={t("add")}
-        save={addCategory}
+        save={(name) => addCategory(householdId, name)}
       />
     </>
   );

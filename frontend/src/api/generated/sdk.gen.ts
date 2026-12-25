@@ -36,10 +36,21 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
     }
 });
 
-export const categories = <ThrowOnError extends boolean = false>(options?: Options<CategoriesData, ThrowOnError>): RequestResult<CategoriesResponses, CategoriesErrors, ThrowOnError> => (options?.client ?? client).get<CategoriesResponses, CategoriesErrors, ThrowOnError>({ url: '/api/v1/categories', ...options });
+export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
+
+export const setUpHousehold = <ThrowOnError extends boolean = false>(options: Options<SetUpHouseholdData, ThrowOnError>): RequestResult<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError> => (options.client ?? client).post<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError>({
+    url: '/api/v1/households',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const categories = <ThrowOnError extends boolean = false>(options: Options<CategoriesData, ThrowOnError>): RequestResult<CategoriesResponses, CategoriesErrors, ThrowOnError> => (options.client ?? client).get<CategoriesResponses, CategoriesErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/categories', ...options });
 
 export const addCategory = <ThrowOnError extends boolean = false>(options: Options<AddCategoryData, ThrowOnError>): RequestResult<AddCategoryResponses, AddCategoryErrors, ThrowOnError> => (options.client ?? client).post<AddCategoryResponses, AddCategoryErrors, ThrowOnError>({
-    url: '/api/v1/categories',
+    url: '/api/v1/households/{householdId}/categories',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -48,7 +59,7 @@ export const addCategory = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 export const changeCategory = <ThrowOnError extends boolean = false>(options: Options<ChangeCategoryData, ThrowOnError>): RequestResult<ChangeCategoryResponses, ChangeCategoryErrors, ThrowOnError> => (options.client ?? client).patch<ChangeCategoryResponses, ChangeCategoryErrors, ThrowOnError>({
-    url: '/api/v1/categories/{id}',
+    url: '/api/v1/households/{householdId}/categories/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -56,23 +67,12 @@ export const changeCategory = <ThrowOnError extends boolean = false>(options: Op
     }
 });
 
-export const currencies = <ThrowOnError extends boolean = false>(options?: Options<CurrenciesData, ThrowOnError>): RequestResult<CurrenciesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CurrenciesResponses, unknown, ThrowOnError>({ url: '/api/v1/currencies', ...options });
+export const exchangeRates = <ThrowOnError extends boolean = false>(options: Options<ExchangeRatesData, ThrowOnError>): RequestResult<ExchangeRatesResponses, unknown, ThrowOnError> => (options.client ?? client).get<ExchangeRatesResponses, unknown, ThrowOnError>({ url: '/api/v1/households/{householdId}/exchange-rates', ...options });
 
-export const exchangeRates = <ThrowOnError extends boolean = false>(options?: Options<ExchangeRatesData, ThrowOnError>): RequestResult<ExchangeRatesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ExchangeRatesResponses, unknown, ThrowOnError>({ url: '/api/v1/exchange-rates', ...options });
-
-export const setUpHousehold = <ThrowOnError extends boolean = false>(options: Options<SetUpHouseholdData, ThrowOnError>): RequestResult<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError> => (options.client ?? client).post<SetUpHouseholdResponses, SetUpHouseholdErrors, ThrowOnError>({
-    url: '/api/v1/household',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-export const members = <ThrowOnError extends boolean = false>(options?: Options<MembersData, ThrowOnError>): RequestResult<MembersResponses, MembersErrors, ThrowOnError> => (options?.client ?? client).get<MembersResponses, MembersErrors, ThrowOnError>({ url: '/api/v1/household/members', ...options });
+export const members = <ThrowOnError extends boolean = false>(options: Options<MembersData, ThrowOnError>): RequestResult<MembersResponses, MembersErrors, ThrowOnError> => (options.client ?? client).get<MembersResponses, MembersErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/members', ...options });
 
 export const addMember = <ThrowOnError extends boolean = false>(options: Options<AddMemberData, ThrowOnError>): RequestResult<AddMemberResponses, AddMemberErrors, ThrowOnError> => (options.client ?? client).post<AddMemberResponses, AddMemberErrors, ThrowOnError>({
-    url: '/api/v1/household/members',
+    url: '/api/v1/households/{householdId}/members',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -81,7 +81,7 @@ export const addMember = <ThrowOnError extends boolean = false>(options: Options
 });
 
 export const changeMember = <ThrowOnError extends boolean = false>(options: Options<ChangeMemberData, ThrowOnError>): RequestResult<ChangeMemberResponses, ChangeMemberErrors, ThrowOnError> => (options.client ?? client).patch<ChangeMemberResponses, ChangeMemberErrors, ThrowOnError>({
-    url: '/api/v1/household/members/{userId}',
+    url: '/api/v1/households/{householdId}/members/{userId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -89,7 +89,33 @@ export const changeMember = <ThrowOnError extends boolean = false>(options: Opti
     }
 });
 
-export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({ url: '/api/v1/household/members/{userId}/password-reset', ...options });
+export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/members/{userId}/password-reset', ...options });
+
+export const spendings = <ThrowOnError extends boolean = false>(options: Options<SpendingsData, ThrowOnError>): RequestResult<SpendingsResponses, SpendingsErrors, ThrowOnError> => (options.client ?? client).get<SpendingsResponses, SpendingsErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/spendings', ...options });
+
+export const addSpending = <ThrowOnError extends boolean = false>(options: Options<AddSpendingData, ThrowOnError>): RequestResult<AddSpendingResponses, AddSpendingErrors, ThrowOnError> => (options.client ?? client).post<AddSpendingResponses, AddSpendingErrors, ThrowOnError>({
+    url: '/api/v1/households/{householdId}/spendings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const recentSpendings = <ThrowOnError extends boolean = false>(options: Options<RecentSpendingsData, ThrowOnError>): RequestResult<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError> => (options.client ?? client).get<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/spendings/recent', ...options });
+
+export const deleteSpending = <ThrowOnError extends boolean = false>(options: Options<DeleteSpendingData, ThrowOnError>): RequestResult<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/spendings/{id}', ...options });
+
+export const spending = <ThrowOnError extends boolean = false>(options: Options<SpendingData, ThrowOnError>): RequestResult<SpendingResponses, SpendingErrors, ThrowOnError> => (options.client ?? client).get<SpendingResponses, SpendingErrors, ThrowOnError>({ url: '/api/v1/households/{householdId}/spendings/{id}', ...options });
+
+export const changeSpending = <ThrowOnError extends boolean = false>(options: Options<ChangeSpendingData, ThrowOnError>): RequestResult<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError> => (options.client ?? client).put<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError>({
+    url: '/api/v1/households/{householdId}/spendings/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, SignOutErrors, ThrowOnError> => (options?.client ?? client).delete<SignOutResponses, SignOutErrors, ThrowOnError>({ url: '/api/v1/session', ...options });
 
@@ -97,32 +123,6 @@ export const session = <ThrowOnError extends boolean = false>(options?: Options<
 
 export const signIn = <ThrowOnError extends boolean = false>(options: Options<SignInData, ThrowOnError>): RequestResult<SignInResponses, SignInErrors, ThrowOnError> => (options.client ?? client).post<SignInResponses, SignInErrors, ThrowOnError>({
     url: '/api/v1/session',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-export const spendings = <ThrowOnError extends boolean = false>(options: Options<SpendingsData, ThrowOnError>): RequestResult<SpendingsResponses, SpendingsErrors, ThrowOnError> => (options.client ?? client).get<SpendingsResponses, SpendingsErrors, ThrowOnError>({ url: '/api/v1/spendings', ...options });
-
-export const addSpending = <ThrowOnError extends boolean = false>(options: Options<AddSpendingData, ThrowOnError>): RequestResult<AddSpendingResponses, AddSpendingErrors, ThrowOnError> => (options.client ?? client).post<AddSpendingResponses, AddSpendingErrors, ThrowOnError>({
-    url: '/api/v1/spendings',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-export const recentSpendings = <ThrowOnError extends boolean = false>(options?: Options<RecentSpendingsData, ThrowOnError>): RequestResult<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError> => (options?.client ?? client).get<RecentSpendingsResponses, RecentSpendingsErrors, ThrowOnError>({ url: '/api/v1/spendings/recent', ...options });
-
-export const deleteSpending = <ThrowOnError extends boolean = false>(options: Options<DeleteSpendingData, ThrowOnError>): RequestResult<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpendingResponses, DeleteSpendingErrors, ThrowOnError>({ url: '/api/v1/spendings/{id}', ...options });
-
-export const spending = <ThrowOnError extends boolean = false>(options: Options<SpendingData, ThrowOnError>): RequestResult<SpendingResponses, SpendingErrors, ThrowOnError> => (options.client ?? client).get<SpendingResponses, SpendingErrors, ThrowOnError>({ url: '/api/v1/spendings/{id}', ...options });
-
-export const changeSpending = <ThrowOnError extends boolean = false>(options: Options<ChangeSpendingData, ThrowOnError>): RequestResult<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError> => (options.client ?? client).put<ChangeSpendingResponses, ChangeSpendingErrors, ThrowOnError>({
-    url: '/api/v1/spendings/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -1,5 +1,6 @@
 package io.github.owncashflow.security;
 
+import io.github.owncashflow.security.HouseholdAccess.HouseholdNotFoundException;
 import io.github.owncashflow.user.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,10 +34,14 @@ class AccessProblems implements AuthenticationEntryPoint, AccessDeniedHandler {
         write(response, ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Sign in first."));
     }
 
-    /** Signed in, but not allowed. The code tells the client what to do next. */
+    /** Signed in, but not allowed. The code of a 403 tells the client what to do next. */
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
             throws IOException {
+        if (exception instanceof HouseholdNotFoundException) {
+            write(response, ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "You have no such household."));
+            return;
+        }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         ProblemDetail problem;
         if (authentication != null && authentication.getPrincipal() instanceof CurrentUser user && !user.isReady()) {

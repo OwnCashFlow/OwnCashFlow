@@ -1,9 +1,13 @@
 package io.github.owncashflow.user;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** Adds users with unique names, so that tests can share a database. Import it into a test. */
 @TestComponent
@@ -56,6 +60,13 @@ public class TestUsers {
                 .params(user.id(), role)
                 .update();
         return user;
+    }
+
+    /** The path of the household of the person signed in, with the ID from the session, as clients read it. */
+    public static String householdPath(MockMvc mockMvc, String token) throws Exception {
+        String session = mockMvc.perform(get("/api/v1/session").header("X-Auth-Token", token))
+                .andReturn().getResponse().getContentAsString();
+        return "/api/v1/households/" + JsonPath.read(session, "$.household.id");
     }
 
     public void deactivate(TestUser user) {

@@ -70,7 +70,7 @@ async function startBackendWith(categories: object[]) {
         role: "MEMBER",
       },
     },
-    "/api/v1/categories": categories,
+    "/api/v1/households/9/categories": categories,
   };
   await startBackend(
     async (request: IncomingMessage, response: ServerResponse) => {
@@ -145,7 +145,7 @@ test("adding asks for a name in a dialog, which is empty again the next time", a
   expect(await submitName("Hobby", "Add")).toBe("");
 
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  expect(changes).toEqual([["POST /api/v1/categories", { name: "Hobby" }]]);
+  expect(changes).toEqual([["POST /api/v1/households/9/categories", { name: "Hobby" }]]);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   const name = await screen.findByLabelText<HTMLInputElement>("Name");
@@ -167,8 +167,8 @@ test("renaming starts with the current name, and an error keeps what was entered
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(changes).toEqual([
-    ["PATCH /api/v1/categories/1", { name: "Hobbies" }],
-    ["PATCH /api/v1/categories/1", { name: "Animals" }],
+    ["PATCH /api/v1/households/9/categories/1", { name: "Hobbies" }],
+    ["PATCH /api/v1/households/9/categories/1", { name: "Animals" }],
   ]);
 });
 
@@ -194,8 +194,8 @@ test("a category can be archived, and an archived one restored", async () => {
   await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
 
   expect(changes).toEqual([
-    ["PATCH /api/v1/categories/1", { archived: true }],
-    ["PATCH /api/v1/categories/2", { archived: false }],
+    ["PATCH /api/v1/households/9/categories/1", { archived: true }],
+    ["PATCH /api/v1/households/9/categories/2", { archived: false }],
   ]);
 });
 
@@ -214,9 +214,9 @@ test("archiving over a lost connection opens a dialog with the reason", async ()
 test("a failed change says why", async () => {
   await startBackendWith([PETS]);
   const attempts = [
-    () => addCategory("Hobby"),
-    () => renameCategory("1", "Hobby"),
-    () => setCategoryArchived("1", true),
+    () => addCategory("9", "Hobby"),
+    () => renameCategory("9", "1", "Hobby"),
+    () => setCategoryArchived("9", "1", true),
   ];
   for (const attempt of attempts) {
     for (const status of [400, 404, 409]) {
@@ -228,7 +228,7 @@ test("a failed change says why", async () => {
   }
 
   await stopBackend();
-  expect(await addCategory("Hobby")).toEqual({
+  expect(await addCategory("9", "Hobby")).toEqual({
     error: expect.stringContaining("made anyway"),
   });
 });

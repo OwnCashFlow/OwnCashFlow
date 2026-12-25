@@ -55,6 +55,7 @@ import { DeleteSpending } from "./delete-spending";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
 type Props = {
+  householdId: string;
   /** In the order to offer them, with the base currency first. */
   currencies: Currency[];
   baseCurrency: string;
@@ -69,6 +70,7 @@ type Props = {
 };
 
 export function SpendingForm({
+  householdId,
   currencies,
   baseCurrency,
   lastRates,
@@ -165,7 +167,7 @@ export function SpendingForm({
     };
     startTransition(async () => {
       refreshOnLeaving.current = false;
-      const { error } = await save(spending?.id, {
+      const { error } = await save(householdId, spending?.id, {
         ...values,
         amount: withDecimalPoint(amount),
         ...(isForeign && {
@@ -347,7 +349,9 @@ export function SpendingForm({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
-              {spending && <DeleteSpending spending={spending} />}
+              {spending && (
+                <DeleteSpending householdId={householdId} spending={spending} />
+              )}
             </FieldGroup>
           </FieldSet>
         </form>
@@ -358,11 +362,14 @@ export function SpendingForm({
 
 /** A lost connection becomes an error to show, like every other failure. */
 async function save(
+  householdId: string,
   id: string | undefined,
   spending: EnteredSpending,
 ): Promise<{ error: string }> {
   try {
-    return await (id ? changeSpending(id, spending) : addSpending(spending));
+    return await (id
+      ? changeSpending(householdId, id, spending)
+      : addSpending(householdId, spending));
   } catch (error) {
     // Next.js redirects by throwing.
     unstable_rethrow(error);

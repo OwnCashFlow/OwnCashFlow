@@ -43,7 +43,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class MemberEndpointTest {
 
     private static final String SESSION = "/api/v1/session";
-    private static final String MEMBERS = "/api/v1/household/members";
     private static final String TOKEN = "X-Auth-Token";
 
     @Autowired
@@ -340,7 +339,7 @@ class MemberEndpointTest {
     }
 
     private ResultActions resetPassword(String token, UUID userId) throws Exception {
-        return mockMvc.perform(post(MEMBERS + "/{userId}/password-reset", userId).header(TOKEN, token));
+        return mockMvc.perform(post(membersOf(token) + "/{userId}/password-reset", userId).header(TOKEN, token));
     }
 
     private ResultActions setActive(String token, UUID userId, boolean active) throws Exception {
@@ -348,21 +347,25 @@ class MemberEndpointTest {
     }
 
     private ResultActions change(String token, UUID userId, String body) throws Exception {
-        return mockMvc.perform(patch(MEMBERS + "/{userId}", userId)
+        return mockMvc.perform(patch(membersOf(token) + "/{userId}", userId)
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
 
     private ResultActions list(String token) throws Exception {
-        return mockMvc.perform(get(MEMBERS).header(TOKEN, token));
+        return mockMvc.perform(get(membersOf(token)).header(TOKEN, token));
     }
 
     private ResultActions add(String token, String username, String displayName) throws Exception {
-        return mockMvc.perform(post(MEMBERS)
+        return mockMvc.perform(post(membersOf(token))
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\": \"%s\", \"displayName\": \"%s\"}".formatted(username, displayName)));
+    }
+
+    private String membersOf(String token) throws Exception {
+        return TestUsers.householdPath(mockMvc, token) + "/members";
     }
 
     private String tokenOf(TestUser user) throws Exception {

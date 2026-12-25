@@ -5,26 +5,26 @@ import io.github.owncashflow.household.MemberService.MemberNotFoundException;
 import io.github.owncashflow.household.MemberService.MemberWithPassword;
 import io.github.owncashflow.household.MemberService.UsernameTakenException;
 import io.github.owncashflow.input.InvalidInputException;
-import io.github.owncashflow.user.CurrentUser;
+import io.github.owncashflow.user.CurrentUser.Membership;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The people of the caller's household. The access rules let only the owner change anything here. */
+/** The people of a household. The access rules let only the owner change anything here. */
 @RestController
-@RequestMapping("/api/v1/household/members")
+@RequestMapping("/api/v1/households/{householdId}/members")
 class MemberController {
 
     private final MemberService memberService;
@@ -34,28 +34,28 @@ class MemberController {
     }
 
     @GetMapping
-    List<Member> members(@AuthenticationPrincipal CurrentUser user) {
-        return memberService.list(user.membership().householdId());
+    List<Member> members(@RequestAttribute Membership household) {
+        return memberService.list(household.householdId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     MemberWithPassword addMember(
-            @RequestBody AddMemberRequest member, @AuthenticationPrincipal CurrentUser user) {
-        return memberService.add(user.membership().householdId(), member.username(), member.displayName());
+            @RequestBody AddMemberRequest member, @RequestAttribute Membership household) {
+        return memberService.add(household.householdId(), member.username(), member.displayName());
     }
 
     @PatchMapping("/{userId}")
     Member changeMember(
             @PathVariable UUID userId,
             @RequestBody ChangeMemberRequest change,
-            @AuthenticationPrincipal CurrentUser user) {
-        return memberService.setActive(user.membership().householdId(), userId, change.active());
+            @RequestAttribute Membership household) {
+        return memberService.setActive(household.householdId(), userId, change.active());
     }
 
     @PostMapping("/{userId}/password-reset")
-    MemberWithPassword resetPassword(@PathVariable UUID userId, @AuthenticationPrincipal CurrentUser user) {
-        return memberService.resetPassword(user.membership().householdId(), userId);
+    MemberWithPassword resetPassword(@PathVariable UUID userId, @RequestAttribute Membership household) {
+        return memberService.resetPassword(household.householdId(), userId);
     }
 
     @ExceptionHandler

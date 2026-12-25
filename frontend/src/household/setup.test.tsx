@@ -66,7 +66,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         { code: "EUR", decimals: 2 },
       ],
     ],
-    "POST /api/v1/household": [setupStatus, { detail: "The reason." }],
+    "POST /api/v1/households": [setupStatus, { detail: "The reason." }],
   };
   const known = answers[`${request.method} ${request.url}`];
   const [status, content] =

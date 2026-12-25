@@ -5,7 +5,7 @@ import { SpendingForm } from "../spending-form";
 
 export default async function AddSpendingPage() {
   const { user, household } = await requireSession();
-  const form = await loadForm(household.baseCurrency, await getLocale());
+  const form = await loadForm(household, await getLocale());
   const t = await getTranslations("spendingForm");
 
   return (
