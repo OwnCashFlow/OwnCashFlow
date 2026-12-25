@@ -34,6 +34,14 @@ export function FilterDialog({ period, filters, categories, members }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(filters);
+  const address = pathOfPeriod("/analysis", period, filters);
+  const [lastAddress, setLastAddress] = useState(address);
+
+  if (address !== lastAddress) {
+    // Back can change the address behind the open dialog, whose choices belong to the one before.
+    setLastAddress(address);
+    setOpen(false);
+  }
 
   function apply() {
     setOpen(false);

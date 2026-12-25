@@ -205,7 +205,11 @@ async function filterAndOpenCategory(page: Page) {
   await page.goBack();
   await expect(page).toHaveURL(analysis);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  // Going back also closes the dialog, whose choices were for the page before.
+  await page.getByRole("button", { name: "Filters" }).click();
+  await expect(filters).toBeVisible();
   await page.goBack();
+  await expect(filters).toBeHidden();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/, /Eating out/]);
 }
 
