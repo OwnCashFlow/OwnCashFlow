@@ -12,13 +12,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Measure tests and durations before the change, and read every test
-- [ ] Remove or merge backend tests
+- [x] Remove or merge backend tests
 - [ ] Remove or merge frontend and end-to-end tests
 - [ ] Break the covered code on purpose, before and after, and measure again
 
 ## Next step
 
-Remove the backend cases listed in the PR's "Approach".
+Remove the frontend and end-to-end duplicates.
 
 ## Notes for the next session
 
