@@ -63,6 +63,11 @@ export function formatMonth(month: Month, language: Language): string {
   return format(month, language, { month: "long", year: "numeric" });
 }
 
+/** Turns "2026-12" into "Dec 26", which fits below a column. */
+export function formatShortMonth(month: Month, language: Language): string {
+  return format(month, language, { month: "short", year: "2-digit" });
+}
+
 function format(
   date: string,
   language: Language,

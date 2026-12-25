@@ -22,9 +22,9 @@ const SESSION = {
   household: { id: "9", name: "Our home", baseCurrency: "EUR", role: "MEMBER" },
 };
 const NOTHING = { total: "0.00", count: 0, byCategory: [], overTime: [] };
-const DECEMBER = "from=2026-12-01&to=2026-12-31";
+const DECEMBER = "from=2026-12-01&to=2026-12-31&interval=DAY";
 
-/** By the range they are for. */
+/** By the range and interval they are for. */
 let summaries: Record<string, unknown>;
 /** Why the backend refuses every range, if it does. */
 let refusal: string | undefined;
@@ -38,7 +38,7 @@ beforeEach(async () => {
   isSignedIn = true;
   await startBackend((request: IncomingMessage, response: ServerResponse) => {
     const range = request.url?.match(
-      /^\/api\/v1\/households\/9\/spendings\/summary\?(.*)&interval=MONTH$/,
+      /^\/api\/v1\/households\/9\/spendings\/summary\?(.*&interval=.*)$/,
     )?.[1];
     if (range && refusal) {
       response.writeHead(400, { "Content-Type": "application/problem+json" });
@@ -75,6 +75,15 @@ function categories() {
     .map((item) => item.textContent.replace(/\s/g, " "));
 }
 
+/** The rows of the table for screen readers, with ordinary spaces. The test environment can't lay out the chart. */
+function overTime() {
+  return screen
+    .getAllByRole("row")
+    .map((row) =>
+      [...row.children].map((cell) => cell.textContent.replace(/\s/g, " ")),
+    );
+}
+
 /** Where the arrows and the choice of the unit lead, by their names. */
 function targets() {
   return Object.fromEntries(
@@ -94,6 +103,11 @@ test("a month shows its total and the categories as the backend sorts them", asy
       { category: { id: "c1", name: "Housing" }, amount: "999999999000.00", share: "87.5" },
       { amount: "999.99", share: "12.5" },
     ],
+    overTime: [
+      { start: "2026-12-01", amount: "999999999000.00" },
+      { start: "2026-12-02", amount: "999.99" },
+      { start: "2026-12-03", amount: "0.00" },
+    ],
   };
   await renderPage(analysis({ month: "2026-12" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("December 2026");
@@ -103,7 +117,13 @@ test("a month shows its total and the categories as the backend sorts them", asy
     "Housing€999,999,999,000.0087.5%",
     "No category€999.9912.5%",
   ]);
-  const bars = document.querySelectorAll<HTMLElement>("[aria-hidden] > div");
+  expect(overTime()).toEqual([
+    ["Date", "Amount"],
+    ["Tue 1 December", "€999,999,999,000.00"],
+    ["Wed 2 December", "€999.99"],
+    ["Thu 3 December", "€0.00"],
+  ]);
+  const bars = document.querySelectorAll<HTMLElement>("[role=listitem] [aria-hidden] > div");
   expect([...bars].map((bar) => bar.style.width)).toEqual(["87.5%", "12.5%"]);
   expect(
     screen.getByRole("button", { name: "Month" }).getAttribute("aria-pressed"),
@@ -120,10 +140,14 @@ test("a month shows its total and the categories as the backend sorts them", asy
   await renderPage(analysis({ month: "2026-12" }), "uk");
   expect(screen.getByText("22 витрати")).toBeDefined();
   expect(categories()[1]).toBe("Без категорії999,99 EUR12,5%");
+  expect(overTime().slice(0, 2)).toEqual([
+    ["Дата", "Сума"],
+    ["вт, 1 грудня", "999 999 999 000,00 EUR"],
+  ]);
 });
 
 test("a year without spendings says so and can still be changed", async () => {
-  summaries["from=2025-01-01&to=2025-12-31"] = NOTHING;
+  summaries["from=2025-01-01&to=2025-12-31&interval=MONTH"] = NOTHING;
   await renderPage(analysis({ year: "2025" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2025");
   expect(screen.getByText("No spendings in this year.")).toBeDefined();
@@ -145,17 +169,22 @@ function dates(from: string, to: string) {
 }
 
 test("a range of any length shows its total below the two dates", async () => {
-  summaries["from=2016-05-20&to=2026-03-10"] = {
+  summaries["from=2016-05-20&to=2026-03-10&interval=YEAR"] = {
     ...NOTHING,
     total: "620.00",
     count: 1,
     byCategory: [
       { category: { id: "c1", name: "Housing" }, amount: "620.00", share: "100.0" },
     ],
+    overTime: [
+      { start: "2016-05-20", amount: "0.00" },
+      { start: "2017-01-01", amount: "620.00" },
+    ],
   };
   await renderPage(analysis({ from: "2016-05-20", to: "2026-03-10" }));
   expect(dates("From", "To")).toEqual(["2016-05-20", "2026-03-10"]);
   expect(categories()).toEqual(["Housing€620.00100.0%"]);
+  expect(overTime().slice(1)).toEqual([["2016", "€0.00"], ["2017", "€620.00"]]);
   expect(targets()).toEqual({
     Month: "/analysis?month=2026-03",
     Year: "/analysis?year=2026",
@@ -163,7 +192,7 @@ test("a range of any length shows its total below the two dates", async () => {
   });
   cleanup();
 
-  summaries["from=2016-05-20&to=2026-03-10"] = NOTHING;
+  summaries["from=2016-05-20&to=2026-03-10&interval=YEAR"] = NOTHING;
   await renderPage(analysis({ from: "2016-05-20", to: "2026-03-10" }), "uk");
   expect(dates("Від", "До")).toEqual(["2016-05-20", "2026-03-10"]);
   expect(screen.getByRole("button", { name: "Показати" })).toBeDefined();

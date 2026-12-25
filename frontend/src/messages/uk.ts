@@ -53,6 +53,9 @@ export const uk: Messages = {
     count:
       "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
     byCategory: "За категоріями",
+    overTime: "За часом",
+    date: "Дата",
+    amount: "Сума",
     noneInYear: "У цьому році витрат немає.",
     noneInRange: "За цей період витрат немає.",
   },
