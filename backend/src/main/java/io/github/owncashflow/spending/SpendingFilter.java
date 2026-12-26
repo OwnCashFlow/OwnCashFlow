@@ -24,4 +24,9 @@ record SpendingFilter(
             throw new InvalidInputException("The end of the range must not be before its start.");
         }
     }
+
+    /** Every date that a spending can have. */
+    static SpendingFilter ofAnyDate(List<UUID> categoryIds, boolean withoutCategory, List<UUID> paidBy) {
+        return new SpendingFilter(EARLIEST_DATE, LATEST_DATE, categoryIds, withoutCategory, paidBy);
+    }
 }

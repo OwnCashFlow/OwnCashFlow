@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Endpoint `GET /spendings/by-month` with tests, API description and client
+- [x] Endpoint `GET /spendings/by-month` with tests, API description and client
 - [ ] Page `/analysis/table` with the switch and the filters, with unit tests
 - [ ] End-to-end test at PC width, screenshots, review, PR description
 
 ## Next step
 
-The first step.
+The second step.
 
 ## Notes for the next session
 

@@ -332,6 +332,59 @@ class SpendingEndpointTest {
     }
 
     @Test
+    void addsUpAllYearsByMonthAndCategory() throws Exception {
+        String nothing = """
+                {"total": "0.00", "years": [], "categories": []}
+                """;
+        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json(nothing, JsonCompareMode.STRICT));
+
+        TestUser sam = addToHouseholdOf(member);
+        UUID groceries = addCategory(member, "Groceries", false);
+        UUID travel = addCategory(member, "Travel", true);
+        // The first and the last day of a month, and nothing in 2025.
+        insert(member, groceries, "2024-02-29", "10.10");
+        insert(sam, groceries, "2024-02-01", "0.20");
+        insert(member, groceries, "2024-12-31", "5");
+        insert(member, groceries, "2026-01-01", "20.05");
+        insert(sam, travel, "2026-01-31", "980");
+        insert(sam, null, "2027-01-01", "7.50");
+
+        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json("""
+                {"total": "1022.85",
+                 "years": [
+                   {"year": 2024, "amount": "15.30", "months": [
+                     {"month": "2024-02", "amount": "10.30"}, {"month": "2024-12", "amount": "5.00"}]},
+                   {"year": 2026, "amount": "1000.05", "months": [{"month": "2026-01", "amount": "1000.05"}]},
+                   {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}],
+                 "categories": [
+                   {"category": {"id": "%s", "name": "Travel"}, "amount": "980.00", "years": [
+                     {"year": 2026, "amount": "980.00", "months": [{"month": "2026-01", "amount": "980.00"}]}]},
+                   {"category": {"id": "%s", "name": "Groceries"}, "amount": "35.35", "years": [
+                     {"year": 2024, "amount": "15.30", "months": [
+                       {"month": "2024-02", "amount": "10.30"}, {"month": "2024-12", "amount": "5.00"}]},
+                     {"year": 2026, "amount": "20.05", "months": [{"month": "2026-01", "amount": "20.05"}]}]},
+                   {"amount": "7.50", "years": [
+                     {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}]}]}
+                """.formatted(travel, groceries), JsonCompareMode.STRICT));
+
+        byMonth(token, "?withoutCategory=true&categoryId=" + groceries + "&paidBy=" + sam.id())
+                .andExpect(content().json("""
+                        {"total": "7.70",
+                         "years": [
+                           {"year": 2024, "amount": "0.20", "months": [{"month": "2024-02", "amount": "0.20"}]},
+                           {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}],
+                         "categories": [
+                           {"amount": "7.50", "years": [
+                             {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}]},
+                           {"category": {"id": "%s", "name": "Groceries"}, "amount": "0.20", "years": [
+                             {"year": 2024, "amount": "0.20", "months": [{"month": "2024-02", "amount": "0.20"}]}]}]}
+                        """.formatted(groceries), JsonCompareMode.STRICT));
+        byMonth(token, "?paidBy=" + member.id() + "&categoryId=" + travel)
+                .andExpect(content().json(nothing, JsonCompareMode.STRICT));
+        byMonth(token, "?categoryId=").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aTotalOfZeroHasSharesOfZero() throws Exception {
         jdbcClient.sql("""
                         UPDATE household SET base_currency = 'JPY'
@@ -402,6 +455,11 @@ class SpendingEndpointTest {
                             {"total": "0.00", "count": 0, "byCategory": [],
                              "overTime": [{"start": "2026-12-01", "amount": "0.00"}]}
                             """, JsonCompareMode.STRICT));
+            byMonth(token, "?" + nothing.substring(1))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            {"total": "0.00", "years": [], "categories": []}
+                            """, JsonCompareMode.STRICT));
         }
         // An ID of another household adds nothing to the own ones.
         String ownAndForeign = "&withoutCategory=true&categoryId=" + category + "&categoryId=" + otherCategory
@@ -413,10 +471,16 @@ class SpendingEndpointTest {
             summary(token, december + own)
                     .andExpect(jsonPath("$.count").value(1))
                     .andExpect(jsonPath("$.byCategory[*].category.id", contains(category.toString())));
+            byMonth(token, own.isEmpty() ? "" : "?" + own.substring(1))
+                    .andExpect(jsonPath("$.total").value("43.10"))
+                    .andExpect(jsonPath("$.categories[*].category.id", contains(category.toString())));
         }
         summary(otherToken, december)
                 .andExpect(jsonPath("$.count").value(1))
                 .andExpect(jsonPath("$.byCategory[*].category.id", contains(otherCategory.toString())));
+        byMonth(otherToken, "")
+                .andExpect(jsonPath("$.total").value("43.10"))
+                .andExpect(jsonPath("$.categories[*].category.id", contains(otherCategory.toString())));
     }
 
     @Test
@@ -581,7 +645,7 @@ class SpendingEndpointTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    void theSummaryStaysOutOfTheDebugLog(CapturedOutput output) throws Exception {
+    void totalsStayOutOfTheDebugLog(CapturedOutput output) throws Exception {
         String secret = "Surprise" + UUID.randomUUID();
         insert(member, addCategory(member, secret, false), "2026-12-20", "98765.43");
         LoggingSystem logging = LoggingSystem.get(getClass().getClassLoader());
@@ -590,11 +654,14 @@ class SpendingEndpointTest {
         try {
             summary(token, "from=2026-12-20&to=2026-12-20&interval=DAY")
                     .andExpect(jsonPath("$.total").value("98765.43"));
+            byMonth(token, "").andExpect(jsonPath("$.total").value("98765.43"));
         } finally {
             logging.setLogLevel("org.springframework.web", null);
         }
 
-        assertTrue(output.getAll().contains("SummaryResponse[]"), "The response wasn't logged at all.");
+        for (String response : List.of("SummaryResponse[]", "ByMonthResponse[]")) {
+            assertTrue(output.getAll().contains(response), response + " wasn't logged at all.");
+        }
         assertFalse(output.getAll().contains(secret), "The log contains the category.");
         assertFalse(output.getAll().contains("98765.43"), "The log contains the amount.");
     }
@@ -660,6 +727,11 @@ class SpendingEndpointTest {
 
     private ResultActions summary(String token, String query) throws Exception {
         return mockMvc.perform(get(spendingsOf(token) + "/summary?" + query).header(TOKEN, token));
+    }
+
+    /** The filters start with a question mark, unless there are none. */
+    private ResultActions byMonth(String token, String filters) throws Exception {
+        return mockMvc.perform(get(spendingsOf(token) + "/by-month" + filters).header(TOKEN, token));
     }
 
     /** Past the API, which refuses dates after tomorrow. Without a category, it gets a note. */

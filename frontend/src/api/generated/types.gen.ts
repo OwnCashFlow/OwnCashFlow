@@ -19,6 +19,12 @@ export type AddMemberRequest = {
     username: string;
 };
 
+export type ByMonthResponse = {
+    categories: Array<CategoryYearsResponse>;
+    total: string;
+    years: Array<YearTotalResponse>;
+};
+
 export type Category = {
     archived: boolean;
     id: string;
@@ -29,6 +35,12 @@ export type CategoryTotalResponse = {
     amount: string;
     category?: SpendingCategory | null;
     share: string;
+};
+
+export type CategoryYearsResponse = {
+    amount: string;
+    category?: SpendingCategory | null;
+    years: Array<YearTotalResponse>;
 };
 
 export type ChangeAccountRequest = {
@@ -86,6 +98,11 @@ export type Member = {
 export type MemberWithPassword = {
     member: Member;
     temporaryPassword: string;
+};
+
+export type MonthTotalResponse = {
+    amount: string;
+    month: string;
 };
 
 export type PeriodTotalResponse = {
@@ -170,6 +187,12 @@ export type User = {
     displayName: string;
     id: string;
     username: string;
+};
+
+export type YearTotalResponse = {
+    amount: string;
+    months: Array<MonthTotalResponse>;
+    year: number;
 };
 
 export type ChangeAccountData = {
@@ -617,6 +640,41 @@ export type AddSpendingResponses = {
 };
 
 export type AddSpendingResponse = AddSpendingResponses[keyof AddSpendingResponses];
+
+export type SpendingsByMonthData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: {
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        paidBy?: Array<string>;
+    };
+    url: '/api/v1/households/{householdId}/spendings/by-month';
+};
+
+export type SpendingsByMonthErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type SpendingsByMonthError = SpendingsByMonthErrors[keyof SpendingsByMonthErrors];
+
+export type SpendingsByMonthResponses = {
+    /**
+     * OK
+     */
+    200: ByMonthResponse;
+};
+
+export type SpendingsByMonthResponse = SpendingsByMonthResponses[keyof SpendingsByMonthResponses];
 
 export type RecentSpendingsData = {
     body?: never;
