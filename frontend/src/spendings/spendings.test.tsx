@@ -791,6 +791,35 @@ test("after Save and add another, only the amount and note are cleared", async (
   expect(screen.queryByRole("status")).toBeNull();
 });
 
+test("what others change meanwhile doesn't replace the kept rate, or the payer unnoticed", async () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const members = answers["/api/v1/households/9/members"] as { active: boolean }[];
+  members[2].active = true;
+  const { rerender } = await renderPage(AddSpendingPage);
+  enter("Amount", "100");
+  await chooseCurrency("Currency", "USD");
+  enter("Paid by", "3");
+  fireEvent.click(screen.getByRole("button", { name: "Save and add another" }));
+  await screen.findByRole("status");
+
+  // Next.js then renders the page again with the current data.
+  members[2].active = false;
+  answers["/api/v1/households/9/exchange-rates"] = [
+    { currency: "USD", rate: "0.02", direction: "FROM_BASE", spentOn: "2026-12-24" },
+  ];
+  rerender(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await AddSpendingPage()}
+    </NextIntlClientProvider>,
+  );
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Rate: 1 USD in UAH").value,
+  ).toBe("41.25");
+  expect(screen.getByText("Rate from 12 Dec")).toBeDefined();
+  // The person signed in, not the first member.
+  expect(shown()).toEqual(["", "", "2026-12-24", "2"]);
+});
+
 test("over a lost connection the values stay, and the spending may have been saved", async () => {
   await renderPage(AddSpendingPage);
   enter("Amount", "5");

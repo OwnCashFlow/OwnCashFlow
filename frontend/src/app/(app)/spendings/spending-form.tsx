@@ -92,6 +92,8 @@ export function SpendingForm({
   const [direction, setDirection] = useState<RateDirection>(
     spending?.rateDirection ?? "TO_BASE",
   );
+  // The last rate used for the spending before. A later one from someone else must not replace it unnoticed.
+  const [keptRate, setKeptRate] = useState<ExchangeRateResponse>();
   const [categoryId, setCategoryId] = useState(spending?.category?.id);
   const [spentOn, setSpentOn] = useState(spending?.spentOn);
   // React resets the other fields after an attempt, so they get what was entered as their new defaults.
@@ -109,6 +111,10 @@ export function SpendingForm({
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
   // After adding a spending, the form has the current categories, and the chosen one may be archived by now.
   const chosenCategory = categories.find(({ id }) => id === categoryId);
+  // The same goes for the payer, who may be inactive by now. The browser would show the first member instead.
+  const paidBy = members.some((member) => member.userId === entered.paidBy)
+    ? entered.paidBy
+    : userId;
   const isForeign = currency !== baseCurrency;
   const known = knownRate(currency);
   const suggested =
@@ -132,6 +138,12 @@ export function SpendingForm({
           direction: spending.rateDirection,
           spentOn: undefined,
         }
+      : lastRate(code);
+  }
+
+  function lastRate(code: string) {
+    return keptRate?.currency === code
+      ? keptRate
       : lastRates.find((last) => last.currency === code);
   }
 
@@ -193,6 +205,7 @@ export function SpendingForm({
       if ("added" in result) {
         startTransition(() => {
           setAmount("");
+          setKeptRate(typedRate === undefined ? lastRate(currency) : undefined);
           setEntered({ ...values, note: "" });
           setError(undefined);
           setAdded(result.added);
@@ -334,11 +347,11 @@ export function SpendingForm({
                   {/* Safari on iPhones zooms in on fields with smaller text. */}
                   <NativeSelect
                     // A select only follows a new default when it is new itself.
-                    key={entered.paidBy}
+                    key={paidBy}
                     id="paid-by"
                     name="paidBy"
                     className="w-full *:[select]:text-base md:*:[select]:text-sm"
-                    defaultValue={entered.paidBy}
+                    defaultValue={paidBy}
                   >
                     {members.map(({ userId, displayName }) => (
                       <NativeSelectOption key={userId} value={userId}>
