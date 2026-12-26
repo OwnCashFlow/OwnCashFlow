@@ -106,6 +106,9 @@ export const uk: Messages = {
     chooseCurrency: "Виберіть…",
     baseCurrencyRule:
       "Ця валюта буде використовуватися для звітів. Змінити її пізніше неможливо.",
+    categoryLanguage: "Мова перших категорій",
+    categoryLanguageRule:
+      "Категорії можна перейменувати пізніше. Вони не змінюються разом із мовою інтерфейсу.",
     submit: "Завершити",
   },
   password: {

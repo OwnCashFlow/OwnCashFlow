@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,13 +18,16 @@ import {
 } from "@/components/ui/native-select";
 import { setUpHousehold } from "@/household/actions";
 import type { Currency } from "@/household/currencies";
+import { LANGUAGES } from "@/i18n/language";
 
 export function SetupForm({ currencies }: { currencies: Currency[] }) {
   const t = useTranslations("setup");
+  const language = useLocale();
   const [state, action, pending] = useActionState(setUpHousehold, {
     ownerDisplayName: "",
     name: "",
     baseCurrency: "",
+    language,
   });
 
   return (
@@ -80,6 +83,30 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
               </NativeSelect>
               <FieldDescription id="base-currency-rule">
                 {t("baseCurrencyRule")}
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="category-language">
+                {t("categoryLanguage")}
+              </FieldLabel>
+              <NativeSelect
+                // Like the base currency, it has to be new to follow a new default.
+                key={state.language}
+                id="category-language"
+                name="language"
+                className="w-full *:[select]:text-base md:*:[select]:text-sm"
+                aria-describedby="category-language-rule"
+                required
+                defaultValue={state.language}
+              >
+                {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <NativeSelectOption key={code} value={code} lang={code}>
+                    {name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <FieldDescription id="category-language-rule">
+                {t("categoryLanguageRule")}
               </FieldDescription>
             </Field>
             <Button type="submit" size="lg" disabled={pending}>

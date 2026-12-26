@@ -7,12 +7,12 @@
 
 ## Steps
 
-- [ ] Select in the setup form, sent to the backend, with texts, tests and `docs/design/v0.3.md`
+- [x] Select in the setup form, sent to the backend, with texts, tests and `docs/design/v0.3.md`
 - [ ] End-to-end test, screenshots, code review, PR description
 
 ## Next step
 
-The select in the setup form.
+Run `scripts/e2e`, then look at screenshots at 360 px in both languages.
 
 ## Notes for the next session
 

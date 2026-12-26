@@ -100,6 +100,9 @@ export const en = {
     baseCurrency: "Base currency",
     chooseCurrency: "Choose…",
     baseCurrencyRule: "Reports use this currency. You can't change it later.",
+    categoryLanguage: "Language of the first categories",
+    categoryLanguageRule:
+      "You can rename the categories later. They don't change with the language of the interface.",
     submit: "Finish",
   },
   password: {

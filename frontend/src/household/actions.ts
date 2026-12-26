@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
 import type { MemberWithPassword, ProblemDetail } from "@/api/generated";
+import type { Language } from "@/i18n/language";
 import { sessionHeaders } from "@/session/session";
 
 /** What was entered, so that the form can show it again next to the error. */
@@ -12,6 +12,8 @@ export type SetUpHouseholdState = {
   ownerDisplayName: string;
   name: string;
   baseCurrency: string;
+  /** Of the first categories, whatever the language of the interface. */
+  language: Language;
   error?: string;
 };
 
@@ -23,13 +25,14 @@ export async function setUpHousehold(
     ownerDisplayName: String(form.get("ownerDisplayName") ?? ""),
     name: String(form.get("name") ?? ""),
     baseCurrency: String(form.get("baseCurrency") ?? ""),
+    // The backend refuses anything else.
+    language: String(form.get("language") ?? "") as Language,
   };
 
   const { error, response } = await api.setUpHousehold({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    // The starter categories get names in the language the person is reading.
-    body: { ...entered, language: await getLocale() },
+    body: entered,
   });
   if (response?.status === 401) {
     redirect("/sign-in");
