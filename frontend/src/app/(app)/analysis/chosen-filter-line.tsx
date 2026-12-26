@@ -12,11 +12,15 @@ type Props = {
 
 /** Names the filters and removes them. On a PC only if the panel doesn't already show them all. */
 export function ChosenFilterLine({ names, allOffered }: Props) {
-  const { path } = useChosenFilters();
+  const { path, choose } = useChosenFilters();
 
   return (
     <div className={allOffered ? "lg:hidden" : undefined}>
-      <FilterLine names={names} hrefWithout={path} />
+      <FilterLine
+        names={names}
+        hrefWithout={path}
+        onRemove={() => choose({ categories: [], members: [] }, "push")}
+      />
     </div>
   );
 }

@@ -365,7 +365,7 @@ test("the dialog starts with the filters of the address and puts the new choice 
   tap("Housing");
   tap("Apply");
   // In the order on offer, and without the category that the dialog can't show.
-  expect(push.mock.lastCall).toEqual([
+  expect(push.mock.lastCall?.slice(0, 1)).toEqual([
     `/analysis?year=2025&category=none&category=${BOATS}&member=${ALEX}&member=${SAM}`,
   ]);
 
@@ -375,7 +375,7 @@ test("the dialog starts with the filters of the address and puts the new choice 
   tap("Clear");
   expect(choices("Category")).toEqual(["Groceries", "Housing", "No category", "Boats"]);
   tap("Apply");
-  expect(push.mock.lastCall).toEqual(["/analysis?year=2025"]);
+  expect(push.mock.lastCall?.slice(0, 1)).toEqual(["/analysis?year=2025"]);
 });
 
 test("beside the results, each click puts the choice in the address at once", async () => {
@@ -593,7 +593,7 @@ test("the filters of the table stay in the other view, and can be changed when n
   tap("Filters");
   tap("Sam");
   tap("Apply");
-  expect(push.mock.lastCall).toEqual([
+  expect(push.mock.lastCall?.slice(0, 1)).toEqual([
     `/analysis/table?open=2025&category=${HOUSING}&category=none`,
   ]);
 });

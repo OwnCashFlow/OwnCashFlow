@@ -9,10 +9,12 @@ type Props = {
   names: string;
   /** The same page and period without filters. */
   hrefWithout: string;
+  /** Goes there in place of the link, for a page that keeps track of its filters. */
+  onRemove?: () => void;
 };
 
 /** Says that a page shows only some of the spendings, and leads to all of them. */
-export function FilterLine({ names, hrefWithout }: Props) {
+export function FilterLine({ names, hrefWithout, onRemove }: Props) {
   const t = useTranslations("filters");
 
   return (
@@ -20,6 +22,15 @@ export function FilterLine({ names, hrefWithout }: Props) {
       <p className="min-w-0 font-medium wrap-anywhere">{names}</p>
       <Link
         href={hrefWithout}
+        // Its address changes with the open years of the table, which must not load anything.
+        prefetch={false}
+        onNavigate={
+          onRemove &&
+          ((event) => {
+            event.preventDefault();
+            onRemove();
+          })
+        }
         aria-label={t("remove")}
         // Without cn, the transparent border of all buttons wins.
         className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }))}

@@ -42,6 +42,8 @@ export function ViewSwitch({ view, period }: Props) {
           <Link
             // The table that is already open keeps its open years.
             href={withFilters(view === "table" ? path : pathOfTable(), chosen)}
+            // Otherwise, each opened year would load the table again.
+            prefetch={view === "table" ? false : undefined}
           />
         }
       >

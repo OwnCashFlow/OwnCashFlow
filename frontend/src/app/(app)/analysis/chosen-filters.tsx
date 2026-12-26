@@ -16,8 +16,11 @@ type ChosenFilters = {
   chosen: Filters;
   /** The address of the page without filters. It also follows a click at once. */
   path: string;
-  /** Puts the filters in the address, and loads the results. */
-  choose: (chosen: Filters) => void;
+  /**
+   * Puts the filters in the address, and loads the results. Replaces the address, so that Back leaves the page
+   * instead of undoing each click, or adds a step for Back.
+   */
+  choose: (chosen: Filters, history?: "replace" | "push") => void;
   /** Changes the rest of the address. Loads nothing, so it is only for what the page can show without the server. */
   changePath: (path: string) => void;
 };
@@ -38,11 +41,13 @@ export function ChosenFiltersProvider({ path, filters, children }: Props) {
   const [address, setAddress] = useOptimistic({ path, filters });
   const [isLoading, startLoading] = useTransition();
 
-  function load(next: { path: string; filters: Filters }) {
+  function load(
+    next: { path: string; filters: Filters },
+    history: "replace" | "push" = "replace",
+  ) {
     startLoading(() => {
       setAddress(next);
-      // Replaces the address, so that Back leaves the page instead of undoing each click.
-      router.replace(withFilters(next.path, next.filters), { scroll: false });
+      router[history](withFilters(next.path, next.filters), { scroll: false });
     });
   }
 
@@ -68,7 +73,8 @@ export function ChosenFiltersProvider({ path, filters, children }: Props) {
       value={{
         chosen: address.filters,
         path: address.path,
-        choose: (chosen) => load({ path: address.path, filters: chosen }),
+        choose: (chosen, history) =>
+          load({ path: address.path, filters: chosen }, history),
         changePath,
       }}
     >

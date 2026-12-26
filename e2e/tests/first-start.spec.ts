@@ -400,18 +400,28 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   await year.click();
   await expect(page).toHaveURL(/\/analysis\/table\?open=none$/);
   await expect(page.getByRole("row").first()).toHaveText(/^Category\d{4}Total$/);
+  // Next.js would load links with a new address ahead a moment later.
+  await page.waitForTimeout(500);
   expect(requests).toEqual([]);
 
-  let answer = () => {};
-  const clicked = new Promise<void>((resolve) => (answer = resolve));
-  await page.route(/\/analysis\/table\?/, async (route) => {
-    await clicked;
-    await route.continue();
+  /** Holds back the answers for the table until everything has been clicked. */
+  async function clickBeforeAnswer(click: () => Promise<void>) {
+    let answer = () => {};
+    const clicked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/analysis\/table/, async (route) => {
+      await clicked;
+      await route.continue();
+    });
+    await click();
+    // The route stays, because removing it could collide with the answer. From now on it holds back nothing.
+    answer();
+  }
+
+  await clickBeforeAnswer(async () => {
+    await panel.getByRole("button", { name: "Eating out" }).click();
+    await year.click();
+    await expect(year).toHaveAttribute("aria-expanded", "true");
   });
-  await panel.getByRole("button", { name: "Eating out" }).click();
-  await year.click();
-  await expect(year).toHaveAttribute("aria-expanded", "true");
-  answer();
   await expect(page).toHaveURL(
     /\/analysis\/table\?open=\d{4}&category=[\w-]{36}$/,
   );
@@ -420,15 +430,31 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
     "Eating out39.5339.5339.53",
     "Total39.5339.5339.53",
   ]);
-  await page.unroute(/\/analysis\/table\?/);
   await panel.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByRole("row")).toHaveCount(4);
   await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
 
-  await year.click();
-  await expect(page).toHaveURL(/\/analysis\/table\?open=none$/);
-  await year.click();
+  // The same in a small window, with the dialog and the line that names the filters.
+  const pc = page.viewportSize()!;
+  await page.setViewportSize({ width: 412, height: 839 });
+  await clickBeforeAnswer(async () => {
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters.getByRole("button", { name: "Eating out" }).click();
+    await filters.getByRole("button", { name: "Apply" }).click();
+    await year.click();
+  });
+  await expect(page).toHaveURL(
+    /\/analysis\/table\?open=none&category=[\w-]{36}$/,
+  );
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await clickBeforeAnswer(async () => {
+    await page.getByRole("link", { name: "Remove filters" }).click();
+    await year.click();
+  });
   await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
+  await expect(page.getByRole("row")).toHaveCount(4);
+  await page.setViewportSize(pc);
   const table = page.url();
   await page
     .getByRole("link", { name: /^Eating out, [A-Z][a-z]+ \d{4}: 39\.53$/ })
