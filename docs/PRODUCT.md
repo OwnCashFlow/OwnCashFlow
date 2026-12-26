@@ -20,9 +20,9 @@ Everything up to `v1.0`. `docs/WORKFLOW.md` says which milestone brings what.
 - **Categories:** managed by the household.
 - **Currencies:** a spending keeps its original currency and is converted to the household's base currency at a rate the user can enter.
 - **Analysis:** filter by date range, category and member; totals and charts by category and over time, income and spendings with their difference, and a search in the notes. On a PC, a table of categories by year and month, whose cells lead to their entries.
-- **Log of actions:** a page where the owner sees who did what and when: changes to spendings, income, categories, members and accounts, and sign-ins. A change shows the old and new values, also of deleted entries, and members are told so. Entries are kept for good, and nobody can change or delete them in the app.
+- **Log of actions:** a page where the owner sees who did what and when: changes to spendings, income, categories, members and accounts, and sign-ins. A change shows the old and new values, also of deleted entries, and members are told so at their first sign-in. Filters by member, kind of action and date. Entries are kept for good, and nobody can change or delete them in the app.
 - **Languages:** the user interface in Ukrainian and English. Error messages are English only for now.
-- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy. Technical metrics for the user's own Prometheus and Grafana, off by default.
+- **Hosting:** a reference Docker Compose file with backup and restore instructions. HTTPS comes from a separate reverse proxy. Technical metrics for the user's own Prometheus and Grafana, including the rate of failed sign-ins, off by default.
 
 ## Later, not in the MVP
 
