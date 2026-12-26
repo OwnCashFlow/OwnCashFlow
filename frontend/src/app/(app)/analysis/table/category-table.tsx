@@ -3,6 +3,7 @@
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { useLayoutEffect, useRef, type FocusEvent } from "react";
 import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +23,7 @@ import {
   formatPlainAmount,
   formatShortMonth,
 } from "@/spendings/format";
-import { openYearsIn, pathOfTable } from "@/spendings/open-years";
+import { openYearIn, pathOfTable } from "@/spendings/open-year";
 import { pathOfPeriod, type Period } from "@/spendings/period";
 import { useChosenFilters } from "../chosen-filters";
 
@@ -36,19 +37,19 @@ type Props = {
 };
 
 /**
- * One row per category and one column per year, with the months of the open years. Every sum comes from the
- * backend and leads to its spendings. Scrolls sideways if it doesn't fit.
+ * One row per category and one column per year, with the months of the open year. Every sum comes from the
+ * backend and leads to its spendings. Scrolls sideways if it doesn't fit, between the names and the totals.
  */
 export function CategoryTable({ byMonth, filters, currentYear }: Props) {
   const t = useTranslations();
   const language = useLocale();
   const { path, changePath } = useChosenFilters();
-  // Can have years without a column. They stay in the address, because other filters may show them.
-  const openYears = openYearsIn(path.split("?")[1] ?? "") ?? [currentYear];
+  // Can be a year without a column. It stays in the address, because other filters may show it.
+  const openYear = openYearIn(path.split("?")[1] ?? "") ?? currentYear;
   const years = yearsToShow(byMonth.years, currentYear);
   const columns = years.flatMap((year) => [
     yearColumn(year),
-    ...(openYears.includes(year) ? monthColumns(year) : []),
+    ...(year === openYear ? monthColumns(year) : []),
   ]);
   const allYears: Period = {
     unit: "custom",
@@ -56,79 +57,108 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
     to: `${years[years.length - 1]}-12-31`,
   };
 
-  function toggle(year: number) {
-    changePath(
-      pathOfTable(
-        openYears.includes(year)
-          ? openYears.filter((open) => open !== year)
-          : [...openYears, year],
-      ),
-    );
+  // The year just clicked and where it was. Closing another year on its left would otherwise move it out of view.
+  const clicked = useRef<{ button: HTMLElement; left: number }>(null);
+  useLayoutEffect(() => {
+    if (clicked.current) {
+      const { button, left } = clicked.current;
+      clicked.current = null;
+      const area = button.closest("[data-slot=table-container]");
+      if (area) {
+        area.scrollLeft += leftOf(button) - left;
+      }
+    }
+  }, [openYear]);
+
+  function toggle(year: number, button: HTMLElement) {
+    clicked.current = { button, left: leftOf(button) };
+    changePath(pathOfTable(year === openYear ? "none" : year));
   }
 
   return (
-    <Table className="tabular-nums">
-      <TableHeader>
-        {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
-        <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
-          <TableHead scope="col" className={STICKY}>
-            {t("spendings.category")}
-          </TableHead>
-          {columns.map(({ unit, value }) =>
-            unit === "year" ? (
-              <TableHead key={value} scope="col" className="px-0 text-right">
-                <YearButton
-                  year={value}
-                  isOpen={openYears.includes(Number(value))}
-                  onClick={() => toggle(Number(value))}
-                />
-              </TableHead>
-            ) : (
-              <TableHead
-                key={value}
-                scope="col"
-                className={cn("text-right", MONTH)}
-              >
-                <span aria-hidden>{formatShortMonth(value, language)}</span>
-                {/* Several years can be open. */}
-                <span className="sr-only">{formatMonth(value, language)}</span>
-              </TableHead>
-            ),
-          )}
-          <TableHead scope="col" className="text-right">
-            {t("analysis.total")}
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {byMonth.categories.map(({ category, amount, years: totals }) => (
+    <div className={SCROLL_AREA} onFocus={scrollIntoView}>
+      {/* Only as wide as its content, so that the columns stay as close together with all years closed. */}
+      <Table className="w-auto tabular-nums">
+        <TableHeader>
+          {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
+          <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
+            <TableHead scope="col" className={STICKY}>
+              {t("spendings.category")}
+            </TableHead>
+            {columns.map(({ unit, value }) =>
+              unit === "year" ? (
+                <TableHead key={value} scope="col" className="px-0 text-right">
+                  <YearButton
+                    year={value}
+                    isOpen={Number(value) === openYear}
+                    onClick={(button) => toggle(Number(value), button)}
+                  />
+                </TableHead>
+              ) : (
+                <TableHead
+                  key={value}
+                  scope="col"
+                  className={cn("text-right", MONTH)}
+                >
+                  <span aria-hidden>{formatShortMonth(value, language)}</span>
+                  <span className="sr-only">
+                    {formatMonth(value, language)}
+                  </span>
+                </TableHead>
+              ),
+            )}
+            <TableHead scope="col" className={cn("text-right", STICKY_TOTAL)}>
+              {t("analysis.total")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {byMonth.categories.map(({ category, amount, years: totals }) => (
+            <Row
+              key={category?.id ?? NO_CATEGORY}
+              name={category?.name ?? t("spendings.noCategory")}
+              columns={columns}
+              totals={totals}
+              allYears={allYears}
+              total={amount}
+              filters={{
+                ...filters,
+                categories: [category?.id ?? NO_CATEGORY],
+              }}
+            />
+          ))}
+        </TableBody>
+        <TableFooter className="bg-transparent">
           <Row
-            key={category?.id ?? NO_CATEGORY}
-            name={category?.name ?? t("spendings.noCategory")}
+            name={t("analysis.total")}
             columns={columns}
-            totals={totals}
+            totals={byMonth.years}
             allYears={allYears}
-            total={amount}
-            filters={{ ...filters, categories: [category?.id ?? NO_CATEGORY] }}
+            total={byMonth.total}
+            filters={filters}
           />
-        ))}
-      </TableBody>
-      <TableFooter className="bg-transparent">
-        <Row
-          name={t("analysis.total")}
-          columns={columns}
-          totals={byMonth.years}
-          allYears={allYears}
-          total={byMonth.total}
-          filters={filters}
-        />
-      </TableFooter>
-    </Table>
+        </TableFooter>
+      </Table>
+    </div>
   );
 }
 
+/**
+ * A scroll bar that is easy to grab. When the keyboard moves to a sum, the padding, as wide as the
+ * widest names and totals, keeps it from ending up below them.
+ */
+const SCROLL_AREA =
+  "*:data-[slot=table-container]:scrollbar-thick *:data-[slot=table-container]:scroll-pl-36 sm:*:data-[slot=table-container]:scroll-pl-64 lg:*:data-[slot=table-container]:scroll-pr-32";
+
 /** Stays in view while the years scroll below it, so it can't be transparent. */
 const STICKY = "sticky left-0 z-10 bg-background";
+
+/**
+ * The same for the totals at the right, with a line before them. Not in a small window, where hardly any room
+ * would be left. The line is a shadow, because borders of table cells scroll away.
+ */
+const STICKY_TOTAL =
+  "bg-background lg:sticky lg:right-0 lg:z-10 lg:shadow-[inset_1px_0_0_var(--border)]";
 
 /** Tells the months from the years. */
 const MONTH = "font-normal text-muted-foreground";
@@ -136,7 +166,7 @@ const MONTH = "font-normal text-muted-foreground";
 type YearButtonProps = {
   year: string;
   isOpen: boolean;
-  onClick: () => void;
+  onClick: (button: HTMLElement) => void;
 };
 
 function YearButton({ year, isOpen, onClick }: YearButtonProps) {
@@ -146,7 +176,7 @@ function YearButton({ year, isOpen, onClick }: YearButtonProps) {
     <Button
       variant="ghost"
       aria-expanded={isOpen}
-      onClick={onClick}
+      onClick={(event) => onClick(event.currentTarget)}
       // Puts the year in line with the amounts below it.
       className="px-2"
     >
@@ -207,7 +237,7 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
           </TableCell>
         );
       })}
-      <TableCell className="p-0 font-medium">
+      <TableCell className={cn("p-0 font-medium", STICKY_TOTAL)}>
         <Sum name={name} period={allYears} amount={total} filters={filters} />
       </TableCell>
     </TableRow>
@@ -239,6 +269,21 @@ function Sum({ name, period, amount, filters }: SumProps) {
       {text}
     </Link>
   );
+}
+
+/**
+ * When the keyboard moves to a sum below the names or the totals. By itself, the browser takes a sum for visible
+ * there.
+ */
+function scrollIntoView({ target }: FocusEvent<HTMLElement>) {
+  if (target.matches(":focus-visible")) {
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
+/** In the window. */
+function leftOf(element: HTMLElement): number {
+  return element.getBoundingClientRect().left;
 }
 
 function yearColumn(year: number): Column {

@@ -496,7 +496,7 @@ const TWO_YEARS = {
   ],
 };
 
-test("a click on a year opens or closes its months, and only changes the address", async () => {
+test("a click on a year opens its months instead of those of another, or closes them, and only changes the address", async () => {
   byMonth[""] = TWO_YEARS;
   await renderPage(table({}));
   expect(columns()).toEqual(["2025", "2026", ...MONTHS_OF_2026, "Total"]);
@@ -508,25 +508,27 @@ test("a click on a year opens or closes its months, and only changes the address
   expect([isOpen("2025"), isOpen("2026")]).toEqual(["false", "true"]);
 
   tap("2025");
-  await waitFor(() => expect(columns()).toHaveLength(27));
-  expect(window.location.search).toBe("?open=2025&open=2026");
+  await waitFor(() =>
+    expect([isOpen("2025"), isOpen("2026")]).toEqual(["true", "false"]),
+  );
+  expect(columns()).toHaveLength(15);
+  expect(columns()[14]).toBe("Total");
+  expect(columns()[13]).toBe("2026");
+  expect(window.location.search).toBe("?open=2025");
   expect(rows().map(([name]) => name)).toEqual([
     "Category", "Housing", "No category", "Total",
   ]);
-  tap("2026");
-  await waitFor(() => expect(columns()).toHaveLength(15));
-  expect(window.location.search).toBe("?open=2025");
   tap("2025");
   await waitFor(() => expect(columns()).toEqual(["2025", "2026", "Total"]));
   expect(window.location.search).toBe("?open=none");
   expect([push.mock.calls, replace.mock.calls]).toEqual([[], []]);
 });
 
-test("invalid years in the address are ignored, and those without a column stay in it", async () => {
+test("invalid years in the address are ignored, the first valid one counts, and one without a column stays in it", async () => {
   byMonth[""] = TWO_YEARS;
   for (const [address, count] of [
     ["?open=1999&open=abc&open=", 15],
-    ["?open=none&open=2025&open=2025&open=x", 15],
+    ["?open=none&open=2025&open=2026&open=x", 15],
     ["?open=2001", 3],
     ["?open=none", 3],
   ] as const) {
@@ -535,9 +537,10 @@ test("invalid years in the address are ignored, and those without a column stay 
     cleanup();
   }
   await renderPage(table({}, "?open=2001"));
+  expect(window.location.search).toBe("?open=2001");
   tap("2025");
   await waitFor(() => expect(columns()).toHaveLength(15));
-  expect(window.location.search).toBe("?open=2001&open=2025");
+  expect(window.location.search).toBe("?open=2025");
 });
 
 test("a sum leads to its spendings, also with the filters of the table", async () => {
