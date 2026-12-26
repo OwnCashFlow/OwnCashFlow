@@ -3,6 +3,7 @@
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { useLayoutEffect, useRef, type FocusEvent } from "react";
 import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,12 +57,26 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
     to: `${years[years.length - 1]}-12-31`,
   };
 
-  function toggle(year: number) {
+  // The year just clicked and where it was. Closing another year on its left would otherwise move it out of view.
+  const clicked = useRef<{ button: HTMLElement; left: number }>(null);
+  useLayoutEffect(() => {
+    if (clicked.current) {
+      const { button, left } = clicked.current;
+      clicked.current = null;
+      const area = button.closest("[data-slot=table-container]");
+      if (area) {
+        area.scrollLeft += leftOf(button) - left;
+      }
+    }
+  }, [openYear]);
+
+  function toggle(year: number, button: HTMLElement) {
+    clicked.current = { button, left: leftOf(button) };
     changePath(pathOfTable(year === openYear ? "none" : year));
   }
 
   return (
-    <div className={SCROLL_AREA}>
+    <div className={SCROLL_AREA} onFocus={scrollIntoView}>
       {/* Only as wide as its content, so that the columns stay as close together with all years closed. */}
       <Table className="w-auto tabular-nums">
         <TableHeader>
@@ -76,7 +91,7 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
                   <YearButton
                     year={value}
                     isOpen={Number(value) === openYear}
-                    onClick={() => toggle(Number(value))}
+                    onClick={(button) => toggle(Number(value), button)}
                   />
                 </TableHead>
               ) : (
@@ -129,11 +144,11 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
 }
 
 /**
- * A scroll bar that is easy to grab. When the keyboard moves to a sum, the padding keeps it from ending up
- * below the names or the totals.
+ * A scroll bar that is easy to grab. When the keyboard moves to a sum, the padding, as wide as the
+ * widest names and totals, keeps it from ending up below them.
  */
 const SCROLL_AREA =
-  "*:data-[slot=table-container]:scrollbar-thick lg:*:data-[slot=table-container]:scroll-px-32";
+  "*:data-[slot=table-container]:scrollbar-thick *:data-[slot=table-container]:scroll-pl-36 sm:*:data-[slot=table-container]:scroll-pl-64 lg:*:data-[slot=table-container]:scroll-pr-32";
 
 /** Stays in view while the years scroll below it, so it can't be transparent. */
 const STICKY = "sticky left-0 z-10 bg-background";
@@ -151,7 +166,7 @@ const MONTH = "font-normal text-muted-foreground";
 type YearButtonProps = {
   year: string;
   isOpen: boolean;
-  onClick: () => void;
+  onClick: (button: HTMLElement) => void;
 };
 
 function YearButton({ year, isOpen, onClick }: YearButtonProps) {
@@ -161,7 +176,7 @@ function YearButton({ year, isOpen, onClick }: YearButtonProps) {
     <Button
       variant="ghost"
       aria-expanded={isOpen}
-      onClick={onClick}
+      onClick={(event) => onClick(event.currentTarget)}
       // Puts the year in line with the amounts below it.
       className="px-2"
     >
@@ -254,6 +269,21 @@ function Sum({ name, period, amount, filters }: SumProps) {
       {text}
     </Link>
   );
+}
+
+/**
+ * When the keyboard moves to a sum below the names or the totals. By itself, the browser takes a sum for visible
+ * there.
+ */
+function scrollIntoView({ target }: FocusEvent<HTMLElement>) {
+  if (target.matches(":focus-visible")) {
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
+/** In the window. */
+function leftOf(element: HTMLElement): number {
+  return element.getBoundingClientRect().left;
 }
 
 function yearColumn(year: number): Column {
