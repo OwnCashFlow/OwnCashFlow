@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/native-select";
 import { setUpHousehold } from "@/household/actions";
 import type { Currency } from "@/household/currencies";
+import { CurrencyField, currencyLabel } from "@/household/currency-field";
 import { LANGUAGES } from "@/i18n/language";
 
 export function SetupForm({ currencies }: { currencies: Currency[] }) {
@@ -29,6 +30,8 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
     baseCurrency: "",
     language,
   });
+  const [baseCurrency, setBaseCurrency] = useState(state.baseCurrency);
+  const chosen = currencies.find(({ code }) => code === baseCurrency);
 
   return (
     <Card>
@@ -61,26 +64,23 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
             </Field>
             <Field>
               <FieldLabel htmlFor="base-currency">{t("baseCurrency")}</FieldLabel>
-              {/* Safari on iPhones zooms in on fields with smaller text. */}
-              <NativeSelect
-                // React resets the form after an attempt, and a select only follows a new default when it is new itself.
-                key={state.baseCurrency}
-                id="base-currency"
-                name="baseCurrency"
-                className="w-full *:[select]:text-base md:*:[select]:text-sm"
-                aria-describedby="base-currency-rule"
-                required
-                defaultValue={state.baseCurrency}
-              >
-                <NativeSelectOption value="">
-                  {t("chooseCurrency")}
-                </NativeSelectOption>
-                {currencies.map(({ code, name }) => (
-                  <NativeSelectOption key={code} value={code}>
-                    {code} – {name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              {/* The browser's hint that it is required then points to the field, not to the label. */}
+              <div className="relative">
+                <CurrencyField
+                  id="base-currency"
+                  name="baseCurrency"
+                  className="w-full text-base md:text-sm"
+                  aria-describedby="base-currency-rule"
+                  required
+                  currencies={currencies}
+                  chosen={baseCurrency}
+                  onChange={setBaseCurrency}
+                >
+                  <span className="truncate">
+                    {chosen ? currencyLabel(chosen) : t("chooseCurrency")}
+                  </span>
+                </CurrencyField>
+              </div>
               <FieldDescription id="base-currency-rule">
                 {t("baseCurrencyRule")}
               </FieldDescription>
@@ -89,8 +89,9 @@ export function SetupForm({ currencies }: { currencies: Currency[] }) {
               <FieldLabel htmlFor="category-language">
                 {t("categoryLanguage")}
               </FieldLabel>
+              {/* Safari on iPhones zooms in on fields with smaller text. */}
               <NativeSelect
-                // Like the base currency, it has to be new to follow a new default.
+                // React resets the form after an attempt, and a select only follows a new default when it is new itself.
                 key={state.language}
                 id="category-language"
                 name="language"

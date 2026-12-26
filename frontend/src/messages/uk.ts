@@ -93,6 +93,11 @@ export const uk: Messages = {
     paidBy: "Хто заплатив",
     save: "Зберегти",
   },
+  currencyField: {
+    list: "Валюти",
+    search: "Пошук…",
+    none: "Валюту не знайдено",
+  },
   deleteSpending: {
     label: "Видалити",
     title: "Видалити цю витрату?",

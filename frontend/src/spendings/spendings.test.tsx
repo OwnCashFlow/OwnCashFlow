@@ -17,6 +17,12 @@ import EditSpendingPage from "@/app/(app)/spendings/[id]/page";
 import AddSpendingPage from "@/app/(app)/spendings/new/page";
 import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
+import {
+  chooseCurrency,
+  offeredCurrencies,
+  openCurrencies,
+  searchCurrency,
+} from "@/test/currency-field";
 import { renderPage } from "@/test/render";
 import { addSpending, changeSpending, deleteSpending } from "./actions";
 
@@ -492,8 +498,8 @@ test("the form is prefilled and offers only active categories and members", asyn
   expect(document.activeElement).toBe(amount);
   expect(amount.inputMode).toBe("decimal");
   expect(amount.placeholder).toBe("0,00");
-  expect(currencies()).toEqual(["UAH", "USD", "CZK", "EUR", "JPY"]);
-  expect(screen.getByLabelText<HTMLSelectElement>("Валюта").value).toBe("UAH");
+  expect(await currencies()).toEqual(["UAH", "USD", "CZK", "EUR", "JPY"]);
+  expect(currency("Валюта")).toBe("UAH");
   expect(screen.queryByLabelText(/^Курс/)).toBeNull();
   expect(screen.getByLabelText<HTMLInputElement>("Дата").value).toBe(
     "2026-12-24",
@@ -511,11 +517,40 @@ test("the form is prefilled and offers only active categories and members", asyn
 });
 
 /** The codes the form offers, in this order. */
-function currencies() {
-  return within(screen.getByLabelText(/^(Currency|Валюта)$/))
-    .getAllByRole<HTMLOptionElement>("option")
-    .map((option) => option.value);
+async function currencies() {
+  await openCurrencies(screen.queryByLabelText("Currency") ? "Currency" : "Валюта");
+  return offeredCurrencies().map((currency) => currency.slice(0, 3));
 }
+
+/** The code in the closed field. */
+function currency(label = "Currency") {
+  return screen.getByLabelText(label).textContent;
+}
+
+test("the search finds a part of the code or of the name in the chosen language", async () => {
+  await renderPage(AddSpendingPage, "uk");
+  await openCurrencies("Валюта");
+  searchCurrency("us");
+  expect(offeredCurrencies()).toEqual(["USD – долар США"]);
+  // Several matches keep their order.
+  searchCurrency("С");
+  expect(offeredCurrencies()).toEqual([
+    "UAH – українська гривня",
+    "USD – долар США",
+    "CZK – чеська крона",
+    "JPY – японська єна",
+  ]);
+  searchCurrency("dollar");
+  expect(offeredCurrencies()).toEqual([]);
+  expect(screen.getByText("Валюту не знайдено")).toBeDefined();
+
+  // The keyboard alone is enough.
+  searchCurrency("КРОНА");
+  const search = screen.getByPlaceholderText("Пошук…");
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  fireEvent.keyDown(search, { key: "Enter" });
+  expect(currency("Валюта")).toBe("CZK");
+});
 
 test("the form offers a base currency that has left the list, but no other such currency", async () => {
   const session = answers["/api/v1/session"] as {
@@ -531,9 +566,9 @@ test("the form offers a base currency that has left the list, but no other such 
     },
   ];
   await renderPage(AddSpendingPage);
-  expect(currencies()).toEqual(["BGN", "CZK", "EUR", "JPY", "UAH", "USD"]);
+  expect(await currencies()).toEqual(["BGN", "CZK", "EUR", "JPY", "UAH", "USD"]);
 
-  enter("Currency", "CZK");
+  await chooseCurrency("Currency", "CZK");
   enter("Amount", "1000");
   enter("Rate: 1 CZK in BGN", "0.08");
   expect(preview()).toBe("= BGN 80.00");
@@ -542,7 +577,7 @@ test("the form offers a base currency that has left the list, but no other such 
 test("a foreign currency starts with the last rate, which switching the direction clears", async () => {
   await renderPage(AddSpendingPage, "uk");
   enter("Сума", "100");
-  enter("Валюта", "USD");
+  await chooseCurrency("Валюта", "USD");
   const rate = () => screen.getByLabelText<HTMLInputElement>(/^Курс/);
   expect(rate().labels?.[0].textContent).toBe("Курс: 1 USD у UAH");
   expect(rate().value).toBe("41,25");
@@ -567,7 +602,7 @@ test("a foreign currency starts with the last rate, which switching the directio
   expect(preview()).toBe("= 2,50 ₴");
 
   // Not for another currency, which was never used before.
-  enter("Валюта", "CZK");
+  await chooseCurrency("Валюта", "CZK");
   expect(rate().value).toBe("");
   expect(rate().required).toBe(true);
 });
@@ -588,10 +623,9 @@ test("what was entered before React runs counts", async () => {
   container.innerHTML = renderToString(form);
   // No events, as nobody listens yet.
   screen.getByLabelText<HTMLInputElement>("Amount").value = "100";
-  screen.getByLabelText<HTMLSelectElement>("Currency").value = "USD";
 
   render(form, { container, hydrate: true });
-  expect(screen.getByLabelText("Rate: 1 USD in UAH")).toBeDefined();
+  await chooseCurrency("Currency", "USD");
   expect(preview()).toBe("= UAH 4,125.00");
 });
 
@@ -608,7 +642,7 @@ test("a foreign spending is sent with its rate, and a refused one stays as enter
   ];
   await renderPage(AddSpendingPage);
   enter("Amount", "1000");
-  enter("Currency", "CZK");
+  await chooseCurrency("Currency", "CZK");
   expect(
     screen.getByLabelText<HTMLInputElement>("Rate: 1 UAH in CZK").value,
   ).toBe("0.6");
@@ -628,9 +662,7 @@ test("a foreign spending is sent with its rate, and a refused one stays as enter
   };
   expect(added).toEqual([sent]);
   expect(shown()).toEqual(["1000", "Pizza", "2026-12-24", "2"]);
-  expect(screen.getByLabelText<HTMLSelectElement>("Currency").value).toBe(
-    "CZK",
-  );
+  expect(currency()).toBe("CZK");
   expect(
     screen.getByLabelText<HTMLInputElement>("Rate: 1 UAH in CZK").value,
   ).toBe("0,59");
@@ -765,18 +797,23 @@ test("editing starts with the stored values, also those no longer on offer, and 
     "2025-02-03",
     "3",
   ]);
-  expect(currencies()).toEqual(["UAH", "HRK", "CZK", "EUR", "JPY", "USD"]);
-  expect(value("Валюта")).toBe("HRK");
+  expect(await currencies()).toEqual(["UAH", "HRK", "CZK", "EUR", "JPY", "USD"]);
+  expect(currency("Валюта")).toBe("HRK");
   expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
   expect(preview()).toBe("= 176,18 ₴");
   expect(
     screen.getByRole("button", { name: "Хобі" }).getAttribute("aria-pressed"),
   ).toBe("true");
 
+  // Otherwise, Firefox restores them after reloading, next to another currency.
+  for (const label of ["Сума", "Курс: 1 UAH у HRK"]) {
+    expect(screen.getByLabelText<HTMLInputElement>(label).autocomplete).toBe("off");
+  }
+
   // Choosing the currency again brings its stored rate back.
-  enter("Валюта", "USD");
+  await chooseCurrency("Валюта", "USD");
   expect(value("Курс: 1 USD у UAH")).toBe("");
-  enter("Валюта", "HRK");
+  await chooseCurrency("Валюта", "HRK");
   expect(value("Курс: 1 UAH у HRK")).toBe("5,6789");
 
   // In the other direction it would be wrong.

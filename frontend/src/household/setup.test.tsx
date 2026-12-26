@@ -5,6 +5,11 @@ import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
 import { startBackend, stopBackend } from "@/test/backend";
 import { request as nextIntlRequest } from "@/test/next-intl-server";
+import {
+  chooseCurrency,
+  offeredCurrencies,
+  openCurrencies,
+} from "@/test/currency-field";
 import { renderPage } from "@/test/render";
 import { setUpHousehold } from "./actions";
 
@@ -105,12 +110,9 @@ test("setup comes before home, and only once", async () => {
   ).rejects.toThrow("Redirect to /setup");
   await renderPage(SetupPage);
 
-  const currency = screen.getByLabelText("Base currency");
-  expect(
-    within(currency)
-      .getAllByRole("option")
-      .map((option) => option.textContent),
-  ).toEqual(["Choose…", "CHF – Swiss Franc", "EUR – Euro"]);
+  expect(screen.getByLabelText("Base currency").textContent).toBe("Choose…");
+  await openCurrencies("Base currency");
+  expect(offeredCurrencies()).toEqual(["CHF – Swiss Franc", "EUR – Euro"]);
   expect(screen.getByText(/You can't change it later/)).toBeDefined();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
 
@@ -122,12 +124,9 @@ test("setup follows the language of the page", async () => {
   await startBackend(answer);
   await renderPage(SetupPage, "uk");
 
-  const currency = screen.getByLabelText("Основна валюта");
-  expect(
-    within(currency)
-      .getAllByRole("option")
-      .map((option) => option.textContent),
-  ).toEqual(["Виберіть…", "CHF – швейцарський франк", "EUR – євро"]);
+  expect(screen.getByLabelText("Основна валюта").textContent).toBe("Виберіть…");
+  await openCurrencies("Основна валюта");
+  expect(offeredCurrencies()).toEqual(["CHF – швейцарський франк", "EUR – євро"]);
 
   const language = screen.getByLabelText<HTMLSelectElement>("Мова перших категорій");
   expect(
@@ -145,7 +144,11 @@ test("the first categories can have another language than the page, also after a
   nextIntlRequest.language = "uk";
   fill("Ваше ім’я", ENTERED.ownerDisplayName);
   fill("Назва домогосподарства", ENTERED.name);
-  fill("Основна валюта", ENTERED.baseCurrency);
+  const currency = screen.getByLabelText("Основна валюта");
+  const form = currency.closest("form")!;
+  expect(form.checkValidity()).toBe(false);
+  await chooseCurrency("Основна валюта", ENTERED.baseCurrency);
+  expect(form.checkValidity()).toBe(true);
   fill("Мова перших категорій", "en");
   fireEvent.click(screen.getByRole("button", { name: "Завершити" }));
 
@@ -154,6 +157,8 @@ test("the first categories can have another language than the page, also after a
   expect(
     screen.getByLabelText<HTMLSelectElement>("Мова перших категорій").value,
   ).toBe("en");
+  expect(currency.textContent).toBe("EUR – євро");
+  expect(new FormData(form).get("baseCurrency")).toBe("EUR");
 });
 
 test.each([

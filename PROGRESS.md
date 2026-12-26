@@ -12,14 +12,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Add the shadcn/ui `combobox`
-- [ ] Currency field with a search, in the form for spendings and in the setup, with frontend tests
-- [ ] End-to-end test finds a currency by searching
-- [ ] Prove in Chromium, Firefox and WebKit that an old amount or rate can't get another currency
+- [x] Currency field with a search, in the form for spendings and in the setup, with frontend tests
+- [x] End-to-end test finds a currency by searching
+- [x] Prove in Chromium, Firefox and WebKit that an old amount or rate can't get another currency
 - [ ] Screenshots at 360 px, review, PR description
 
 ## Next step
 
-Write `frontend/src/household/currency-field.tsx` and use it in both forms.
+Look at the screenshots, run `/code-review`, complete the PR description.
 
 ## Notes for the next session
 
