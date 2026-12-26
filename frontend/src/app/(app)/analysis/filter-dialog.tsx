@@ -12,24 +12,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
 import type { Filters } from "@/spendings/filters";
 import { pathOfPeriod, type Period } from "@/spendings/period";
-import { ChoiceField, type Choice } from "../choice-field";
+import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
   /** Stays the same with other filters. */
   period: Period;
   /** Those in the address. */
   filters: Filters;
-  /** In the order to offer them, with the one for spendings without a category. */
-  categories: Choice[];
-  /** In the order to offer them. */
-  members: Choice[];
+  choices: FilterChoices;
 };
 
-/** A button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
-export function FilterDialog({ period, filters, categories, members }: Props) {
+/** Below the width of a PC: a button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
+export function FilterDialog({ period, filters, choices }: Props) {
   const t = useTranslations();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -46,12 +42,7 @@ export function FilterDialog({ period, filters, categories, members }: Props) {
   function apply() {
     setOpen(false);
     router.push(
-      pathOfPeriod("/analysis", period, {
-        // In the order on offer, whatever the order of the taps. Leaves out unknown IDs of the address,
-        // which the dialog can't show.
-        categories: chosenOf(categories, chosen.categories),
-        members: chosenOf(members, chosen.members),
-      }),
+      pathOfPeriod("/analysis", period, offeredOnly(choices, chosen)),
     );
   }
 
@@ -67,7 +58,13 @@ export function FilterDialog({ period, filters, categories, members }: Props) {
       }}
     >
       <DialogTrigger
-        render={<Button variant="outline" size="lg" className="self-start" />}
+        render={
+          <Button
+            variant="outline"
+            size="lg"
+            className="self-start lg:hidden"
+          />
+        }
       >
         {t("filters.title")}
       </DialogTrigger>
@@ -76,23 +73,7 @@ export function FilterDialog({ period, filters, categories, members }: Props) {
         <DialogHeader>
           <DialogTitle>{t("filters.title")}</DialogTitle>
         </DialogHeader>
-        {/* The padding leaves room for the focus ring, which would be cut off. */}
-        <FieldGroup className="-mx-4 w-auto overflow-y-auto px-4 py-1">
-          <ChoiceField
-            label={t("spendingForm.category")}
-            choices={categories}
-            chosen={chosen.categories}
-            onChange={(categories) => setChosen({ ...chosen, categories })}
-            multiple
-          />
-          <ChoiceField
-            label={t("spendingForm.paidBy")}
-            choices={members}
-            chosen={chosen.members}
-            onChange={(members) => setChosen({ ...chosen, members })}
-            multiple
-          />
-        </FieldGroup>
+        <FilterFields choices={choices} chosen={chosen} onChange={setChosen} />
         <DialogFooter className="flex-row justify-between sm:justify-between">
           <Button
             variant="outline"
@@ -108,8 +89,4 @@ export function FilterDialog({ period, filters, categories, members }: Props) {
       </DialogContent>
     </Dialog>
   );
-}
-
-function chosenOf(choices: Choice[], chosen: string[]): string[] {
-  return choices.map(({ id }) => id).filter((id) => chosen.includes(id));
 }

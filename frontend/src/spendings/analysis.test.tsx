@@ -7,7 +7,7 @@ import type { PeriodParams } from "@/spendings/period";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, replace } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => ({ value: "a-session" }) }),
@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 
 const SESSION = {
@@ -86,6 +86,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
   push.mockClear();
+  replace.mockClear();
   await stopBackend();
 });
 
@@ -275,7 +276,7 @@ test("filters in the address apply to the total, and stay with every link and ot
   ]);
 });
 
-/** The choices of a group in the dialog, with a mark before those chosen. */
+/** The choices of a group in the panel or the open dialog, with a mark before those chosen. */
 function choices(group: string) {
   return within(screen.getByRole("group", { name: group }))
     .getAllByRole("button")
@@ -320,6 +321,29 @@ test("the dialog starts with the filters of the address and puts the new choice 
   expect(choices("Category")).toEqual(["Groceries", "Housing", "No category", "Boats"]);
   tap("Apply");
   expect(push.mock.lastCall).toEqual(["/analysis?year=2025"]);
+});
+
+test("beside the results, each click puts the choice in the address at once", async () => {
+  const unknown = "00000000-0000-7000-8000-0000000000ff";
+  summaries[
+    `from=2025-01-01&to=2025-12-31&categoryId=${HOUSING}&categoryId=${unknown}&paidBy=${SAM}&interval=MONTH`
+  ] = NOTHING;
+  await renderPage(
+    analysis({ year: "2025", category: [HOUSING, unknown], member: SAM }),
+  );
+  expect(choices("Category")).toEqual(["Groceries", "✓ Housing", "No category", "Boats"]);
+  expect(choices("Paid by")).toEqual(["Alex", "✓ Sam"]);
+
+  // The page stays as it was here, so each click starts from its filters.
+  tap("Groceries");
+  tap("Sam");
+  tap("Clear");
+  expect(replace.mock.calls.map(([path]) => path)).toEqual([
+    `/analysis?year=2025&category=${GROCERIES}&category=${HOUSING}&member=${SAM}`,
+    `/analysis?year=2025&category=${HOUSING}`,
+    "/analysis?year=2025",
+  ]);
+  expect(push).not.toHaveBeenCalled();
 });
 
 test("a range the backend refuses shows the reason and keeps the dates", async () => {
