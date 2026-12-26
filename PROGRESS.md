@@ -9,12 +9,12 @@
 
 - [x] Links in the header from 1024 px, with the page being shown marked
 - [x] Table of spendings from 1024 px, with the whole row as a link
-- [ ] End-to-end test at PC width
+- [x] End-to-end test at PC width
 - [ ] Screenshots in both languages, review and PR description
 
 ## Next step
 
-End-to-end test at PC width.
+Fix the findings of the code review, then complete the PR description. Screenshots are checked.
 
 ## Notes for the next session
 
