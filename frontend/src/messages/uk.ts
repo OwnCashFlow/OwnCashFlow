@@ -37,6 +37,12 @@ export const uk: Messages = {
   spendings: {
     noCategory: "Без категорії",
     showMore: "Показати ще",
+    date: "Дата",
+    category: "Категорія",
+    note: "Нотатка",
+    paidBy: "Хто заплатив",
+    original: "Оригінал",
+    amount: "Сума",
   },
   /** For the pages that show a period. */
   period: {

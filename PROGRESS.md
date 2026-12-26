@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] Links in the header from 1024 px, with the page being shown marked
-- [ ] Table of spendings from 1024 px, with the whole row as a link
+- [x] Links in the header from 1024 px, with the page being shown marked
+- [x] Table of spendings from 1024 px, with the whole row as a link
 - [ ] End-to-end test at PC width
 - [ ] Screenshots in both languages, review and PR description
 
 ## Next step
 
-Links in the header.
+End-to-end test at PC width.
 
 ## Notes for the next session
 
