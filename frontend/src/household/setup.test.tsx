@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
 import SetupPage from "@/app/setup/page";
@@ -24,6 +24,7 @@ const ENTERED = {
   ownerDisplayName: "Sam",
   name: "Our home",
   baseCurrency: "EUR",
+  language: "en",
 };
 
 let household: object | null;
@@ -87,9 +88,13 @@ function submit() {
     form.set(name, value);
   }
   return setUpHousehold(
-    { ownerDisplayName: "", name: "", baseCurrency: "" },
+    { ownerDisplayName: "", name: "", baseCurrency: "", language: "uk" },
     form,
   );
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 test("setup comes before home, and only once", async () => {
@@ -113,7 +118,7 @@ test("setup comes before home, and only once", async () => {
   await expect(SetupPage()).rejects.toThrow(/^Redirect to \/$/);
 });
 
-test("setup names the currencies in the chosen language", async () => {
+test("setup follows the language of the page", async () => {
   await startBackend(answer);
   await renderPage(SetupPage, "uk");
 
@@ -123,6 +128,32 @@ test("setup names the currencies in the chosen language", async () => {
       .getAllByRole("option")
       .map((option) => option.textContent),
   ).toEqual(["Виберіть…", "CHF – швейцарський франк", "EUR – євро"]);
+
+  const language = screen.getByLabelText<HTMLSelectElement>("Мова перших категорій");
+  expect(
+    within(language)
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+  ).toEqual(["Українська", "English"]);
+  expect(language.value).toBe("uk");
+});
+
+test("the first categories can have another language than the page, also after an error", async () => {
+  await startBackend(answer);
+  setupStatus = 400;
+  await renderPage(SetupPage, "uk");
+  nextIntlRequest.language = "uk";
+  fill("Ваше ім’я", ENTERED.ownerDisplayName);
+  fill("Назва домогосподарства", ENTERED.name);
+  fill("Основна валюта", ENTERED.baseCurrency);
+  fill("Мова перших категорій", "en");
+  fireEvent.click(screen.getByRole("button", { name: "Завершити" }));
+
+  expect(await screen.findByText("The reason.")).toBeDefined();
+  expect(JSON.parse(received ?? "")).toEqual({ ...ENTERED, language: "en" });
+  expect(
+    screen.getByLabelText<HTMLSelectElement>("Мова перших категорій").value,
+  ).toBe("en");
 });
 
 test.each([
@@ -132,11 +163,10 @@ test.each([
 ])("finishing setup leads to $target after $status", async ({ status, target }) => {
   await startBackend(answer);
   setupStatus = status;
-  nextIntlRequest.language = "uk";
 
   await expect(submit()).rejects.toThrow(new Error(`Redirect to ${target}`));
 
-  expect(JSON.parse(received ?? "")).toEqual({ ...ENTERED, language: "uk" });
+  expect(JSON.parse(received ?? "")).toEqual(ENTERED);
 });
 
 test("a failed setup says why and keeps what was entered", async () => {
