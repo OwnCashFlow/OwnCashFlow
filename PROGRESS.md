@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #152
+- **Branch:** feat/152-years-table
+- **Updated:** 2026-12-26
 
 ## Steps
 
-None.
+- [ ] Endpoint `GET /spendings/by-month` with tests, API description and client
+- [ ] Page `/analysis/table` with the switch and the filters, with unit tests
+- [ ] End-to-end test at PC width, screenshots, review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first step.
 
 ## Notes for the next session
 
