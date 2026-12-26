@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Filters beside the results from 1024 px, applied with each click, with unit tests
-- [ ] End-to-end test at PC width: quick clicks, reaction before the results, Back, tooltip of the chart
+- [x] Filters beside the results from 1024 px, applied with each click, with unit tests
+- [x] End-to-end test at PC width: quick clicks, reaction before the results, Back, tooltip of the chart
 - [ ] Screenshots, review, PR description
 
 ## Next step
 
-The first step.
+Screenshots at 360, 1023, 1024, 1366 and 1920 px in both languages.
 
 ## Notes for the next session
 

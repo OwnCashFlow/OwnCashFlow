@@ -56,6 +56,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await openFromTable(owner);
   await openFromMenu(owner, "Analysis");
   await filterAndOpenCategory(owner);
+  await filterBesideResults(owner);
   await openFromMenu(owner, "Spendings");
   await editAndDeleteForeignSpending(owner);
   await analysePeriods(owner);
@@ -269,6 +270,70 @@ async function filterAndOpenCategory(page: Page) {
   await page.goBack();
   await expect(filters).toBeHidden();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/, /Eating out/]);
+}
+
+/**
+ * On a PC, from the analysis of the month. Only a real browser proves that the buttons react before the
+ * results arrive, that quick clicks all count, and that Back leaves the page.
+ */
+async function filterBesideResults(page: Page) {
+  const phone = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole("button", { name: "Filters" })).toBeHidden();
+  const pages = page.getByRole("navigation");
+  await pages.getByRole("link", { name: "Categories" }).click();
+  await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
+  await pages.getByRole("link", { name: "Analysis" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/, /Eating out/]);
+
+  const panel = page.getByRole("complementary", { name: "Filters" });
+  const eatingOut = panel.getByRole("button", { name: "Eating out" });
+  const groceries = panel.getByRole("button", { name: "Groceries" });
+  const alex = panel.getByRole("button", { name: "Alex" });
+  // Holds back every answer for the page, until all buttons have been clicked.
+  let answer = () => {};
+  const clicked = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(/\/analysis\?/, async (route) => {
+    await clicked;
+    await route.continue();
+  });
+  await eatingOut.click();
+  await groceries.click();
+  await alex.click();
+  await eatingOut.click();
+  await expect(eatingOut).toHaveAttribute("aria-pressed", "false");
+  await expect(groceries).toHaveAttribute("aria-pressed", "true");
+  await expect(alex).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  answer();
+  await expect(page).toHaveURL(
+    /\/analysis\?month=\d{4}-\d{2}&category=[\w-]{36}&member=[\w-]{36}$/,
+  );
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+  await expect(groceries).toHaveAttribute("aria-pressed", "true");
+  await page.unroute(/\/analysis\?/);
+
+  // The buttons follow the address, also to another period and back.
+  await page.getByRole("button", { name: "Year" }).click();
+  await expect(page.getByRole("heading", { name: /^\d{4}$/ })).toBeVisible();
+  await expect(groceries).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(panel.locator("[aria-pressed=true]")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analysis\?month=/);
+  await expect(groceries).toHaveAttribute("aria-pressed", "true");
+  await expect(alex).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator(".recharts-bar-rectangle path").hover();
+  await expect(page.locator(".recharts-tooltip-wrapper")).toHaveText(
+    /^\w{3} \d{1,2} \w+€43\.10$/,
+  );
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
+  await page.setViewportSize(phone);
 }
 
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */

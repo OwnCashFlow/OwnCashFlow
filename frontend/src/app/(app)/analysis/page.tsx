@@ -23,6 +23,7 @@ import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
 import { FilterDialog } from "./filter-dialog";
+import { FilterPanel } from "./filter-panel";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
 
@@ -49,88 +50,94 @@ export default async function AnalysisPage({ searchParams }: Props) {
   const t = await getTranslations("analysis");
   const tMenu = await getTranslations("menu");
   const tSpendings = await getTranslations("spendings");
+  // Old spendings can have archived categories and inactive members.
+  const choices = {
+    categories: [
+      ...categories.filter(({ archived }) => !archived),
+      { id: NO_CATEGORY, name: tSpendings("noCategory") },
+      ...categories.filter(({ archived }) => archived),
+    ].map(({ id, name }) => ({ id, name })),
+    members: [
+      ...members.filter(({ active }) => active),
+      ...members.filter(({ active }) => !active),
+    ].map(({ userId, displayName }) => ({ id: userId, name: displayName })),
+  };
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <ToggleGroup
-        aria-label={t("period")}
-        value={[period.unit]}
-        variant="outline"
-        size="lg"
-        spacing={0}
-        className="w-full"
-      >
-        {[toMonth(period), toYear(period), toCustom(period)].map((choice) => (
-          <ToggleGroupItem
-            key={choice.unit}
-            value={choice.unit}
-            className="flex-1"
-            nativeButton={false}
-            render={<Link href={pathOfPeriod("/analysis", choice, filters)} />}
-          >
-            {t(choice.unit)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      {period.unit === "custom" ? (
-        <>
-          {/* The fields already show the period, so only screen readers need a heading. */}
-          <h1 className="sr-only">{tMenu("analysis")}</h1>
-          <RangeForm period={period} filters={filters} />
-        </>
-      ) : (
-        <PeriodHeading
-          page="/analysis"
-          period={period}
-          filters={filters}
-        />
-      )}
-      <FilterDialog
-        period={period}
-        filters={filters}
-        // Old spendings can have archived categories and inactive members.
-        categories={[
-          ...categories.filter(({ archived }) => !archived),
-          { id: NO_CATEGORY, name: tSpendings("noCategory") },
-          ...categories.filter(({ archived }) => archived),
-        ].map(({ id, name }) => ({ id, name }))}
-        members={[
-          ...members.filter(({ active }) => active),
-          ...members.filter(({ active }) => !active),
-        ].map(({ userId, displayName }) => ({ id: userId, name: displayName }))}
-      />
-      {names && (
-        <FilterLine
-          names={names}
-          hrefWithout={pathOfPeriod("/analysis", period)}
-        />
-      )}
-      {"refusal" in result ? (
-        <Refusal reason={result.refusal} />
-      ) : (
-        <>
-          <PeriodTotal
-            summary={result.summary}
+    // CSS chooses between the panel and the dialog, so that nothing jumps while loading.
+    <main className="mx-auto flex w-full max-w-2xl gap-8 px-4 sm:px-8 lg:max-w-7xl">
+      <FilterPanel period={period} filters={filters} choices={choices} />
+      <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
+        <ToggleGroup
+          aria-label={t("period")}
+          value={[period.unit]}
+          variant="outline"
+          size="lg"
+          spacing={0}
+          className="w-full"
+        >
+          {[toMonth(period), toYear(period), toCustom(period)].map((choice) => (
+            <ToggleGroupItem
+              key={choice.unit}
+              value={choice.unit}
+              className="flex-1"
+              nativeButton={false}
+              render={<Link href={pathOfPeriod("/analysis", choice, filters)} />}
+            >
+              {t(choice.unit)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {period.unit === "custom" ? (
+          <>
+            {/* The fields already show the period, so only screen readers need a heading. */}
+            <h1 className="sr-only">{tMenu("analysis")}</h1>
+            <RangeForm period={period} filters={filters} />
+          </>
+        ) : (
+          <PeriodHeading
+            page="/analysis"
             period={period}
-            baseCurrency={household.baseCurrency}
+            filters={filters}
           />
-          {result.summary.count > 0 && (
-            <>
-              <CategoryTotals
-                totals={result.summary.byCategory}
-                period={period}
-                filters={filters}
-                baseCurrency={household.baseCurrency}
-              />
-              <OverTime
-                totals={result.summary.overTime}
-                period={period}
-                baseCurrency={household.baseCurrency}
-              />
-            </>
-          )}
-        </>
-      )}
+        )}
+        <FilterDialog period={period} filters={filters} choices={choices} />
+        {names && (
+          // The panel already shows them.
+          <div className="lg:hidden">
+            <FilterLine
+              names={names}
+              hrefWithout={pathOfPeriod("/analysis", period)}
+            />
+          </div>
+        )}
+        {"refusal" in result ? (
+          <Refusal reason={result.refusal} />
+        ) : (
+          <>
+            <PeriodTotal
+              summary={result.summary}
+              period={period}
+              baseCurrency={household.baseCurrency}
+            />
+            {result.summary.count > 0 && (
+              <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-8">
+                <CategoryTotals
+                  totals={result.summary.byCategory}
+                  period={period}
+                  filters={filters}
+                  baseCurrency={household.baseCurrency}
+                />
+                <OverTime
+                  totals={result.summary.overTime}
+                  period={period}
+                  baseCurrency={household.baseCurrency}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 }
