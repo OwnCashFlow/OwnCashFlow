@@ -345,7 +345,10 @@ async function filterBesideResults(page: Page) {
   await page.setViewportSize(phone);
 }
 
-/** On a PC. Only a real browser hides the switch on a phone, and only the whole app proves the sums and the filters. */
+/**
+ * On a PC. Only a real browser hides the switch on a phone and proves that a click on a filter counts before
+ * its results arrive, and only the whole app proves the sums.
+ */
 async function compareYears(page: Page) {
   const phone = page.viewportSize()!;
   await openFromMenu(page, "Analysis");
@@ -354,16 +357,23 @@ async function compareYears(page: Page) {
   await expect(table).toBeHidden();
   await page.setViewportSize({ width: 1024, height: 768 });
   const panel = page.getByRole("complementary", { name: "Filters" });
+  // Holds back the filtered overview until the table is open.
+  let answer = () => {};
+  const opened = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(/\/analysis\?/, async (route) => {
+    await opened;
+    await route.continue();
+  });
   await panel.getByRole("button", { name: "Groceries" }).click();
-  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
-
   await table.click();
   await expect(page).toHaveURL(/\/analysis\/table\?category=[\w-]{36}$/);
+  answer();
   await expect(page.getByRole("row")).toHaveText([
     /^Category\d{4}Total$/,
     "Groceries43.1043.10",
     "Total43.1043.10",
   ]);
+  await page.unroute(/\/analysis\?/);
   await panel.getByRole("button", { name: "Clear" }).click();
   await expect(page).toHaveURL(/\/analysis\/table$/);
   await expect(page.getByRole("row")).toHaveText([
