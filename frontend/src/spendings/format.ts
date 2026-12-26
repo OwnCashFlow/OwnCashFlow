@@ -82,6 +82,11 @@ export function formatMonth(month: Month, language: Language): string {
   return format(month, language, { month: "long", year: "numeric" });
 }
 
+/** Turns "2026-12" into "Dec", for a column below its year. */
+export function formatShortMonth(month: Month, language: Language): string {
+  return format(month, language, { month: "short" });
+}
+
 /** The period as a heading: "December 2026", "2026" or "28 Dec 2025 – 5 Jan 2026". */
 export function formatPeriod(period: Period, language: Language): string {
   if (period.unit === "custom") {

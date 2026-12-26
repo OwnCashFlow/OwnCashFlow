@@ -11,9 +11,9 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Open years into months, with the open years in the address
-- [ ] Links from the sums to their entries
-- [ ] End-to-end test from a cell to its entries and back
+- [x] Open years into months, with the open years in the address
+- [x] Links from the sums to their entries
+- [x] End-to-end test from a cell to its entries and back
 - [ ] Screenshots, review, PR description
 
 ## Next step

@@ -1,5 +1,10 @@
+"use client";
+
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -9,32 +14,87 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { NO_CATEGORY } from "@/spendings/filters";
-import { formatPlainAmount } from "@/spendings/format";
-import { currentMonth } from "@/spendings/month";
+import { cn } from "@/lib/utils";
+import { NO_CATEGORY, type Filters } from "@/spendings/filters";
+import {
+  formatMonth,
+  formatPeriod,
+  formatPlainAmount,
+  formatShortMonth,
+} from "@/spendings/format";
+import { openYearsIn, pathOfTable } from "@/spendings/open-years";
+import { pathOfPeriod, type Period } from "@/spendings/period";
+import { useChosenFilters } from "../chosen-filters";
 
 type Props = {
   /** With at least one year. Its categories are in the order of the backend, largest first. */
   byMonth: ByMonthResponse;
+  /** Those the sums are for. */
+  filters: Filters;
+  /** By the server's clock, so that the browser shows the same columns. */
+  currentYear: number;
 };
 
-/** One row per category and one column per year. All sums come from the backend. Scrolls sideways if it doesn't fit. */
-export function CategoryTable({ byMonth }: Props) {
+/**
+ * One row per category and one column per year, with the months of the open years. Every sum comes from the
+ * backend and leads to its spendings. Scrolls sideways if it doesn't fit.
+ */
+export function CategoryTable({ byMonth, filters, currentYear }: Props) {
   const t = useTranslations();
-  const years = yearsToShow(byMonth.years);
+  const language = useLocale();
+  const { path, changePath } = useChosenFilters();
+  // Can have years without a column. They stay in the address, because other filters may show them.
+  const openYears = openYearsIn(path.split("?")[1] ?? "") ?? [currentYear];
+  const years = yearsToShow(byMonth.years, currentYear);
+  const columns = years.flatMap((year) => [
+    yearColumn(year),
+    ...(openYears.includes(year) ? monthColumns(year) : []),
+  ]);
+  const allYears: Period = {
+    unit: "custom",
+    from: `${years[0]}-01-01`,
+    to: `${years[years.length - 1]}-12-31`,
+  };
+
+  function toggle(year: number) {
+    changePath(
+      pathOfTable(
+        openYears.includes(year)
+          ? openYears.filter((open) => open !== year)
+          : [...openYears, year],
+      ),
+    );
+  }
 
   return (
     <Table className="tabular-nums">
       <TableHeader>
-        <TableRow className="hover:bg-transparent">
+        {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
+        <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
           <TableHead scope="col" className={STICKY}>
             {t("spendings.category")}
           </TableHead>
-          {years.map((year) => (
-            <TableHead key={year} scope="col" className="text-right">
-              {year}
-            </TableHead>
-          ))}
+          {columns.map(({ unit, value }) =>
+            unit === "year" ? (
+              <TableHead key={value} scope="col" className="px-0 text-right">
+                <YearButton
+                  year={value}
+                  isOpen={openYears.includes(Number(value))}
+                  onClick={() => toggle(Number(value))}
+                />
+              </TableHead>
+            ) : (
+              <TableHead
+                key={value}
+                scope="col"
+                className={cn("text-right", MONTH)}
+              >
+                <span aria-hidden>{formatShortMonth(value, language)}</span>
+                {/* Several years can be open. */}
+                <span className="sr-only">{formatMonth(value, language)}</span>
+              </TableHead>
+            ),
+          )}
           <TableHead scope="col" className="text-right">
             {t("analysis.total")}
           </TableHead>
@@ -45,18 +105,22 @@ export function CategoryTable({ byMonth }: Props) {
           <Row
             key={category?.id ?? NO_CATEGORY}
             name={category?.name ?? t("spendings.noCategory")}
-            years={years}
+            columns={columns}
             totals={totals}
+            allYears={allYears}
             total={amount}
+            filters={{ ...filters, categories: [category?.id ?? NO_CATEGORY] }}
           />
         ))}
       </TableBody>
       <TableFooter className="bg-transparent">
         <Row
           name={t("analysis.total")}
-          years={years}
+          columns={columns}
           totals={byMonth.years}
+          allYears={allYears}
           total={byMonth.total}
+          filters={filters}
         />
       </TableFooter>
     </Table>
@@ -66,19 +130,54 @@ export function CategoryTable({ byMonth }: Props) {
 /** Stays in view while the years scroll below it, so it can't be transparent. */
 const STICKY = "sticky left-0 z-10 bg-background";
 
-type RowProps = {
-  name: string;
-  /** The columns. */
-  years: number[];
-  /** Only the years with spendings. */
-  totals: YearTotalResponse[];
-  /** Of all years. */
-  total: string;
+/** Tells the months from the years. */
+const MONTH = "font-normal text-muted-foreground";
+
+type YearButtonProps = {
+  year: string;
+  isOpen: boolean;
+  onClick: () => void;
 };
 
-function Row({ name, years, totals, total }: RowProps) {
-  const language = useLocale();
-  const amounts = new Map(totals.map(({ year, amount }) => [year, amount]));
+function YearButton({ year, isOpen, onClick }: YearButtonProps) {
+  const Icon = isOpen ? ChevronDownIcon : ChevronRightIcon;
+
+  return (
+    <Button
+      variant="ghost"
+      aria-expanded={isOpen}
+      onClick={onClick}
+      // Puts the year in line with the amounts below it.
+      className="px-2"
+    >
+      <Icon data-icon="inline-start" />
+      {year}
+    </Button>
+  );
+}
+
+type Column = { unit: "month" | "year"; value: string };
+
+type RowProps = {
+  name: string;
+  columns: Column[];
+  /** Only the years and months with spendings. */
+  totals: YearTotalResponse[];
+  allYears: Period;
+  /** Of all years. */
+  total: string;
+  /** Which spendings the sums of the row are for. */
+  filters: Filters;
+};
+
+function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
+  // Years and months never look the same.
+  const amounts = new Map(
+    totals.flatMap(({ year, amount, months }): [string, string][] => [
+      [String(year), amount],
+      ...months.map(({ month, amount }): [string, string] => [month, amount]),
+    ]),
+  );
 
   return (
     // Without the colour below the pointer, which the name couldn't have.
@@ -89,26 +188,77 @@ function Row({ name, years, totals, total }: RowProps) {
           {name}
         </div>
       </TableHead>
-      {years.map((year) => {
-        const amount = amounts.get(year);
+      {columns.map((column) => {
+        const amount = amounts.get(column.value);
         return (
-          <TableCell key={year} className="text-right">
-            {/* A year without spendings stays empty, unlike a sum of 0. */}
-            {amount !== undefined && formatPlainAmount(amount, language)}
+          <TableCell
+            key={column.value}
+            className={cn("p-0", column.unit === "month" && MONTH)}
+          >
+            {/* A year or month without spendings stays empty, unlike a sum of 0. */}
+            {amount !== undefined && (
+              <Sum
+                name={name}
+                period={column}
+                amount={amount}
+                filters={filters}
+              />
+            )}
           </TableCell>
         );
       })}
-      <TableCell className="text-right font-medium">
-        {formatPlainAmount(total, language)}
+      <TableCell className="p-0 font-medium">
+        <Sum name={name} period={allYears} amount={total} filters={filters} />
       </TableCell>
     </TableRow>
   );
 }
 
+type SumProps = {
+  /** Of the row. */
+  name: string;
+  period: Period;
+  amount: string;
+  filters: Filters;
+};
+
+/** Fills its cell, so that it is easy to hit. */
+function Sum({ name, period, amount, filters }: SumProps) {
+  const language = useLocale();
+  const text = formatPlainAmount(amount, language);
+
+  return (
+    <Link
+      href={pathOfPeriod("/spendings", period, filters)}
+      // Most sums are never opened, so nothing is loaded ahead.
+      prefetch={false}
+      aria-label={`${name}, ${formatPeriod(period, language)}: ${text}`}
+      // The ring is inside, because the table would cut it off.
+      className="block p-2 text-right underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+    >
+      {text}
+    </Link>
+  );
+}
+
+function yearColumn(year: number): Column {
+  return { unit: "year", value: String(year) };
+}
+
+function monthColumns(year: number): Column[] {
+  return Array.from({ length: 12 }, (_, index) => ({
+    unit: "month",
+    value: `${year}-${String(index + 1).padStart(2, "0")}`,
+  }));
+}
+
 /** From the first year with spendings to the current one, or to a later one that has spendings, with those between. */
-function yearsToShow(totals: YearTotalResponse[]): number[] {
+function yearsToShow(
+  totals: YearTotalResponse[],
+  currentYear: number,
+): number[] {
   const withSpendings = totals.map(({ year }) => year);
   const first = Math.min(...withSpendings);
-  const last = Math.max(...withSpendings, Number(currentMonth().slice(0, 4)));
+  const last = Math.max(...withSpendings, currentYear);
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }

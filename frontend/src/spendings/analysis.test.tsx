@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
 import TablePage from "@/app/(app)/analysis/table/page";
@@ -19,6 +20,22 @@ vi.mock("next/navigation", () => ({
     throw new Error(`Redirect to ${path}`);
   },
   useRouter: () => ({ push, replace }),
+  // Like the real one, it follows history.replaceState.
+  useSearchParams: () => {
+    const search = useSyncExternalStore(
+      (onChange) => {
+        const spy = vi
+          .spyOn(window.history, "replaceState")
+          .mockImplementation((...args) => {
+            History.prototype.replaceState.apply(window.history, args);
+            onChange();
+          });
+        return () => spy.mockRestore();
+      },
+      () => window.location.search,
+    );
+    return new URLSearchParams(search);
+  },
 }));
 
 const SESSION = {
@@ -103,8 +120,25 @@ function analysis(params: PeriodParams & FilterParams) {
   return () => AnalysisPage({ searchParams: Promise.resolve(params) });
 }
 
-function table(params: FilterParams) {
+/** The open years are only read in the browser. */
+function table(params: FilterParams, openYears = "") {
+  window.history.replaceState(null, "", `/analysis/table${openYears}`);
   return () => TablePage({ searchParams: Promise.resolve(params) });
+}
+
+/** What the table shows in its first row. */
+function columns() {
+  return screen
+    .getAllByRole("columnheader")
+    .map((header) => header.textContent)
+    .slice(1);
+}
+
+/** Where a sum leads, by its name for screen readers, with ordinary spaces. */
+function targetOf(name: string) {
+  return screen
+    .getByRole("link", { name: (text) => text.replace(/\s/g, " ") === name })
+    .getAttribute("href");
 }
 
 /** The text of every category, with ordinary spaces instead of the ones that don't break. */
@@ -405,7 +439,7 @@ test("the table has a column for every year up to the current one, and leaves ce
       },
     ],
   };
-  await renderPage(table({}));
+  await renderPage(table({}, "?open=none"));
   expect(screen.getByText("Amounts in EUR")).toBeDefined();
   expect(rows()).toEqual([
     ["Category", "2023", "2024", "2025", "2026", "Total"],
@@ -414,10 +448,6 @@ test("the table has a column for every year up to the current one, and leaves ce
     ["Boats", "", "", "0.00", "", "0.00"],
     ["Total", "999,999,999,000.00", "", "999.99", "", "999,999,999,999.99"],
   ]);
-  expect(targets()).toEqual({
-    Overview: "/analysis?month=2026-12",
-    Table: "/analysis/table",
-  });
   cleanup();
 
   // A spending dated tomorrow, on the last day of the year.
@@ -426,7 +456,7 @@ test("the table has a column for every year up to the current one, and leaves ce
     years: [{ year: 2027, amount: "5.00", months: [] }],
     categories: [{ amount: "5.00", years: [{ year: 2027, amount: "5.00", months: [] }] }],
   };
-  await renderPage(table({}), "uk");
+  await renderPage(table({}, "?open=none"), "uk");
   expect(screen.getByText("Суми в EUR")).toBeDefined();
   expect(rows()).toEqual([
     ["Категорія", "2027", "Усього"],
@@ -435,33 +465,136 @@ test("the table has a column for every year up to the current one, and leaves ce
   ]);
 });
 
+/** The header has the short name for the eye and the full one for screen readers. */
+const MONTHS_OF_2026 = [
+  "JanJanuary 2026", "FebFebruary 2026", "MarMarch 2026", "AprApril 2026",
+  "MayMay 2026", "JunJune 2026", "JulJuly 2026", "AugAugust 2026",
+  "SeptSeptember 2026", "OctOctober 2026", "NovNovember 2026", "DecDecember 2026",
+];
+
+/** Each category has spendings in one of two years. */
+const TWO_YEARS = {
+  total: "35.00",
+  years: [
+    { year: 2025, amount: "30.00", months: [{ month: "2025-07", amount: "30.00" }] },
+    { year: 2026, amount: "5.00", months: [{ month: "2026-02", amount: "5.00" }] },
+  ],
+  categories: [
+    {
+      category: { id: HOUSING, name: "Housing" },
+      amount: "30.00",
+      years: [
+        { year: 2025, amount: "30.00", months: [{ month: "2025-07", amount: "30.00" }] },
+      ],
+    },
+    {
+      amount: "5.00",
+      years: [
+        { year: 2026, amount: "5.00", months: [{ month: "2026-02", amount: "5.00" }] },
+      ],
+    },
+  ],
+};
+
+test("a click on a year opens or closes its months, and only changes the address", async () => {
+  byMonth[""] = TWO_YEARS;
+  await renderPage(table({}));
+  expect(columns()).toEqual(["2025", "2026", ...MONTHS_OF_2026, "Total"]);
+  expect(rows()[2]).toEqual([
+    "No category", "", "5.00", "", "5.00", ...Array(10).fill(""), "5.00",
+  ]);
+  const isOpen = (year: string) =>
+    screen.getByRole("button", { name: year }).getAttribute("aria-expanded");
+  expect([isOpen("2025"), isOpen("2026")]).toEqual(["false", "true"]);
+
+  tap("2025");
+  await waitFor(() => expect(columns()).toHaveLength(27));
+  expect(window.location.search).toBe("?open=2025&open=2026");
+  expect(rows().map(([name]) => name)).toEqual([
+    "Category", "Housing", "No category", "Total",
+  ]);
+  tap("2026");
+  await waitFor(() => expect(columns()).toHaveLength(15));
+  expect(window.location.search).toBe("?open=2025");
+  tap("2025");
+  await waitFor(() => expect(columns()).toEqual(["2025", "2026", "Total"]));
+  expect(window.location.search).toBe("?open=none");
+  expect([push.mock.calls, replace.mock.calls]).toEqual([[], []]);
+});
+
+test("invalid years in the address are ignored, and those without a column stay in it", async () => {
+  byMonth[""] = TWO_YEARS;
+  for (const [address, count] of [
+    ["?open=1999&open=abc&open=", 15],
+    ["?open=none&open=2025&open=2025&open=x", 15],
+    ["?open=2001", 3],
+    ["?open=none", 3],
+  ] as const) {
+    await renderPage(table({}, address));
+    expect(columns(), address).toHaveLength(count);
+    cleanup();
+  }
+  await renderPage(table({}, "?open=2001"));
+  tap("2025");
+  await waitFor(() => expect(columns()).toHaveLength(15));
+  expect(window.location.search).toBe("?open=2001&open=2025");
+});
+
+test("a sum leads to its spendings, also with the filters of the table", async () => {
+  byMonth[""] = TWO_YEARS;
+  await renderPage(table({}));
+  expect(targetOf("Housing, 2025: 30.00")).toBe(
+    `/spendings?year=2025&category=${HOUSING}`,
+  );
+  expect(targetOf("No category, February 2026: 5.00")).toBe(
+    "/spendings?month=2026-02&category=none",
+  );
+  expect(targetOf("Total, 2026: 5.00")).toBe("/spendings?year=2026");
+  const range = "from=2025-01-01&to=2026-12-31";
+  expect(targetOf("Total, 1 Jan 2025 – 31 Dec 2026: 35.00")).toBe(
+    `/spendings?${range}`,
+  );
+  cleanup();
+
+  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}`] = TWO_YEARS;
+  await renderPage(table({ category: [HOUSING, "none"], member: SAM }));
+  expect(targetOf("Housing, 1 Jan 2025 – 31 Dec 2026: 30.00")).toBe(
+    `/spendings?${range}&category=${HOUSING}&member=${SAM}`,
+  );
+  expect(targetOf("Total, February 2026: 5.00")).toBe(
+    `/spendings?month=2026-02&category=${HOUSING}&category=none&member=${SAM}`,
+  );
+});
+
 test("the filters of the table stay in the other view, and can be changed when nothing matches", async () => {
   byMonth[`?categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}`] = {
     total: "0.00",
     years: [],
     categories: [],
   };
-  await renderPage(table({ category: [HOUSING, "none"], member: SAM }));
+  await renderPage(
+    table({ category: [HOUSING, "none"], member: SAM }, "?open=2025"),
+  );
   expect(screen.getByText("No spendings.")).toBeDefined();
   expect(screen.queryByRole("table")).toBeNull();
   const filters = `category=${HOUSING}&category=none&member=${SAM}`;
   expect(targets()).toEqual({
     Overview: `/analysis?month=2026-12&${filters}`,
-    Table: `/analysis/table?${filters}`,
-    "Remove filters": "/analysis/table",
+    Table: `/analysis/table?open=2025&${filters}`,
+    "Remove filters": "/analysis/table?open=2025",
   });
 
   tap("Groceries");
   tap("Clear");
   expect(replace.mock.calls.map(([path]) => path)).toEqual([
-    `/analysis/table?category=${GROCERIES}&${filters}`,
-    "/analysis/table",
+    `/analysis/table?open=2025&category=${GROCERIES}&${filters}`,
+    "/analysis/table?open=2025",
   ]);
   tap("Filters");
   tap("Sam");
   tap("Apply");
   expect(push.mock.lastCall).toEqual([
-    `/analysis/table?category=${HOUSING}&category=none`,
+    `/analysis/table?open=2025&category=${HOUSING}&category=none`,
   ]);
 });
 

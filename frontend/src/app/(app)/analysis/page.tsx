@@ -14,11 +14,11 @@ import {
   type PeriodParams,
 } from "@/spendings/period";
 import { fetchSummary } from "@/spendings/spendings";
-import { FilterLine } from "../filter-line";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
+import { ChosenFilterLine } from "./chosen-filter-line";
 import { ChosenFiltersProvider } from "./chosen-filters";
 import { FilterDialog } from "./filter-dialog";
 import { FilterPanel } from "./filter-panel";
@@ -45,15 +45,17 @@ export default async function AnalysisPage({ searchParams }: Props) {
     fetchSummary(household.id, period, filters),
     loadFilters(household.id, filters, language),
   ]);
-  const path = pathOfPeriod("/analysis", period);
   const t = await getTranslations("analysis");
   const tMenu = await getTranslations("menu");
 
   return (
-    <ChosenFiltersProvider filters={filters}>
+    <ChosenFiltersProvider
+      path={pathOfPeriod("/analysis", period)}
+      filters={filters}
+    >
       {/* CSS chooses between the panel and the dialog, so that nothing jumps while loading. */}
       <main className="mx-auto flex w-full max-w-2xl gap-8 px-4 sm:px-8 lg:max-w-7xl">
-        <FilterPanel path={path} choices={choices} />
+        <FilterPanel choices={choices} />
         <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
           <ViewSwitch view="overview" period={period} />
           <ToggleGroup
@@ -89,13 +91,8 @@ export default async function AnalysisPage({ searchParams }: Props) {
               filters={filters}
             />
           )}
-          <FilterDialog path={path} filters={filters} choices={choices} />
-          {names && (
-            // The panel already shows them, except unknown ones, which only an address typed by hand can have.
-            <div className={allOffered ? "lg:hidden" : undefined}>
-              <FilterLine names={names} hrefWithout={path} />
-            </div>
-          )}
+          <FilterDialog filters={filters} choices={choices} />
+          {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
           {"refusal" in result ? (
             <Refusal reason={result.refusal} />
           ) : (
