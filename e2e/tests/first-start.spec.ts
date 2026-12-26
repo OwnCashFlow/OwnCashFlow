@@ -313,6 +313,9 @@ async function filterBesideResults(page: Page) {
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
   await expect(groceries).toHaveAttribute("aria-pressed", "true");
   await page.unroute(/\/analysis\?/);
+  // The panel already shows them.
+  const remove = page.getByRole("link", { name: "Remove filters" });
+  await expect(remove).toBeHidden();
 
   // The buttons follow the address, also to another period and back.
   await page.getByRole("button", { name: "Year" }).click();
@@ -333,6 +336,11 @@ async function filterBesideResults(page: Page) {
 
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
+
+  // The panel has no button for it, so the line has to say why there are no spendings.
+  await page.goto("/analysis?year=2025&category=00000000-0000-7000-8000-0000000000ff");
+  await expect(page.getByText("Unknown category")).toBeVisible();
+  await expect(remove).toBeVisible();
   await page.setViewportSize(phone);
 }
 

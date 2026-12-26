@@ -5,7 +5,12 @@ import { fetchCategories } from "@/categories/categories";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { fetchMembers } from "@/household/members";
 import { requireSession } from "@/session/session";
-import { filtersIn, NO_CATEGORY, type FilterParams } from "@/spendings/filters";
+import {
+  filterEntries,
+  filtersIn,
+  NO_CATEGORY,
+  type FilterParams,
+} from "@/spendings/filters";
 import {
   currentPeriod,
   pathOfPeriod,
@@ -23,6 +28,7 @@ import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
 import { FilterDialog } from "./filter-dialog";
+import { offeredOnly } from "./filter-fields";
 import { FilterPanel } from "./filter-panel";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
@@ -62,6 +68,9 @@ export default async function AnalysisPage({ searchParams }: Props) {
       ...members.filter(({ active }) => !active),
     ].map(({ userId, displayName }) => ({ id: userId, name: displayName })),
   };
+  const offered = offeredOnly(choices, filters);
+  const allOffered =
+    filterEntries(offered).length === filterEntries(filters).length;
 
   return (
     // CSS chooses between the panel and the dialog, so that nothing jumps while loading.
@@ -103,8 +112,8 @@ export default async function AnalysisPage({ searchParams }: Props) {
         )}
         <FilterDialog period={period} filters={filters} choices={choices} />
         {names && (
-          // The panel already shows them.
-          <div className="lg:hidden">
+          // The panel already shows them, except unknown ones, which only an address typed by hand can have.
+          <div className={allOffered ? "lg:hidden" : undefined}>
             <FilterLine
               names={names}
               hrefWithout={pathOfPeriod("/analysis", period)}
