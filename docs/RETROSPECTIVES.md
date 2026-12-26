@@ -2,6 +2,43 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.5 PC layout and quick entry (2026-12-26)
+
+**Outcome:** goal met. All 9 issues closed and `0.5.0` published. The maintainer tried a pre-release on a real Android phone and a PC. Again not tried on an iPhone. The seven features were merged in just under two hours.
+
+**Rework**
+
+- Trying the pre-release led to four changes to the table of years (#166) and one wish (#165). The maintainer also asked for the year in every date of the list of spendings, in #156. No PR has a review comment on GitHub.
+- `/code-review` led to fixes in six of the seven feature PRs, all except #157.
+- Three PRs, #160, #161 and #163, had the same kind of mistake: a filter clicked just before something else was lost, because the next address was built before the first results had arrived. #161 and #163 fixed their cases. The rest is #162.
+- No CI or release run failed. Seven CI runs were cancelled because a newer commit replaced them.
+
+**What didn't work**
+
+- #166 was marked ready with only the "Approach" section. It doesn't say what was tested or whether `/code-review` ran.
+- #161 had about 770 changed lines without tests and generated files, over the limit of 500, and didn't mention it.
+- The design showed the table only as a text sketch, so its problems were noticed in the pre-release.
+- The test clean-up (#155) again made nothing faster: `scripts/check` took 57 seconds before and 58 after. It did replace a fixed wait, which isn't allowed, and closed one gap.
+- GitHub flagged the account the agents used until then and hid its issues. Agents now work as a GitHub App. It cost two PRs (#145, #150), and four issues had to be created again.
+- #157 reset `PROGRESS.md` in a commit of its own.
+
+**Did the v0.4 changes help?** Mostly.
+
+- All seven feature PRs gave steps to try in the app. They made reviewing the frontend a lot easier for the maintainer.
+- The design checked its API against what is planned for later.
+- `/code-review` reported no form that disagreed with the address after going back. The lost filters are a related mistake.
+
+**The maintainer's view:** nothing was tedious or unclear, and nothing had to be explained twice.
+
+**Changes**
+
+- `/task` marks a PR ready only when every section of its description is filled in, also for a small fix.
+- `/task` counts the changed lines. A PR over the limit is split or says why it can't be.
+- `/design` adds a mock-up with realistic data for a new kind of screen.
+- `CLAUDE.md` names the mistake with clicks before the results arrive.
+- Milestones no longer end with a test clean-up. `/task` looks for duplicate tests in each PR, and all tests are still reviewed before `v1.0` and at least every fourth milestone.
+- #162 and #164 go into `v0.6`.
+
 ## v0.4 Analysis (2026-12-25)
 
 **Outcome:** goal met. All 13 issues closed, three of them added after planning, and `0.4.0` published. The maintainer tried a pre-release on a real Android phone and found no problems. Again not tried on an iPhone. The first ten issues, from the API paths to the logo, were merged within 2.5 hours.

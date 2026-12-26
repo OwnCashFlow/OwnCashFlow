@@ -65,7 +65,7 @@ Plan per milestone, not per day or week:
 
 1. **Design** after the previous release: `/design v0.3`. Review and merge the design PR.
 2. **Plan** once the design is merged: `/plan-milestone v0.3`. Approve the drafts and label the issues `ready`.
-3. **Finish** when the issues are done: test optimisation, manual checks, release, retrospective. Then close the milestone.
+3. **Finish** when the issues are done: manual checks, release, retrospective. Then close the milestone.
 
 If something learned during a milestone changes its design, update the design document in the same PR as the code.
 
@@ -101,9 +101,10 @@ The tests in `e2e/` use the whole app in a real browser, as people do on a phone
 
 ### Test optimisation
 
-Agents tend to add more tests than needed, which slows down builds and reviews. The last issue of every milestone is therefore a test clean-up, done before the release:
+Agents tend to add more tests than needed, which slows down builds and reviews. `/task` therefore looks for duplicates among the tests of each PR.
 
-- Review the tests added or changed in the milestone. Review all tests before `v1.0` and at least every fourth milestone; the last full review was in `v0.4`.
+A review of all tests is an issue of its own, done before the release of `v1.0` and at least every fourth milestone. The last one was in `v0.4`:
+
 - Remove or merge duplicates, tests of framework behaviour, and tests tied to implementation details.
 - Do it in its own PR without production code changes. List each removed test and the reason.
 - Keep every test that is the only proof of an acceptance criterion, of household isolation or of a fixed bug.
@@ -134,7 +135,7 @@ No real use is expected before `v1.0`. Once you use the app for real, what annoy
 
 ## Releases
 
-1. All issues in the milestone are closed, including test optimisation and manual checks, and `main` is green.
+1. All issues in the milestone are closed, including manual checks and a review of all tests if one is due, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images.
 3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images.
 

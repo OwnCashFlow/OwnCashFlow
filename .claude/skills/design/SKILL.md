@@ -16,6 +16,7 @@ Design: $ARGUMENTS
    - **Security:** who may do what, and how it is enforced
    - **Alternatives:** what was considered and why it was rejected
    - **Risks and open questions**
-4. Check the data model and the API against "Later, not in the MVP" in `docs/PRODUCT.md`. If something there would force a breaking change, raise it with the human now, without designing the later feature.
-5. Add new technical choices to `docs/DECISIONS.md` as `Proposed`.
-6. Open a PR and stop. Write no application code and create no issues. The design is approved when the human merges it.
+4. For a new kind of screen, such as a large table, also make a mock-up with realistic invented data that the human can open in a browser at the widths that matter. Give them the link or path, and settle their comments before the design is merged. Don't commit the mock-up.
+5. Check the data model and the API against "Later, not in the MVP" in `docs/PRODUCT.md`. If something there would force a breaking change, raise it with the human now, without designing the later feature.
+6. Add new technical choices to `docs/DECISIONS.md` as `Proposed`.
+7. Open a PR and stop. Write no application code and create no issues. The design is approved when the human merges it.
