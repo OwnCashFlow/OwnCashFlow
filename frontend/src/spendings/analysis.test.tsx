@@ -529,14 +529,13 @@ test("invalid years in the address are ignored, the first valid one counts, and 
   for (const [address, count] of [
     ["?open=1999&open=abc&open=", 15],
     ["?open=none&open=2025&open=2026&open=x", 15],
-    ["?open=2001", 3],
-    ["?open=none", 3],
   ] as const) {
     await renderPage(table({}, address));
     expect(columns(), address).toHaveLength(count);
     cleanup();
   }
   await renderPage(table({}, "?open=2001"));
+  expect(columns()).toHaveLength(3);
   expect(window.location.search).toBe("?open=2001");
   tap("2025");
   await waitFor(() => expect(columns()).toHaveLength(15));

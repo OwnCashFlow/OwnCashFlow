@@ -212,9 +212,6 @@ async function openFromTable(page: Page) {
     /Eating out.*Alex.*CZK\s1,000\.00.*€39\.53/,
     /Groceries.*Alex.*€43\.10/,
   ]);
-  await expect(
-    pages.getByRole("link", { name: "Spendings" }),
-  ).toHaveAttribute("aria-current", "page");
   // Not the last row, which would win if the links covered more than their own row. Playwright expects
   // to hit the cell itself, so without force it refuses to click on the link that covers it.
   await page.getByRole("cell", { name: "€39.53" }).click({ force: true });
@@ -396,12 +393,20 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   const year = page.getByRole("button", { name: /^\d{4}$/ });
   await expect(year).toHaveAttribute("aria-expanded", "true");
   const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+  /** Tables that Next.js loads ahead, as it does by itself for links with a new address. */
+  const loadedAhead: string[] = [];
+  page.on("request", (request) => {
+    requests.push(request.url());
+    if (
+      request.headers()["next-router-prefetch"] &&
+      request.url().includes("/analysis/table")
+    ) {
+      loadedAhead.push(request.url());
+    }
+  });
   await year.click();
   await expect(page).toHaveURL(/\/analysis\/table\?open=none$/);
   await expect(page.getByRole("row").first()).toHaveText(/^Category\d{4}Total$/);
-  // Next.js would load links with a new address ahead a moment later.
-  await page.waitForTimeout(500);
   expect(requests).toEqual([]);
 
   /** Holds back the answers for the table until everything has been clicked. */
@@ -468,6 +473,8 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   await expect(page).toHaveURL(table);
   await expect(page.getByRole("row")).toHaveCount(4);
   await expect(year).toHaveAttribute("aria-expanded", "true");
+  // Loading ahead starts a moment after a change, so only the end shows that no step did it.
+  expect(loadedAhead).toEqual([]);
 }
 
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */

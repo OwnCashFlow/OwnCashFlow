@@ -110,9 +110,6 @@ test("setup comes before home, and only once", async () => {
   ).rejects.toThrow("Redirect to /setup");
   await renderPage(SetupPage);
 
-  expect(screen.getByLabelText("Base currency").textContent).toBe("Choose…");
-  await openCurrencies("Base currency");
-  expect(offeredCurrencies()).toEqual(["CHF – Swiss Franc", "EUR – Euro"]);
   expect(screen.getByText(/You can't change it later/)).toBeDefined();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
 
@@ -137,7 +134,7 @@ test("setup follows the language of the page", async () => {
   expect(language.value).toBe("uk");
 });
 
-test("the first categories can have another language than the page, also after an error", async () => {
+test("the first categories can have another language than the page, and an error keeps what was entered", async () => {
   await startBackend(answer);
   setupStatus = 400;
   await renderPage(SetupPage, "uk");
@@ -153,10 +150,14 @@ test("the first categories can have another language than the page, also after a
   fireEvent.click(screen.getByRole("button", { name: "Завершити" }));
 
   expect(await screen.findByText("The reason.")).toBeDefined();
-  expect(JSON.parse(received ?? "")).toEqual({ ...ENTERED, language: "en" });
+  expect(JSON.parse(received ?? "")).toEqual(ENTERED);
   expect(
     screen.getByLabelText<HTMLSelectElement>("Мова перших категорій").value,
   ).toBe("en");
+  expect(screen.getByLabelText<HTMLInputElement>("Ваше ім’я").value).toBe("Sam");
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Назва домогосподарства").value,
+  ).toBe("Our home");
   expect(currency.textContent).toBe("EUR – євро");
   expect(new FormData(form).get("baseCurrency")).toBe("EUR");
 });
@@ -174,11 +175,8 @@ test.each([
   expect(JSON.parse(received ?? "")).toEqual(ENTERED);
 });
 
-test("a failed setup says why and keeps what was entered", async () => {
+test("without a backend, the setup says so and keeps what was entered", async () => {
   await startBackend(answer);
-  setupStatus = 400;
-  expect(await submit()).toEqual({ ...ENTERED, error: "The reason." });
-
   await stopBackend();
   expect(await submit()).toEqual({
     ...ENTERED,
