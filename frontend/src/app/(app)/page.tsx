@@ -1,13 +1,13 @@
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { requireSession } from "@/session/session";
-import { formatAmount } from "@/spendings/format";
 import { fetchRecentSpendings } from "@/spendings/spendings";
-import { AddedMessage } from "./added-message";
+import { AddedAlert } from "./added-alert";
+import { ShowOnce } from "./show-once";
 import { SpendingItem } from "./spending-item";
 
 type Props = {
@@ -20,23 +20,14 @@ export default async function HomePage({ searchParams }: Props) {
   const spendings = await fetchRecentSpendings(household.id);
   const { added: addedId } = await searchParams;
   const added = spendings.find(({ id }) => id === addedId);
-  const language = await getLocale();
   const t = await getTranslations("home");
-  const tList = await getTranslations("spendings");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
       {added && (
-        <AddedMessage key={added.id} id={added.id}>
-          {t("added", {
-            what: added.category?.name ?? added.note ?? tList("noCategory"),
-            amount: formatAmount(
-              added.baseAmount,
-              household.baseCurrency,
-              language,
-            ),
-          })}
-        </AddedMessage>
+        <ShowOnce key={added.id} id={added.id}>
+          <AddedAlert spending={added} baseCurrency={household.baseCurrency} />
+        </ShowOnce>
       )}
       <Link
         href="/spendings/new"

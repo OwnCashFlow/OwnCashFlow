@@ -29,7 +29,6 @@ export const uk: Messages = {
   },
   home: {
     addSpending: "Додати витрату",
-    added: "Збережено: {what}, {amount}",
     lastAdded: "Останні додані",
     noSpendings: "Витрат ще немає.",
     allSpendings: "Усі витрати",
@@ -79,6 +78,9 @@ export const uk: Messages = {
     date: "Дата",
     amount: "Сума",
   },
+  addedAlert: {
+    added: "Збережено: {what}, {amount}",
+  },
   spendingForm: {
     addTitle: "Додати витрату",
     editTitle: "Редагувати витрату",
@@ -92,6 +94,7 @@ export const uk: Messages = {
     date: "Дата",
     paidBy: "Хто заплатив",
     save: "Зберегти",
+    saveAndAddAnother: "Зберегти й додати ще",
   },
   currencyField: {
     list: "Валюти",

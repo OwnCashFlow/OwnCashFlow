@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 /** The IDs of the spendings confirmed since the app was loaded. Changes only in the browser. */
 const confirmed = new Set<string>();
@@ -12,8 +11,8 @@ type Props = {
   children: ReactNode;
 };
 
-/** Confirms a new spending once: neither opening the page again nor going back to it repeats that. */
-export function AddedMessage({ id, children }: Props) {
+/** Shows the confirmation of a new spending once: neither opening the page again nor going back to it repeats that. */
+export function ShowOnce({ id, children }: Props) {
   const [isNew] = useState(() => !confirmed.has(id));
 
   useEffect(() => {
@@ -22,13 +21,5 @@ export function AddedMessage({ id, children }: Props) {
     window.history.replaceState(null, "", "/");
   }, [id]);
 
-  return (
-    isNew && (
-      <Alert role="status">
-        <AlertDescription className="wrap-anywhere">
-          {children}
-        </AlertDescription>
-      </Alert>
-    )
-  );
+  return isNew && children;
 }

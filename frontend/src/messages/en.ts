@@ -24,7 +24,6 @@ export const en = {
   },
   home: {
     addSpending: "Add spending",
-    added: "Saved: {what}, {amount}",
     lastAdded: "Last added",
     noSpendings: "No spendings yet.",
     allSpendings: "All spendings",
@@ -74,6 +73,9 @@ export const en = {
     date: "Date",
     amount: "Amount",
   },
+  addedAlert: {
+    added: "Saved: {what}, {amount}",
+  },
   spendingForm: {
     addTitle: "Add spending",
     editTitle: "Edit spending",
@@ -87,6 +89,7 @@ export const en = {
     date: "Date",
     paidBy: "Paid by",
     save: "Save",
+    saveAndAddAnother: "Save and add another",
   },
   currencyField: {
     list: "Currencies",

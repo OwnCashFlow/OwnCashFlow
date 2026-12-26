@@ -50,6 +50,7 @@ import {
   withDecimalPoint,
   type RateDirection,
 } from "@/spendings/money";
+import { AddedAlert } from "../added-alert";
 import { ChoiceField } from "../choice-field";
 import { DeleteSpending } from "./delete-spending";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
@@ -99,11 +100,15 @@ export function SpendingForm({
     paidBy: spending?.paidBy.userId ?? userId,
   });
   const [error, setError] = useState<string>();
+  /** The spending just added, if the form stayed open for another one. */
+  const [added, setAdded] = useState<SpendingResponse>();
   const [pending, startTransition] = useTransition();
   const refreshOnLeaving = useRefreshOnLeaving();
 
   const decimalsOf = (code: string) =>
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
+  // After adding a spending, the form has the current categories, and the chosen one may be archived by now.
+  const chosenCategory = categories.find(({ id }) => id === categoryId);
   const isForeign = currency !== baseCurrency;
   const known = knownRate(currency);
   const suggested =
@@ -154,29 +159,51 @@ export function SpendingForm({
   });
   useEffect(() => takeOverFields(), []);
 
-  function submit(form: FormData) {
+  // Not earlier, because a field can't have the focus while it is disabled.
+  useEffect(() => {
+    if (added && !pending) {
+      amountField.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }, [added, pending]);
+
+  function submit(form: FormData, addAnother = false) {
     const values = {
       note: String(form.get("note") ?? ""),
       paidBy: String(form.get("paidBy") ?? ""),
     };
     startTransition(async () => {
       refreshOnLeaving.current = false;
-      const { error } = await save(householdId, spending?.id, {
-        ...values,
-        currency,
-        amount: withDecimalPoint(amount),
-        ...(isForeign && {
-          exchangeRate: withDecimalPoint(rate),
-          rateDirection: direction,
-        }),
-        categoryId,
-        spentOn: spentOn ?? today,
-      });
-      // Saving returns only after a failure.
+      const result = await save(
+        householdId,
+        spending?.id,
+        {
+          ...values,
+          currency,
+          amount: withDecimalPoint(amount),
+          ...(isForeign && {
+            exchangeRate: withDecimalPoint(rate),
+            rateDirection: direction,
+          }),
+          categoryId: chosenCategory?.id,
+          spentOn: spentOn ?? today,
+        },
+        addAnother,
+      );
+      if ("added" in result) {
+        startTransition(() => {
+          setAmount("");
+          setEntered({ ...values, note: "" });
+          setError(undefined);
+          setAdded(result.added);
+        });
+        return;
+      }
       refreshOnLeaving.current = true;
       startTransition(() => {
         setEntered(values);
-        setError(error);
+        setError(result.error);
+        setAdded(undefined);
       });
     });
   }
@@ -184,10 +211,17 @@ export function SpendingForm({
   return (
     <Card>
       <CardContent>
-        <form action={submit}>
+        <form action={(form) => submit(form)}>
           {/* Changes made while saving would be lost after a failure. */}
           <FieldSet disabled={pending} className="min-w-0">
             <FieldGroup>
+              {added && (
+                <AddedAlert
+                  key={added.id}
+                  spending={added}
+                  baseCurrency={baseCurrency}
+                />
+              )}
               <Field>
                 <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
                 <div className="flex items-center gap-3">
@@ -269,7 +303,7 @@ export function SpendingForm({
                 <ChoiceField
                   label={t("category")}
                   choices={categories}
-                  chosen={categoryId ? [categoryId] : []}
+                  chosen={chosenCategory ? [chosenCategory.id] : []}
                   onChange={([chosen]) => setCategoryId(chosen)}
                 />
               )}
@@ -314,9 +348,20 @@ export function SpendingForm({
                   </NativeSelect>
                 </Field>
               </div>
+              {/* The Enter key uses the first of the two buttons. */}
               <Button type="submit" size="lg">
                 {t("save")}
               </Button>
+              {!spending && (
+                <Button
+                  type="submit"
+                  size="lg"
+                  variant="outline"
+                  formAction={(form: FormData) => submit(form, true)}
+                >
+                  {t("saveAndAddAnother")}
+                </Button>
+              )}
               {error && !pending && (
                 <Alert variant="destructive" lang="en">
                   <AlertDescription>{error}</AlertDescription>
@@ -338,11 +383,12 @@ async function save(
   householdId: string,
   id: string | undefined,
   spending: EnteredSpending,
-): Promise<{ error: string }> {
+  addAnother: boolean,
+): ReturnType<typeof addSpending> {
   try {
     return await (id
       ? changeSpending(householdId, id, spending)
-      : addSpending(householdId, spending));
+      : addSpending(householdId, spending, addAnother));
   } catch (error) {
     // Next.js redirects by throwing.
     unstable_rethrow(error);

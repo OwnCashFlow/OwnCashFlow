@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
+import type { SpendingResponse } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import type { RateDirection } from "./money";
 import { monthOf, type Month } from "./month";
@@ -22,11 +23,15 @@ export type EnteredSpending = {
   paidBy: string;
 };
 
-/** Leads to the home page, which confirms what was saved. Returns only when that failed. */
+/**
+ * Leads to the home page, which confirms what was saved, and returns only when that failed.
+ * With addAnother, the person stays on the form, and it returns the new spending to confirm there.
+ */
 export async function addSpending(
   householdId: string,
   spending: EnteredSpending,
-): Promise<{ error: string }> {
+  addAnother = false,
+): Promise<{ added: SpendingResponse } | { error: string }> {
   const { data, error, response } = await api.addSpending({
     ...backendOptions(),
     headers: await sessionHeaders(),
@@ -34,8 +39,11 @@ export async function addSpending(
     body: spending,
   });
   if (data) {
-    // The browser may have kept the home page without the new entry.
+    // The browser may have kept the home page and the lists without the new entry.
     revalidatePath("/", "layout");
+    if (addAnother) {
+      return { added: data };
+    }
     // Going back must not lead to the form again.
     redirect(`/?added=${data.id}`, RedirectType.replace);
   }

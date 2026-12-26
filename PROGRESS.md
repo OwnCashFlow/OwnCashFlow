@@ -11,8 +11,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Second button, what is kept, confirmation and focus, with frontend tests
-- [ ] End-to-end test: two spendings in a row, Back, and Save on its own
+- [x] Second button, what is kept, confirmation and focus, with frontend tests
+- [x] End-to-end test: two spendings in a row, Back, and Save on its own
 - [ ] Checks, review, screenshots, PR description
 
 ## Next step
