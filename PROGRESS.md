@@ -1,21 +1,18 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #149
+- **Branch:** feat/149-category-language
+- **Updated:** 2026-12-26
 
 ## Steps
 
-None.
+- [ ] Select in the setup form, sent to the backend, with texts, tests and `docs/design/v0.3.md`
+- [ ] End-to-end test, screenshots, code review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The select in the setup form.
 
 ## Notes for the next session
 
