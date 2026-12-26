@@ -1,10 +1,13 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { chooseLanguage } from "@/i18n/actions";
 import { signOut } from "@/session/actions";
 import { renderWithTexts } from "@/test/render";
 import { AppHeader } from "./app-header";
 
+const { address } = vi.hoisted(() => ({ address: { path: "/" } }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => address.path }));
 vi.mock("@/i18n/actions", () => ({ chooseLanguage: vi.fn() }));
 vi.mock("@/session/actions", () => ({ signOut: vi.fn() }));
 
@@ -47,4 +50,33 @@ test("the menu is in the chosen language and changes it", async () => {
   expect(current.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
   expect(chooseLanguage).toHaveBeenCalledExactlyOnceWith("en");
+});
+
+test("the links for a PC lead to the pages and mark the one being shown", () => {
+  /** The name, address and mark of every link after the logo. */
+  const linksAt = (path: string) => {
+    address.path = path;
+    renderWithTexts(<AppHeader />);
+    const links = within(screen.getByRole("navigation"))
+      .getAllByRole("link")
+      .map((link) => [
+        link.textContent,
+        link.getAttribute("href"),
+        link.getAttribute("aria-current"),
+      ]);
+    cleanup();
+    return links;
+  };
+
+  expect(linksAt("/")).toEqual([
+    ["Home", "/", "page"],
+    ["Spendings", "/spendings", null],
+    ["Analysis", "/analysis", null],
+    ["Categories", "/categories", null],
+    ["Members", "/members", null],
+  ]);
+  const marked = (path: string) => linksAt(path).filter(([, , mark]) => mark);
+  expect(marked("/spendings")).toEqual([["Spendings", "/spendings", "page"]]);
+  expect(marked("/spendings/new")).toEqual([["Spendings", "/spendings", "true"]]);
+  expect(marked("/account")).toEqual([]);
 });

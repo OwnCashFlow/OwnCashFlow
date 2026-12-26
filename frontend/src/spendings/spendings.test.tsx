@@ -322,6 +322,16 @@ test("a month is grouped by day, in the formats of the language", async () => {
     "GroceriesSam · PizzaUAH 4,125.00$100.00",
     "No categorySam · <b>Parcel</b> to KimUAH 8.00",
   ]);
+  // The same entries for a PC. Only foreign currencies have an original amount.
+  expect(rows()).toEqual([
+    ["Date", "Category", "Note", "Paid by", "Original", "Amount"],
+    ["20 Feb 2026", "Groceries", "", "Sam", "", "UAH 1,234.50"],
+    ["20 Feb 2026", "Groceries", "Pizza", "Sam", "$100.00", "UAH 4,125.00"],
+    ["1 Feb 2026", "No category", "<b>Parcel</b> to Kim", "Sam", "", "UAH 8.00"],
+  ]);
+  expect(
+    screen.getByRole("link", { name: "1 Feb 2026" }).getAttribute("href"),
+  ).toBe("/spendings/s1");
   expect(arrows()).toEqual([
     "/spendings?month=2026-01",
     "/spendings?month=2026-03",
@@ -336,6 +346,15 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ]);
   expect(entries()[0]).toBe("GroceriesSam1 234,50 ₴");
 });
+
+/** The text of every cell of the table, also its headings, with ordinary spaces. */
+function rows() {
+  return screen
+    .getAllByRole<HTMLTableRowElement>("row")
+    .map((row) =>
+      [...row.cells].map((cell) => cell.textContent.replace(/\s/g, " ")),
+    );
+}
 
 function headings() {
   return screen

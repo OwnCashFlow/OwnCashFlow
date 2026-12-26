@@ -53,6 +53,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(owner.getByText("€82.63", { exact: true })).toBeVisible();
   await expect(owner.getByText("2 spendings", { exact: true })).toBeVisible();
 
+  await openFromTable(owner);
   await openFromMenu(owner, "Analysis");
   await filterAndOpenCategory(owner);
   await openFromMenu(owner, "Spendings");
@@ -160,6 +161,34 @@ async function addForeignSpending(page: Page) {
   await expect(page.getByRole("status")).toHaveText("Saved: Eating out, €39.53");
 }
 
+/** On a PC. Only a real browser chooses the layout, and proves that the whole row is a link. */
+async function openFromTable(page: Page) {
+  const phone = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Account", "Sign out"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { name: "Last added" })).toBeVisible();
+
+  const pages = page.getByRole("navigation");
+  await pages.getByRole("link", { name: "Spendings" }).click();
+  await expect(page.getByRole("row")).toHaveText([
+    /Date/,
+    /Eating out.*Alex.*CZK\s1,000\.00.*€39\.53/,
+    /Groceries.*Alex.*€43\.10/,
+  ]);
+  await expect(
+    pages.getByRole("link", { name: "Spendings" }),
+  ).toHaveAttribute("aria-current", "page");
+  // Not the last row, which would win if the links covered more than their own row. Playwright expects
+  // to hit the cell itself, so without force it refuses to click on the link that covers it.
+  await page.getByRole("cell", { name: "€39.53" }).click({ force: true });
+  await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
+  await page.setViewportSize(phone);
+}
+
 /** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
 async function editAndDeleteForeignSpending(page: Page) {
   await page.getByRole("link", { name: /Eating out/ }).click();
@@ -195,7 +224,10 @@ async function filterAndOpenCategory(page: Page) {
   await page.reload();
   await page.getByRole("link", { name: /Groceries/ }).click();
   await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
-  await expect(page.getByText("Groceries", { exact: true })).toHaveCount(2);
+  // The filter and the entry. The table for a PC, which is hidden, has the name too.
+  await expect(
+    page.getByText("Groceries", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(2);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
   await page.goBack();
   await expect(page).toHaveURL(analysis);

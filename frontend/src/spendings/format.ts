@@ -40,13 +40,17 @@ export function formatPercentage(share: string, language: Language): string {
   return `${formatNumber(share, language)}%`;
 }
 
-/** Turns "2026-12-20" into "20 Dec", with the year if it isn't the current one. */
-export function formatDay(date: string, language: Language): string {
+/** Turns "2026-12-20" into "20 Dec", with the year if it isn't the current one or is always wanted. */
+export function formatDay(
+  date: string,
+  language: Language,
+  alwaysWithYear = false,
+): string {
   const isThisYear = date.startsWith(`${new Date().getFullYear()}-`);
   return format(date, language, {
     day: "numeric",
     month: "short",
-    year: isThisYear ? undefined : "numeric",
+    year: isThisYear && !alwaysWithYear ? undefined : "numeric",
   });
 }
 

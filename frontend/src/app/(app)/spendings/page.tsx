@@ -23,6 +23,7 @@ import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { SpendingItem } from "../spending-item";
+import { SpendingTable } from "./spending-table";
 
 type Props = {
   searchParams: Promise<
@@ -51,7 +52,7 @@ export default async function SpendingsPage({ searchParams }: Props) {
   const t = await getTranslations("spendings");
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8 lg:max-w-7xl">
       <PeriodHeading page="/spendings" period={period} filters={filters} />
       {filterNames && (
         <FilterLine
@@ -70,8 +71,9 @@ export default async function SpendingsPage({ searchParams }: Props) {
             period={period}
             baseCurrency={household.baseCurrency}
           />
+          {/* Both layouts are on the page and CSS chooses one, so that nothing jumps while loading. */}
           {byDay(list.spendings).map(([day, ofDay]) => (
-            <section key={day} className="flex flex-col gap-2">
+            <section key={day} className="flex flex-col gap-2 lg:hidden">
               <h2 className="font-medium text-muted-foreground">
                 {formatWeekday(day, language, isSeveralYears)}
               </h2>
@@ -86,6 +88,14 @@ export default async function SpendingsPage({ searchParams }: Props) {
               </ItemGroup>
             </section>
           ))}
+          {list.spendings.length > 0 && (
+            <div className="hidden lg:block">
+              <SpendingTable
+                spendings={list.spendings}
+                baseCurrency={household.baseCurrency}
+              />
+            </div>
+          )}
           {total.summary.count > limit && (
             // In the address, so that Back from an entry returns to the same list. Replaces the shorter list,
             // so that Back from here doesn't go through all of them.

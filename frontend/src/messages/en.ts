@@ -32,6 +32,12 @@ export const en = {
   spendings: {
     noCategory: "No category",
     showMore: "Show more",
+    date: "Date",
+    category: "Category",
+    note: "Note",
+    paidBy: "Paid by",
+    original: "Original",
+    amount: "Amount",
   },
   /** For the pages that show a period. */
   period: {

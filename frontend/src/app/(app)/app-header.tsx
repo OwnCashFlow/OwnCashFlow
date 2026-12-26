@@ -3,9 +3,10 @@
 import { startTransition } from "react";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { LogoMarkSmall } from "@/components/logo-mark";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,20 +19,47 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { chooseLanguage } from "@/i18n/actions";
 import { LANGUAGES, type Language } from "@/i18n/language";
+import { cn } from "@/lib/utils";
 import { signOut } from "@/session/actions";
+
+/** In the menu on a phone, and as links beside the logo on a PC. */
+const PAGES = [
+  { href: "/", name: "home" },
+  { href: "/spendings", name: "spendings" },
+  { href: "/analysis", name: "analysis" },
+  { href: "/categories", name: "categories" },
+  { href: "/members", name: "members" },
+] as const;
 
 export function AppHeader() {
   const t = useTranslations();
   const current = useLocale();
+  const pathname = usePathname();
 
   return (
     <header className="border-b">
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-2 sm:px-8">
+      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-6 px-4 py-2 sm:px-8 lg:max-w-7xl">
         {/* As high as the menu button, so that it is easy to tap. */}
         <Link href="/" className="flex h-9 items-center gap-2">
           <LogoMarkSmall className="size-6" />
           <span className="font-semibold tracking-tight">OwnCashFlow</span>
         </Link>
+        {/* CSS chooses between these links and the ones in the menu, so that nothing jumps while loading. */}
+        <nav className="hidden flex-1 gap-1 lg:flex">
+          {PAGES.map(({ href, name }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={currentAt(pathname, href)}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "lg" }),
+                "text-base text-muted-foreground aria-[current]:bg-muted aria-[current]:text-foreground",
+              )}
+            >
+              {t(`menu.${name}`)}
+            </Link>
+          ))}
+        </nav>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -45,36 +73,15 @@ export function AppHeader() {
             <MenuIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem
-              className="py-2 text-base"
-              render={<Link href="/" />}
-            >
-              {t("menu.home")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="py-2 text-base"
-              render={<Link href="/spendings" />}
-            >
-              {t("menu.spendings")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="py-2 text-base"
-              render={<Link href="/analysis" />}
-            >
-              {t("menu.analysis")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="py-2 text-base"
-              render={<Link href="/categories" />}
-            >
-              {t("menu.categories")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="py-2 text-base"
-              render={<Link href="/members" />}
-            >
-              {t("menu.members")}
-            </DropdownMenuItem>
+            {PAGES.map(({ href, name }) => (
+              <DropdownMenuItem
+                key={href}
+                className="py-2 text-base lg:hidden"
+                render={<Link href={href} />}
+              >
+                {t(`menu.${name}`)}
+              </DropdownMenuItem>
+            ))}
             <DropdownMenuItem
               className="py-2 text-base"
               render={<Link href="/account" />}
@@ -113,4 +120,13 @@ export function AppHeader() {
       </div>
     </header>
   );
+}
+
+/** Marks the page being shown, and the page that a deeper address such as /spendings/new belongs to. */
+function currentAt(pathname: string, href: string): "page" | "true" | undefined {
+  if (pathname === href) {
+    return "page";
+  }
+  // Every address starts with the one of the home page.
+  return href !== "/" && pathname.startsWith(`${href}/`) ? "true" : undefined;
 }
