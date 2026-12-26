@@ -3,6 +3,42 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.5.0 (2026-12-26)
+
+PC layout and quick entry: the analysis uses a wide screen and compares years in a table, and several spendings in a row are quick to add.
+
+### Added
+
+- A table of categories by year, under Analysis, "Table", on a PC. A click on a year opens its months, and a click on a sum opens the spendings behind it
+- "Save and add another" when adding a spending. It keeps the date, currency, rate, payer and category for the next one
+- A search by code or name in the list of currencies
+- A choice of the language of the first categories, Ukrainian or English, during setup. Before, they always had the language of the page
+
+### Changed
+
+In windows at least 1024 pixels wide:
+
+- The header has links to all pages. The menu button keeps Account, Language and Sign out
+- The spendings are a table. A click anywhere in a row opens the entry
+- The filters of the analysis are always visible beside the results and apply at once, and the two charts are next to each other
+
+On a phone, these pages look as before.
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone. There, the keyboard may stay closed after "Save and add another" until you tap the amount
+- With a year open, the table often doesn't fit the window and scrolls sideways. After you open a sum and go back, it is scrolled to the left again
+- If you click a filter of the analysis and change the period before the results arrive, the filter can get lost. Click it again
+- After you correct a spending, the list shows the whole month of that spending, without the filters or the range you came from
+- There are no backup instructions yet. If you enter data you want to keep, back up the database yourself
+
+### Upgrading
+
+- **From 0.4.0:** no new `compose.yaml`, no new settings and no change to the database. If you set `APP_VERSION` in `.env`, change it to `0.5.0`. Then run `docker compose pull` and `docker compose up --detach --wait`. Reload pages that were open during the update.
+- **From 0.3.0:** the same steps.
+- **From 0.2.0:** the same steps. Also read the upgrade notes of 0.3.0 below about the categories.
+- **From 0.1.0:** also download `compose.yaml` again, and read the upgrade notes of 0.2.0 below about the first sign-in and HTTPS.
+
 ## 0.4.0 (2026-12-25)
 
 Analysis: everyone in the household sees where the money went, by category and over time.
