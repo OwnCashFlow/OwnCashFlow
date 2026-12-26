@@ -11,7 +11,15 @@ This is a starting point, meant to change as we learn what works.
 | Code, tests, docs | Reviews | Writes |
 | Merging, pipelines, releases | Does | Prepares; never performs |
 
-Agents use their own GitHub account without admin rights, and `main` requires a code owner's review. GitHub therefore enforces the merge rule. The deny rules in `.claude/settings.json` only catch mistakes early.
+Agents work as a GitHub App, `owncashflow-agent[bot]`, without admin rights, and `main` requires a code owner's review. GitHub therefore enforces the merge rule. The deny rules in `.claude/settings.json` only catch mistakes early.
+
+### The agents' GitHub App
+
+The app belongs to the `OwnCashFlow` organisation and is installed only on this repo. `git` and `gh` use it by themselves in the maintainer's clone.
+
+- **Permissions:** read and write for contents, issues and pull requests; read-only for actions, checks, commit statuses and metadata. It gets no access to workflows or administration, and is on no bypass list of a ruleset.
+- **Files:** `~/.config/owncashflow-agent/` on the machine of the agents holds the App ID, the private key and the scripts that get a token from GitHub, which expires after an hour. The key never enters the repo, a log or a conversation.
+- **When the key may have leaked:** delete it on the app's page on GitHub, generate a new one and replace `key.pem`.
 
 ## Design first
 

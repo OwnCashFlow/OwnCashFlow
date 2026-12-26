@@ -66,5 +66,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 60 | The PC layout applies from a window width of 1024 px. Where it differs from the phone layout, both are on the page and CSS shows one | Accepted | Follows the width of the window at once, without a jump while loading. Costs a larger page |
 | 61 | The table of categories by year and month gets all years in one response, from an endpoint of its own. The address holds the open years | Accepted | Opening a year needs no request, all numbers match, and Back shows the same table. Ten years took 25 ms in a test |
 | 62 | Currencies are chosen with the shadcn/ui `combobox` instead of the phone's own picker | Accepted | The phone's picker can't have a search. Builds on Base UI, so there should be no new dependency |
+| 63 | Agents work as a GitHub App of the organisation instead of a user account of their own | Accepted | GitHub hid the user account and everything it had created from the public. An app needs no phone number, has short-lived tokens and only the permissions it is given, and the maintainer can still approve its PRs |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
