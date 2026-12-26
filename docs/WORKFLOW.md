@@ -119,6 +119,7 @@ Agents tend to add more tests than needed, which slows down builds and reviews. 
 | `v0.4` Analysis | Filters, totals and charts |
 | `v0.5` PC layout and quick entry | The analysis uses a wide screen, with a table of categories by year and month. Several spendings in a row are quick to add |
 | `v0.6` Income | Income and refunds, and a search in the notes |
+| `v0.7` Log of actions | The owner sees who did what and when, with old and new values |
 | `v1.0` MVP | Backup and restore, also scheduled, data export, two-factor sign-in, metrics, upgrade path, hosting guide, security review |
 | `v1.1` Telegram bot | Add a spending from Telegram, step by step |
 | `v1.2` Receipts | Split a receipt, read photos and files, confirm the result |
