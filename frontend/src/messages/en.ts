@@ -88,6 +88,11 @@ export const en = {
     paidBy: "Paid by",
     save: "Save",
   },
+  currencyField: {
+    list: "Currencies",
+    search: "Search…",
+    none: "No currency found",
+  },
   deleteSpending: {
     label: "Delete",
     title: "Delete this spending?",

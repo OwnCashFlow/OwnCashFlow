@@ -33,6 +33,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import type { Currency } from "@/household/currencies";
+import { CurrencyField } from "@/household/currency-field";
 import {
   addSpending,
   changeSpending,
@@ -81,11 +82,10 @@ export function SpendingForm({
   const t = useTranslations("spendingForm");
   const language = useLocale();
   const today = useToday();
-  const initialCurrency = spending?.currency ?? baseCurrency;
   const [amount, setAmount] = useState(
     spending ? formatNumber(spending.amount, language) : "",
   );
-  const [currency, setCurrency] = useState(initialCurrency);
+  const [currency, setCurrency] = useState(spending?.currency ?? baseCurrency);
   // Undefined until the person types a rate. Until then, the stored or last one is filled in, in its own direction.
   const [typedRate, setTypedRate] = useState<string>();
   const [direction, setDirection] = useState<RateDirection>(
@@ -95,7 +95,6 @@ export function SpendingForm({
   const [spentOn, setSpentOn] = useState(spending?.spentOn);
   // React resets the other fields after an attempt, so they get what was entered as their new defaults.
   const [entered, setEntered] = useState({
-    currency: initialCurrency,
     note: spending?.note ?? "",
     paidBy: spending?.paidBy.userId ?? userId,
   });
@@ -138,17 +137,14 @@ export function SpendingForm({
     setDirection(knownRate(code)?.direction ?? "TO_BASE");
   }
 
-  // On a slow phone, people start before React runs, and browsers restore fields. React doesn't report either.
+  // On a slow phone, people start before React runs, which doesn't report it. Browsers must not restore the
+  // amount and the rate, as they can't restore the currency. autoComplete="off" stops them.
   const amountField = useRef<HTMLInputElement>(null);
-  const currencyField = useRef<HTMLSelectElement>(null);
   const rateField = useRef<HTMLInputElement>(null);
   const spentOnField = useRef<HTMLInputElement>(null);
   const takeOverFields = useEffectEvent(() => {
     setAmount(amountField.current?.value ?? "");
-    const chosen = currencyField.current?.value ?? initialCurrency;
-    if (chosen !== currency) {
-      chooseCurrency(chosen);
-    } else if (rateField.current && rateField.current.value !== rate) {
+    if (rateField.current && rateField.current.value !== rate) {
       setTypedRate(rateField.current.value);
     }
     // For a new spending, the date is empty until React runs.
@@ -160,7 +156,6 @@ export function SpendingForm({
 
   function submit(form: FormData) {
     const values = {
-      currency,
       note: String(form.get("note") ?? ""),
       paidBy: String(form.get("paidBy") ?? ""),
     };
@@ -168,6 +163,7 @@ export function SpendingForm({
       refreshOnLeaving.current = false;
       const { error } = await save(householdId, spending?.id, {
         ...values,
+        currency,
         amount: withDecimalPoint(amount),
         ...(isForeign && {
           exchangeRate: withDecimalPoint(rate),
@@ -208,22 +204,15 @@ export function SpendingForm({
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
                   />
-                  <NativeSelect
-                    // A select only follows a new default when it is new itself.
-                    key={entered.currency}
-                    ref={currencyField}
+                  <CurrencyField
                     aria-label={t("currency")}
-                    className="w-24 shrink-0 *:[select]:h-12 *:[select]:text-lg"
-                    defaultValue={entered.currency}
-                    onChange={(event) => chooseCurrency(event.target.value)}
+                    className="h-12 w-24 shrink-0 text-lg"
+                    currencies={currencies}
+                    chosen={currency}
+                    onChange={chooseCurrency}
                   >
-                    {currencies.map(({ code, name }) => (
-                      <NativeSelectOption key={code} value={code}>
-                        {/* The closed field has only room for the code. */}
-                        {code === currency ? code : `${code} – ${name}`}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                    {currency}
+                  </CurrencyField>
                 </div>
               </Field>
               {isForeign && (

@@ -12,7 +12,8 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   ).toBeVisible();
   await owner.getByLabel("Your name").fill("Sam");
   await owner.getByLabel("Household name").fill("Test household");
-  await owner.getByLabel("Base currency").selectOption("EUR");
+  await owner.getByRole("combobox", { name: "Base currency" }).tap();
+  await owner.getByRole("option", { name: "EUR – Euro" }).tap();
   await owner.getByRole("button", { name: "Finish" }).click();
 
   // Only the whole app proves that the preselected language of the page reaches the starter categories.
@@ -148,11 +149,20 @@ async function addSpending(page: Page) {
   await expect(page.getByRole("status")).toBeHidden();
 }
 
-/** The bank shows the rate the other way round. The backend has to agree with the preview. */
+/**
+ * The bank shows the rate the other way round. The backend has to agree with the preview.
+ * Only a real browser proves that the list, opened by touch, doesn't bring up the keyboard.
+ */
 async function addForeignSpending(page: Page) {
   await page.getByRole("link", { name: "Add spending" }).click();
   await page.getByLabel("Amount").fill("1000");
-  await page.getByLabel("Currency").selectOption("CZK");
+  await page.getByRole("combobox", { name: "Currency" }).tap();
+  const list = page.getByRole("dialog", { name: "Currencies" });
+  await expect(list.getByRole("option").first()).toHaveText("EUR – Euro");
+  const search = list.getByPlaceholder("Search…");
+  await expect(search).not.toBeFocused();
+  await search.fill("koruna");
+  await list.getByRole("option", { name: "CZK – Czech Koruna" }).tap();
   await page.getByRole("button", { name: "Switch direction" }).click();
   await page.getByLabel("Rate: 1 EUR in CZK").fill("25,30");
   await expect(page.getByText("= €39.53")).toBeVisible();
