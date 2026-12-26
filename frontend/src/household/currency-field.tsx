@@ -48,7 +48,12 @@ export function CurrencyField({
     <Combobox
       items={currencies}
       value={currencies.find(({ code }) => code === chosen) ?? null}
-      onValueChange={(currency) => currency && onChange(currency.code)}
+      onValueChange={(currency) => {
+        // Also called for the currency that is already chosen.
+        if (currency && currency.code !== chosen) {
+          onChange(currency.code);
+        }
+      }}
       isItemEqualToValue={(one, other) => one.code === other.code}
       itemToStringLabel={currencyLabel}
       itemToStringValue={({ code }) => code}

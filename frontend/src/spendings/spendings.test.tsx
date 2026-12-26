@@ -601,6 +601,10 @@ test("a foreign currency starts with the last rate, which switching the directio
   expect(screen.queryByText(/Курс від/)).toBeNull();
   expect(preview()).toBe("= 2,50 ₴");
 
+  // Choosing the same currency again changes nothing.
+  await chooseCurrency("Валюта", "USD");
+  expect(rate().value).toBe("0,025");
+
   // Not for another currency, which was never used before.
   await chooseCurrency("Валюта", "CZK");
   expect(rate().value).toBe("");
