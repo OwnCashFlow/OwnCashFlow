@@ -325,12 +325,12 @@ test("a month is grouped by day, in the formats of the language", async () => {
   // The same entries for a PC. Only foreign currencies have an original amount.
   expect(rows()).toEqual([
     ["Date", "Category", "Note", "Paid by", "Original", "Amount"],
-    ["20 Feb", "Groceries", "", "Sam", "", "UAH 1,234.50"],
-    ["20 Feb", "Groceries", "Pizza", "Sam", "$100.00", "UAH 4,125.00"],
-    ["1 Feb", "No category", "<b>Parcel</b> to Kim", "Sam", "", "UAH 8.00"],
+    ["20 Feb 2026", "Groceries", "", "Sam", "", "UAH 1,234.50"],
+    ["20 Feb 2026", "Groceries", "Pizza", "Sam", "$100.00", "UAH 4,125.00"],
+    ["1 Feb 2026", "No category", "<b>Parcel</b> to Kim", "Sam", "", "UAH 8.00"],
   ]);
   expect(
-    screen.getByRole("link", { name: "1 Feb" }).getAttribute("href"),
+    screen.getByRole("link", { name: "1 Feb 2026" }).getAttribute("href"),
   ).toBe("/spendings/s1");
   expect(arrows()).toEqual([
     "/spendings?month=2026-01",

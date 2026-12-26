@@ -27,7 +27,7 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-28">{t("date")}</TableHead>
+          <TableHead className="w-32">{t("date")}</TableHead>
           <TableHead className="w-1/5">{t("category")}</TableHead>
           <TableHead>{t("note")}</TableHead>
           <TableHead className="w-[15%]">{t("paidBy")}</TableHead>
@@ -46,7 +46,7 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
                 prefetch={false}
                 className="outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
               >
-                {formatDay(spending.spentOn, language)}
+                {formatDay(spending.spentOn, language, true)}
               </Link>
             </TableCell>
             <TableCell className="font-medium wrap-anywhere whitespace-normal">
