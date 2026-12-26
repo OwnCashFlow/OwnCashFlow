@@ -22,8 +22,9 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
   const t = useTranslations("spendings");
 
   return (
-    // Fixed widths, so that a long note can't squeeze the other columns. It gets the space they leave.
-    <Table className="table-fixed">
+    // The note has no width, so it gets the space the others leave. Amounts never wrap: large ones widen
+    // their column instead.
+    <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="w-28">{t("date")}</TableHead>
@@ -34,7 +35,7 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
           <TableHead className="w-36 text-right">{t("amount")}</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody className="[&_td]:align-top [&_td]:wrap-anywhere [&_td]:whitespace-normal">
+      <TableBody className="[&_td]:align-top">
         {spendings.map((spending) => (
           // The link in it is stretched over the whole row.
           <TableRow key={spending.id} className="relative">
@@ -48,11 +49,15 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
                 {formatDay(spending.spentOn, language)}
               </Link>
             </TableCell>
-            <TableCell className="font-medium">
+            <TableCell className="font-medium wrap-anywhere whitespace-normal">
               {spending.category?.name ?? t("noCategory")}
             </TableCell>
-            <TableCell>{spending.note}</TableCell>
-            <TableCell>{spending.paidBy.displayName}</TableCell>
+            <TableCell className="wrap-anywhere whitespace-normal">
+              {spending.note}
+            </TableCell>
+            <TableCell className="wrap-anywhere whitespace-normal">
+              {spending.paidBy.displayName}
+            </TableCell>
             <TableCell className="text-right text-muted-foreground tabular-nums">
               {spending.currency !== baseCurrency &&
                 formatAmount(spending.amount, spending.currency, language)}
