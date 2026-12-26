@@ -22,7 +22,7 @@ import {
   formatPlainAmount,
   formatShortMonth,
 } from "@/spendings/format";
-import { openYearsIn, pathOfTable } from "@/spendings/open-years";
+import { openYearIn, pathOfTable } from "@/spendings/open-year";
 import { pathOfPeriod, type Period } from "@/spendings/period";
 import { useChosenFilters } from "../chosen-filters";
 
@@ -36,19 +36,19 @@ type Props = {
 };
 
 /**
- * One row per category and one column per year, with the months of the open years. Every sum comes from the
- * backend and leads to its spendings. Scrolls sideways if it doesn't fit.
+ * One row per category and one column per year, with the months of the open year. Every sum comes from the
+ * backend and leads to its spendings. Scrolls sideways if it doesn't fit, between the names and the totals.
  */
 export function CategoryTable({ byMonth, filters, currentYear }: Props) {
   const t = useTranslations();
   const language = useLocale();
   const { path, changePath } = useChosenFilters();
-  // Can have years without a column. They stay in the address, because other filters may show them.
-  const openYears = openYearsIn(path.split("?")[1] ?? "") ?? [currentYear];
+  // Can be a year without a column. It stays in the address, because other filters may show it.
+  const openYear = openYearIn(path.split("?")[1] ?? "") ?? currentYear;
   const years = yearsToShow(byMonth.years, currentYear);
   const columns = years.flatMap((year) => [
     yearColumn(year),
-    ...(openYears.includes(year) ? monthColumns(year) : []),
+    ...(year === openYear ? monthColumns(year) : []),
   ]);
   const allYears: Period = {
     unit: "custom",
@@ -57,78 +57,93 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
   };
 
   function toggle(year: number) {
-    changePath(
-      pathOfTable(
-        openYears.includes(year)
-          ? openYears.filter((open) => open !== year)
-          : [...openYears, year],
-      ),
-    );
+    changePath(pathOfTable(year === openYear ? "none" : year));
   }
 
   return (
-    <Table className="tabular-nums">
-      <TableHeader>
-        {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
-        <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
-          <TableHead scope="col" className={STICKY}>
-            {t("spendings.category")}
-          </TableHead>
-          {columns.map(({ unit, value }) =>
-            unit === "year" ? (
-              <TableHead key={value} scope="col" className="px-0 text-right">
-                <YearButton
-                  year={value}
-                  isOpen={openYears.includes(Number(value))}
-                  onClick={() => toggle(Number(value))}
-                />
-              </TableHead>
-            ) : (
-              <TableHead
-                key={value}
-                scope="col"
-                className={cn("text-right", MONTH)}
-              >
-                <span aria-hidden>{formatShortMonth(value, language)}</span>
-                {/* Several years can be open. */}
-                <span className="sr-only">{formatMonth(value, language)}</span>
-              </TableHead>
-            ),
-          )}
-          <TableHead scope="col" className="text-right">
-            {t("analysis.total")}
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {byMonth.categories.map(({ category, amount, years: totals }) => (
+    <div className={SCROLL_AREA}>
+      {/* Only as wide as its content, so that the columns stay as close together with all years closed. */}
+      <Table className="w-auto tabular-nums">
+        <TableHeader>
+          {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
+          <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
+            <TableHead scope="col" className={STICKY}>
+              {t("spendings.category")}
+            </TableHead>
+            {columns.map(({ unit, value }) =>
+              unit === "year" ? (
+                <TableHead key={value} scope="col" className="px-0 text-right">
+                  <YearButton
+                    year={value}
+                    isOpen={Number(value) === openYear}
+                    onClick={() => toggle(Number(value))}
+                  />
+                </TableHead>
+              ) : (
+                <TableHead
+                  key={value}
+                  scope="col"
+                  className={cn("text-right", MONTH)}
+                >
+                  <span aria-hidden>{formatShortMonth(value, language)}</span>
+                  <span className="sr-only">
+                    {formatMonth(value, language)}
+                  </span>
+                </TableHead>
+              ),
+            )}
+            <TableHead scope="col" className={cn("text-right", STICKY_TOTAL)}>
+              {t("analysis.total")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {byMonth.categories.map(({ category, amount, years: totals }) => (
+            <Row
+              key={category?.id ?? NO_CATEGORY}
+              name={category?.name ?? t("spendings.noCategory")}
+              columns={columns}
+              totals={totals}
+              allYears={allYears}
+              total={amount}
+              filters={{
+                ...filters,
+                categories: [category?.id ?? NO_CATEGORY],
+              }}
+            />
+          ))}
+        </TableBody>
+        <TableFooter className="bg-transparent">
           <Row
-            key={category?.id ?? NO_CATEGORY}
-            name={category?.name ?? t("spendings.noCategory")}
+            name={t("analysis.total")}
             columns={columns}
-            totals={totals}
+            totals={byMonth.years}
             allYears={allYears}
-            total={amount}
-            filters={{ ...filters, categories: [category?.id ?? NO_CATEGORY] }}
+            total={byMonth.total}
+            filters={filters}
           />
-        ))}
-      </TableBody>
-      <TableFooter className="bg-transparent">
-        <Row
-          name={t("analysis.total")}
-          columns={columns}
-          totals={byMonth.years}
-          allYears={allYears}
-          total={byMonth.total}
-          filters={filters}
-        />
-      </TableFooter>
-    </Table>
+        </TableFooter>
+      </Table>
+    </div>
   );
 }
 
+/**
+ * A scroll bar that is easy to grab. When the keyboard moves to a sum, the padding keeps it from ending up
+ * below the names or the totals.
+ */
+const SCROLL_AREA =
+  "*:data-[slot=table-container]:scrollbar-thick lg:*:data-[slot=table-container]:scroll-px-32";
+
 /** Stays in view while the years scroll below it, so it can't be transparent. */
 const STICKY = "sticky left-0 z-10 bg-background";
+
+/**
+ * The same for the totals at the right, with a line before them. Not in a small window, where hardly any room
+ * would be left. The line is a shadow, because borders of table cells scroll away.
+ */
+const STICKY_TOTAL =
+  "bg-background lg:sticky lg:right-0 lg:z-10 lg:shadow-[inset_1px_0_0_var(--border)]";
 
 /** Tells the months from the years. */
 const MONTH = "font-normal text-muted-foreground";
@@ -207,7 +222,7 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
           </TableCell>
         );
       })}
-      <TableCell className="p-0 font-medium">
+      <TableCell className={cn("p-0 font-medium", STICKY_TOTAL)}>
         <Sum name={name} period={allYears} amount={total} filters={filters} />
       </TableCell>
     </TableRow>

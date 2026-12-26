@@ -116,6 +116,25 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Always visible and easy to grab. Firefox can't make scroll bars thicker, so there it stays as the system has it. */
+@utility scrollbar-thick {
+  &::-webkit-scrollbar {
+    height: 1rem;
+  }
+  &::-webkit-scrollbar-track {
+    background: var(--muted);
+    border-radius: 0.5rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--ring);
+    border: 3px solid var(--muted);
+    border-radius: 0.5rem;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

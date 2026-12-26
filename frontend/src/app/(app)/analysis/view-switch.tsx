@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { withFilters } from "@/spendings/filters";
-import { pathOfTable } from "@/spendings/open-years";
+import { pathOfTable } from "@/spendings/open-year";
 import { pathOfPeriod, type Period } from "@/spendings/period";
 import { useChosenFilters } from "./chosen-filters";
 
@@ -40,7 +40,7 @@ export function ViewSwitch({ view, period }: Props) {
         nativeButton={false}
         render={
           <Link
-            // The table that is already open keeps its open years.
+            // The table that is already open keeps its open year.
             href={withFilters(view === "table" ? path : pathOfTable(), chosen)}
             // Otherwise, each opened year would load the table again.
             prefetch={view === "table" ? false : undefined}
