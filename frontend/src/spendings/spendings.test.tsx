@@ -740,6 +740,86 @@ test("a refused spending shows the reason and keeps what was entered", async () 
   expect(category.getAttribute("aria-pressed")).toBe("true");
 });
 
+test("after Save and add another, only the amount and note are cleared", async () => {
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  await renderPage(AddSpendingPage);
+  const category = screen.getByRole("button", { name: "Їжа" });
+  const rate = () => screen.getByLabelText<HTMLInputElement>("Rate: 1 USD in UAH").value;
+  const saveAndAddAnother = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Save and add another" }));
+  enter("Amount", "100");
+  await chooseCurrency("Currency", "USD");
+  enter("Rate: 1 USD in UAH", "42,5");
+  fireEvent.click(category);
+  enter("Note", "Pizza");
+  enter("Paid by", "1");
+  saveAndAddAnother();
+  expect((await screen.findByRole("status")).textContent.replace(/\s/g, " ")).toBe(
+    "Saved: Groceries, UAH 1,234.50",
+  );
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByLabelText("Amount")),
+  );
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  expect(shown()).toEqual(["", "", "2026-12-24", "1"]);
+  expect(currency()).toBe("USD");
+  expect(rate()).toBe("42,5");
+  expect(category.getAttribute("aria-pressed")).toBe("true");
+
+  // Nobody chose the date, so it goes on following the clock.
+  vi.setSystemTime(new Date("2026-12-24T22:30Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  fireEvent.click(category);
+  enter("Amount", "7");
+  enter("Note", "Tea");
+  addAnswer = [400, { detail: "A reason." }];
+  saveAndAddAnother();
+  await screen.findByText("A reason.");
+  const kept = {
+    currency: "USD",
+    exchangeRate: "42.5",
+    rateDirection: "TO_BASE",
+    paidBy: "1",
+  };
+  expect(added).toEqual([
+    { ...kept, amount: "100", categoryId: "c3", note: "Pizza", spentOn: "2026-12-24" },
+    { ...kept, amount: "7", note: "Tea", spentOn: "2026-12-25" },
+  ]);
+  expect(shown()).toEqual(["7", "Tea", "2026-12-25", "1"]);
+  expect(rate()).toBe("42,5");
+  // The last attempt saved nothing.
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("what others change meanwhile doesn't replace the kept rate, or the payer unnoticed", async () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const members = answers["/api/v1/households/9/members"] as { active: boolean }[];
+  members[2].active = true;
+  const { rerender } = await renderPage(AddSpendingPage);
+  enter("Amount", "100");
+  await chooseCurrency("Currency", "USD");
+  enter("Paid by", "3");
+  fireEvent.click(screen.getByRole("button", { name: "Save and add another" }));
+  await screen.findByRole("status");
+
+  // Next.js then renders the page again with the current data.
+  members[2].active = false;
+  answers["/api/v1/households/9/exchange-rates"] = [
+    { currency: "USD", rate: "0.02", direction: "FROM_BASE", spentOn: "2026-12-24" },
+  ];
+  rerender(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await AddSpendingPage()}
+    </NextIntlClientProvider>,
+  );
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Rate: 1 USD in UAH").value,
+  ).toBe("41.25");
+  expect(screen.getByText("Rate from 12 Dec")).toBeDefined();
+  // The person signed in, not the first member.
+  expect(shown()).toEqual(["", "", "2026-12-24", "2"]);
+});
+
 test("over a lost connection the values stay, and the spending may have been saved", async () => {
   await renderPage(AddSpendingPage);
   enter("Amount", "5");
@@ -808,6 +888,8 @@ test("editing starts with the stored values, also those no longer on offer, and 
   expect(
     screen.getByRole("button", { name: "Хобі" }).getAttribute("aria-pressed"),
   ).toBe("true");
+
+  expect(screen.queryByRole("button", { name: /додати ще/ })).toBeNull();
 
   // Otherwise, Firefox restores them after reloading, next to another currency.
   for (const label of ["Сума", "Курс: 1 UAH у HRK"]) {

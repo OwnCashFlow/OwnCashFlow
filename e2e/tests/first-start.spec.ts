@@ -38,8 +38,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await switchLanguageThereAndBack(member);
   await signIn(member, "alex", memberPassword);
   await replacePassword(member, "invented member password");
-  await addSpending(member);
-  await addForeignSpending(member);
+  await addTwoInARow(member);
 
   // Only the whole app proves that both see the same household.
   await owner.goto("/");
@@ -60,6 +59,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await openFromMenu(owner, "Spendings");
   await editAndDeleteForeignSpending(owner);
   await analysePeriods(owner);
+  await addWithEnter(owner);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -128,34 +128,50 @@ async function replacePassword(page: Page, password: string) {
   await page.getByRole("button", { name: "Save" }).click();
 }
 
-/** Only a real browser proves the focus, and that saving leads to a home page with the new entry. */
-async function addSpending(page: Page) {
+/** Only a real browser proves which button Enter uses, and that Save leads to a home page with the new entry. */
+async function addWithEnter(page: Page) {
+  await page.getByRole("link", { name: "OwnCashFlow" }).click();
   await page.getByRole("link", { name: "Add spending" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
-  await page.keyboard.type("43,10");
   await page.getByRole("button", { name: "Groceries" }).click();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved: Groceries, €43.10");
-  await expect(page.getByRole("listitem")).toHaveText([/Groceries.*Alex.*€43\.10/]);
+  await page.getByLabel("Amount").fill("5");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Saved: Groceries, €5.00");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("listitem")).toHaveText([
+    /Groceries.*Sam.*€5\.00/,
+    /Groceries.*Alex.*€43\.10/,
+  ]);
 
   // Neither going back to the page nor opening it again, as phones do with old tabs, confirms it again.
   await page.getByRole("link", { name: "Add spending" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
   await page.goBack();
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("status")).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("status")).toBeHidden();
 }
 
 /**
  * The bank shows the rate the other way round. The backend has to agree with the preview.
- * Only a real browser proves that the list, opened by touch, doesn't bring up the keyboard.
+ * Only a real browser proves the focus, that the list, opened by touch, doesn't bring up the keyboard,
+ * and that Back leads to a home page with the new entries.
  */
-async function addForeignSpending(page: Page) {
+async function addTwoInARow(page: Page) {
+  await expect(page.getByText("No spendings yet.")).toBeVisible();
   await page.getByRole("link", { name: "Add spending" }).click();
-  await page.getByLabel("Amount").fill("1000");
+  await expect(page.getByLabel("Amount")).toBeFocused();
+  await page.keyboard.type("43,10");
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save and add another" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Groceries, €43.10");
+  await expect(page.getByLabel("Amount")).toBeFocused();
+  await expect(page.getByLabel("Amount")).toHaveValue("");
+  await expect(page.getByRole("status")).toBeInViewport();
+
+  await page.keyboard.type("1000");
   await page.getByRole("combobox", { name: "Currency" }).tap();
   const list = page.getByRole("dialog", { name: "Currencies" });
   await expect(list.getByRole("option").first()).toHaveText("EUR – Euro");
@@ -167,8 +183,13 @@ async function addForeignSpending(page: Page) {
   await page.getByLabel("Rate: 1 EUR in CZK").fill("25,30");
   await expect(page.getByText("= €39.53")).toBeVisible();
   await page.getByRole("button", { name: "Eating out" }).click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save and add another" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: Eating out, €39.53");
+  // The page has got the new last rate, which must not replace anything.
+  await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25,30");
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
+  await expect(page.getByRole("status")).toBeHidden();
 }
 
 /** On a PC. Only a real browser chooses the layout, and proves that the whole row is a link. */
