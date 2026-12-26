@@ -1,23 +1,22 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireSession } from "@/session/session";
 import { filtersIn, type FilterParams } from "@/spendings/filters";
+import { currentMonth } from "@/spendings/month";
 import { currentPeriod } from "@/spendings/period";
 import { fetchByMonth } from "@/spendings/spendings";
-import { FilterLine } from "../../filter-line";
-import { ChosenFiltersProvider } from "../chosen-filters";
+import { ChosenFilterLine } from "../chosen-filter-line";
 import { FilterDialog } from "../filter-dialog";
 import { FilterPanel } from "../filter-panel";
 import { loadFilters } from "../load-filters";
 import { ViewSwitch } from "../view-switch";
 import { CategoryTable } from "./category-table";
+import { TableFiltersProvider } from "./table-filters-provider";
 
 type Props = {
   searchParams: Promise<FilterParams>;
 };
 
-const PATH = "/analysis/table";
-
-/** What each category cost in each year, for the spendings that match the filters in the address. */
+/** What each category cost in each year and month, for the spendings that match the filters in the address. */
 export default async function TablePage({ searchParams }: Props) {
   const { household } = await requireSession();
   const filters = filtersIn(await searchParams);
@@ -29,20 +28,15 @@ export default async function TablePage({ searchParams }: Props) {
   const t = await getTranslations();
 
   return (
-    <ChosenFiltersProvider filters={filters}>
+    <TableFiltersProvider filters={filters}>
       {/* Uses the whole window, because the table can have many columns. */}
       <main className="flex w-full gap-8 px-4 sm:px-8">
-        <FilterPanel path={PATH} choices={choices} />
+        <FilterPanel choices={choices} />
         <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
           <h1 className="sr-only">{t("menu.analysis")}</h1>
           <ViewSwitch view="table" period={currentPeriod()} />
-          <FilterDialog path={PATH} filters={filters} choices={choices} />
-          {names && (
-            // The panel already shows them, except unknown ones.
-            <div className={allOffered ? "lg:hidden" : undefined}>
-              <FilterLine names={names} hrefWithout={PATH} />
-            </div>
-          )}
+          <FilterDialog filters={filters} choices={choices} />
+          {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
           {byMonth.categories.length === 0 ? (
             <p className="text-muted-foreground">{t("analysis.noSpendings")}</p>
           ) : (
@@ -50,11 +44,15 @@ export default async function TablePage({ searchParams }: Props) {
               <p className="text-muted-foreground">
                 {t("analysis.amountsIn", { currency: household.baseCurrency })}
               </p>
-              <CategoryTable byMonth={byMonth} />
+              <CategoryTable
+                byMonth={byMonth}
+                filters={filters}
+                currentYear={Number(currentMonth().slice(0, 4))}
+              />
             </div>
           )}
         </div>
       </main>
-    </ChosenFiltersProvider>
+    </TableFiltersProvider>
   );
 }

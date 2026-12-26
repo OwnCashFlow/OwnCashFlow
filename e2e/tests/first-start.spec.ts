@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test("the owner sets up the app and adds a member, who sees no owner actions", async ({
   page: owner,
@@ -369,22 +369,105 @@ async function compareYears(page: Page) {
   await expect(page).toHaveURL(/\/analysis\/table\?category=[\w-]{36}$/);
   answer();
   await expect(page.getByRole("row")).toHaveText([
-    /^Category\d{4}Total$/,
-    "Groceries43.1043.10",
-    "Total43.1043.10",
+    /^Category\d{4}Jan.*Dec.*Total$/,
+    "Groceries43.1043.1043.10",
+    "Total43.1043.1043.10",
   ]);
   await page.unroute(/\/analysis\?/);
   await panel.getByRole("button", { name: "Clear" }).click();
   await expect(page).toHaveURL(/\/analysis\/table$/);
   await expect(page.getByRole("row")).toHaveText([
     /^Category/,
-    "Groceries43.1043.10",
-    "Eating out39.5339.53",
-    "Total82.6382.63",
+    "Groceries43.1043.1043.10",
+    "Eating out39.5339.5339.53",
+    "Total82.6382.6382.63",
   ]);
+  await openYearsAndEntries(page, panel);
   await page.getByRole("button", { name: "Overview" }).click();
   await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
   await page.setViewportSize(phone);
+}
+
+/**
+ * In the table, with the current year open. Only the real app proves that opening a year loads nothing and doesn't
+ * lose a filter clicked just before, that the list has the sum of the cell, and that Back shows the same table.
+ */
+async function openYearsAndEntries(page: Page, panel: Locator) {
+  const year = page.getByRole("button", { name: /^\d{4}$/ });
+  await expect(year).toHaveAttribute("aria-expanded", "true");
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await year.click();
+  await expect(page).toHaveURL(/\/analysis\/table\?open=none$/);
+  await expect(page.getByRole("row").first()).toHaveText(/^Category\d{4}Total$/);
+  // Next.js would load links with a new address ahead a moment later.
+  await page.waitForTimeout(500);
+  expect(requests).toEqual([]);
+
+  /** Holds back the answers for the table until everything has been clicked. */
+  async function clickBeforeAnswer(click: () => Promise<void>) {
+    let answer = () => {};
+    const clicked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/analysis\/table/, async (route) => {
+      await clicked;
+      await route.continue();
+    });
+    await click();
+    // The route stays, because removing it could collide with the answer. From now on it holds back nothing.
+    answer();
+  }
+
+  await clickBeforeAnswer(async () => {
+    await panel.getByRole("button", { name: "Eating out" }).click();
+    await year.click();
+    await expect(year).toHaveAttribute("aria-expanded", "true");
+  });
+  await expect(page).toHaveURL(
+    /\/analysis\/table\?open=\d{4}&category=[\w-]{36}$/,
+  );
+  await expect(page.getByRole("row")).toHaveText([
+    /^Category\d{4}Jan/,
+    "Eating out39.5339.5339.53",
+    "Total39.5339.5339.53",
+  ]);
+  await panel.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("row")).toHaveCount(4);
+  await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
+
+  // The same in a small window, with the dialog and the line that names the filters.
+  const pc = page.viewportSize()!;
+  await page.setViewportSize({ width: 412, height: 839 });
+  await clickBeforeAnswer(async () => {
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters.getByRole("button", { name: "Eating out" }).click();
+    await filters.getByRole("button", { name: "Apply" }).click();
+    await year.click();
+  });
+  await expect(page).toHaveURL(
+    /\/analysis\/table\?open=none&category=[\w-]{36}$/,
+  );
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await clickBeforeAnswer(async () => {
+    await page.getByRole("link", { name: "Remove filters" }).click();
+    await year.click();
+  });
+  await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
+  await expect(page.getByRole("row")).toHaveCount(4);
+  await page.setViewportSize(pc);
+  const table = page.url();
+  await page
+    .getByRole("link", { name: /^Eating out, [A-Z][a-z]+ \d{4}: 39\.53$/ })
+    .click();
+  await expect(page).toHaveURL(
+    /\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/,
+  );
+  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveText([/^Date/, /Eating out.*€39\.53/]);
+  await page.goBack();
+  await expect(page).toHaveURL(table);
+  await expect(page.getByRole("row")).toHaveCount(4);
+  await expect(year).toHaveAttribute("aria-expanded", "true");
 }
 
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */

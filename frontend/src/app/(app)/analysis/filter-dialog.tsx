@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,20 +12,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { withFilters, type Filters } from "@/spendings/filters";
+import { useChosenFilters } from "./chosen-filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
-  /** The address of the page without filters, which stays the same with others. */
-  path: string;
   /** Those in the address. */
   filters: Filters;
   choices: FilterChoices;
 };
 
 /** Below the width of a PC: a button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
-export function FilterDialog({ path, filters, choices }: Props) {
+export function FilterDialog({ filters, choices }: Props) {
   const t = useTranslations();
-  const router = useRouter();
+  const { path, choose } = useChosenFilters();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(filters);
   const address = withFilters(path, filters);
@@ -40,7 +38,7 @@ export function FilterDialog({ path, filters, choices }: Props) {
 
   function apply() {
     setOpen(false);
-    router.push(withFilters(path, offeredOnly(choices, chosen)));
+    choose(offeredOnly(choices, chosen), "push");
   }
 
   return (

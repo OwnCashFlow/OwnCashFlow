@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { withFilters } from "@/spendings/filters";
+import { pathOfTable } from "@/spendings/open-years";
 import { pathOfPeriod, type Period } from "@/spendings/period";
 import { useChosenFilters } from "./chosen-filters";
 
@@ -16,7 +17,7 @@ type Props = {
 /** On a PC only: leads from the overview of a period to the table of all years, and back. Keeps the filters. */
 export function ViewSwitch({ view, period }: Props) {
   const t = useTranslations("analysis");
-  const { chosen } = useChosenFilters();
+  const { chosen, path } = useChosenFilters();
 
   return (
     <ToggleGroup
@@ -37,7 +38,14 @@ export function ViewSwitch({ view, period }: Props) {
       <ToggleGroupItem
         value="table"
         nativeButton={false}
-        render={<Link href={withFilters("/analysis/table", chosen)} />}
+        render={
+          <Link
+            // The table that is already open keeps its open years.
+            href={withFilters(view === "table" ? path : pathOfTable(), chosen)}
+            // Otherwise, each opened year would load the table again.
+            prefetch={view === "table" ? false : undefined}
+          />
+        }
       >
         {t("table")}
       </ToggleGroupItem>

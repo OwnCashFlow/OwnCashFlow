@@ -2,32 +2,85 @@
 
 import {
   createContext,
+  startTransition,
   useContext,
   useOptimistic,
+  useTransition,
   type ReactNode,
 } from "react";
-import type { Filters } from "@/spendings/filters";
+import { useRouter } from "next/navigation";
+import { withFilters, type Filters } from "@/spendings/filters";
 
 type ChosenFilters = {
   /** Those of the last click while its results load, and otherwise those of the address. */
   chosen: Filters;
-  /** Only in the transition that loads the results. */
-  setChosen: (chosen: Filters) => void;
+  /** The address of the page without filters. It also follows a click at once. */
+  path: string;
+  /**
+   * Puts the filters in the address, and loads the results. Replaces the address, so that Back leaves the page
+   * instead of undoing each click, or adds a step for Back.
+   */
+  choose: (chosen: Filters, history?: "replace" | "push") => void;
+  /** Changes the rest of the address. Loads nothing, so it is only for what the page can show without the server. */
+  changePath: (path: string) => void;
 };
 
 const Context = createContext<ChosenFilters | undefined>(undefined);
 
 type Props = {
+  /** The address of the page without filters. */
+  path: string;
   /** Those in the address. */
   filters: Filters;
   children: ReactNode;
 };
 
-/** Lets the links to the other view know about a click in the panel before its results arrive, so that it isn't lost. */
-export function ChosenFiltersProvider({ filters, children }: Props) {
-  const [chosen, setChosen] = useOptimistic(filters);
+/** Lets everything that changes the address know about clicks before their results arrive, so that none is lost. */
+export function ChosenFiltersProvider({ path, filters, children }: Props) {
+  const router = useRouter();
+  const [address, setAddress] = useOptimistic({ path, filters });
+  const [isLoading, startLoading] = useTransition();
 
-  return <Context value={{ chosen, setChosen }}>{children}</Context>;
+  function load(
+    next: { path: string; filters: Filters },
+    history: "replace" | "push" = "replace",
+  ) {
+    startLoading(() => {
+      setAddress(next);
+      router[history](withFilters(next.path, next.filters), { scroll: false });
+    });
+  }
+
+  function changePath(nextPath: string) {
+    const next = { path: nextPath, filters: address.filters };
+    if (isLoading) {
+      // Changing only the address would stop the loading, and the filter clicked before would be lost.
+      load(next);
+      return;
+    }
+    startTransition(() => {
+      setAddress(next);
+      window.history.replaceState(
+        null,
+        "",
+        withFilters(next.path, next.filters),
+      );
+    });
+  }
+
+  return (
+    <Context
+      value={{
+        chosen: address.filters,
+        path: address.path,
+        choose: (chosen, history) =>
+          load({ path: address.path, filters: chosen }, history),
+        changePath,
+      }}
+    >
+      {children}
+    </Context>
+  );
 }
 
 export function useChosenFilters(): ChosenFilters {
