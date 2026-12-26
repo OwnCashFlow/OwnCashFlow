@@ -57,6 +57,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await openFromMenu(owner, "Analysis");
   await filterAndOpenCategory(owner);
   await filterBesideResults(owner);
+  await compareYears(owner);
   await openFromMenu(owner, "Spendings");
   await editAndDeleteForeignSpending(owner);
   await analysePeriods(owner);
@@ -341,6 +342,38 @@ async function filterBesideResults(page: Page) {
   await page.goto("/analysis?year=2025&category=00000000-0000-7000-8000-0000000000ff");
   await expect(page.getByText("Unknown category")).toBeVisible();
   await expect(remove).toBeVisible();
+  await page.setViewportSize(phone);
+}
+
+/** On a PC. Only a real browser hides the switch on a phone, and only the whole app proves the sums and the filters. */
+async function compareYears(page: Page) {
+  const phone = page.viewportSize()!;
+  await openFromMenu(page, "Analysis");
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  const table = page.getByRole("button", { name: "Table", exact: true });
+  await expect(table).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const panel = page.getByRole("complementary", { name: "Filters" });
+  await panel.getByRole("button", { name: "Groceries" }).click();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+
+  await table.click();
+  await expect(page).toHaveURL(/\/analysis\/table\?category=[\w-]{36}$/);
+  await expect(page.getByRole("row")).toHaveText([
+    /^Category\d{4}Total$/,
+    "Groceries43.1043.10",
+    "Total43.1043.10",
+  ]);
+  await panel.getByRole("button", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/analysis\/table$/);
+  await expect(page.getByRole("row")).toHaveText([
+    /^Category/,
+    "Groceries43.1043.10",
+    "Eating out39.5339.53",
+    "Total82.6382.63",
+  ]);
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
   await page.setViewportSize(phone);
 }
 

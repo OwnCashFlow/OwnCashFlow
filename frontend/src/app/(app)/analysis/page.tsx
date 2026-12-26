@@ -1,16 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { fetchCategories } from "@/categories/categories";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { fetchMembers } from "@/household/members";
 import { requireSession } from "@/session/session";
-import {
-  filterEntries,
-  filtersIn,
-  NO_CATEGORY,
-  type FilterParams,
-} from "@/spendings/filters";
+import { filtersIn, type FilterParams } from "@/spendings/filters";
 import {
   currentPeriod,
   pathOfPeriod,
@@ -22,16 +15,16 @@ import {
 } from "@/spendings/period";
 import { fetchSummary } from "@/spendings/spendings";
 import { FilterLine } from "../filter-line";
-import { filterNames } from "../filter-names";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
 import { FilterDialog } from "./filter-dialog";
-import { offeredOnly } from "./filter-fields";
 import { FilterPanel } from "./filter-panel";
+import { loadFilters } from "./load-filters";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
+import { ViewSwitch } from "./view-switch";
 
 type Props = {
   searchParams: Promise<PeriodParams & FilterParams>;
@@ -47,36 +40,20 @@ export default async function AnalysisPage({ searchParams }: Props) {
     redirect(pathOfPeriod("/analysis", currentPeriod(), filters));
   }
   const language = await getLocale();
-  const [result, categories, members] = await Promise.all([
+  const [result, { choices, names, allOffered }] = await Promise.all([
     fetchSummary(household.id, period, filters),
-    fetchCategories(household.id, language),
-    fetchMembers(household.id, language),
+    loadFilters(household.id, filters, language),
   ]);
-  const names = await filterNames(filters, categories, members);
+  const path = pathOfPeriod("/analysis", period);
   const t = await getTranslations("analysis");
   const tMenu = await getTranslations("menu");
-  const tSpendings = await getTranslations("spendings");
-  // Old spendings can have archived categories and inactive members.
-  const choices = {
-    categories: [
-      ...categories.filter(({ archived }) => !archived),
-      { id: NO_CATEGORY, name: tSpendings("noCategory") },
-      ...categories.filter(({ archived }) => archived),
-    ].map(({ id, name }) => ({ id, name })),
-    members: [
-      ...members.filter(({ active }) => active),
-      ...members.filter(({ active }) => !active),
-    ].map(({ userId, displayName }) => ({ id: userId, name: displayName })),
-  };
-  const offered = offeredOnly(choices, filters);
-  const allOffered =
-    filterEntries(offered).length === filterEntries(filters).length;
 
   return (
     // CSS chooses between the panel and the dialog, so that nothing jumps while loading.
     <main className="mx-auto flex w-full max-w-2xl gap-8 px-4 sm:px-8 lg:max-w-7xl">
-      <FilterPanel period={period} filters={filters} choices={choices} />
+      <FilterPanel path={path} filters={filters} choices={choices} />
       <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
+        <ViewSwitch view="overview" period={period} filters={filters} />
         <ToggleGroup
           aria-label={t("period")}
           value={[period.unit]}
@@ -110,14 +87,11 @@ export default async function AnalysisPage({ searchParams }: Props) {
             filters={filters}
           />
         )}
-        <FilterDialog period={period} filters={filters} choices={choices} />
+        <FilterDialog path={path} filters={filters} choices={choices} />
         {names && (
           // The panel already shows them, except unknown ones, which only an address typed by hand can have.
           <div className={allOffered ? "lg:hidden" : undefined}>
-            <FilterLine
-              names={names}
-              hrefWithout={pathOfPeriod("/analysis", period)}
-            />
+            <FilterLine names={names} hrefWithout={path} />
           </div>
         )}
         {"refusal" in result ? (

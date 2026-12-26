@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
+import TablePage from "@/app/(app)/analysis/table/page";
 import type { FilterParams } from "@/spendings/filters";
 import type { PeriodParams } from "@/spendings/period";
 import { startBackend, stopBackend } from "@/test/backend";
@@ -46,6 +47,8 @@ const MEMBERS = [
 
 /** By the range, filters and interval they are for. */
 let summaries: Record<string, unknown>;
+/** The sums of all years, by the filters they are for. */
+let byMonth: Record<string, unknown>;
 /** Why the backend refuses every range, if it does. */
 let refusal: string | undefined;
 let isSignedIn: boolean;
@@ -54,11 +57,15 @@ beforeEach(async () => {
   vi.stubEnv("TZ", "Europe/Kyiv");
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T22:30Z") });
   summaries = {};
+  byMonth = {};
   refusal = undefined;
   isSignedIn = true;
   await startBackend((request: IncomingMessage, response: ServerResponse) => {
     const range = request.url?.match(
       /^\/api\/v1\/households\/9\/spendings\/summary\?(.*&interval=.*)$/,
+    )?.[1];
+    const ofTable = request.url?.match(
+      /^\/api\/v1\/households\/9\/spendings\/by-month(.*)$/,
     )?.[1];
     if (range && refusal) {
       response.writeHead(400, { "Content-Type": "application/problem+json" });
@@ -73,6 +80,8 @@ beforeEach(async () => {
         ? CATEGORIES
         : request.url === "/api/v1/households/9/members"
         ? MEMBERS
+        : ofTable !== undefined
+        ? byMonth[ofTable]
         : summaries[range ?? ""];
     response.writeHead(answer ? 200 : isSignedIn ? 404 : 401, {
       "Content-Type": answer ? "application/json" : "application/problem+json",
@@ -94,6 +103,10 @@ function analysis(params: PeriodParams & FilterParams) {
   return () => AnalysisPage({ searchParams: Promise.resolve(params) });
 }
 
+function table(params: FilterParams) {
+  return () => TablePage({ searchParams: Promise.resolve(params) });
+}
+
 /** The text of every category, with ordinary spaces instead of the ones that don't break. */
 function categories() {
   return screen
@@ -101,8 +114,8 @@ function categories() {
     .map((item) => item.textContent.replace(/\s/g, " "));
 }
 
-/** The rows of the table for screen readers, with ordinary spaces. The test environment can't lay out the chart. */
-function overTime() {
+/** The rows of the table, with ordinary spaces. In the overview, it is the one for screen readers, because the test environment can't lay out the chart. */
+function rows() {
   return screen
     .getAllByRole("row")
     .map((row) =>
@@ -150,7 +163,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
     "Housing€999,999,999,000.0087.5%",
     "No category€999.9912.5%",
   ]);
-  expect(overTime()).toEqual([
+  expect(rows()).toEqual([
     ["Date", "Amount"],
     ["Tue 1 December", "€999,999,999,000.00"],
     ["Wed 2 December", "€999.99"],
@@ -167,6 +180,8 @@ test("a month shows its total and the categories as the backend sorts them", asy
   ]);
   // January starts later than tomorrow.
   expect(targets()).toEqual({
+    Overview: "/analysis?month=2026-12",
+    Table: "/analysis/table",
     Month: "/analysis?month=2026-12",
     Year: "/analysis?year=2026",
     Custom: "/analysis?from=2026-12-01&to=2026-12-31",
@@ -177,7 +192,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
   await renderPage(analysis({ month: "2026-12" }), "uk");
   expect(screen.getByText("22 витрати")).toBeDefined();
   expect(categories()[1]).toBe("Без категорії999,99 EUR12,5%");
-  expect(overTime().slice(0, 2)).toEqual([
+  expect(rows().slice(0, 2)).toEqual([
     ["Дата", "Сума"],
     ["вт, 1 грудня", "999 999 999 000,00 EUR"],
   ]);
@@ -190,6 +205,8 @@ test("a year without spendings says so and can still be changed", async () => {
   expect(screen.getByText("No spendings in this year.")).toBeDefined();
   expect(screen.queryByRole("list")).toBeNull();
   expect(targets()).toEqual({
+    Overview: "/analysis?year=2025",
+    Table: "/analysis/table",
     Month: "/analysis?month=2025-12",
     Year: "/analysis?year=2025",
     Custom: "/analysis?from=2025-01-01&to=2025-12-31",
@@ -221,8 +238,10 @@ test("a range of any length shows its total below the two dates", async () => {
   await renderPage(analysis({ from: "2016-05-20", to: "2026-03-10" }));
   expect(dates("From", "To")).toEqual(["2016-05-20", "2026-03-10"]);
   expect(categories()).toEqual(["Housing€620.00100.0%"]);
-  expect(overTime().slice(1)).toEqual([["2016", "€0.00"], ["2017", "€620.00"]]);
+  expect(rows().slice(1)).toEqual([["2016", "€0.00"], ["2017", "€620.00"]]);
   expect(targets()).toEqual({
+    Overview: "/analysis?from=2016-05-20&to=2026-03-10",
+    Table: "/analysis/table",
     Month: "/analysis?month=2026-03",
     Year: "/analysis?year=2026",
     Custom: "/analysis?from=2016-05-20&to=2026-03-10",
@@ -261,6 +280,8 @@ test("filters in the address apply to the total, and stay with every link and ot
   ]);
   const filters = `category=${HOUSING}&category=none&member=${SAM}`;
   expect(targets()).toEqual({
+    Overview: `/analysis?from=2026-03-01&to=2026-03-10&${filters}`,
+    Table: `/analysis/table?${filters}`,
     Month: `/analysis?month=2026-03&${filters}`,
     Year: `/analysis?year=2026&${filters}`,
     Custom: `/analysis?from=2026-03-01&to=2026-03-10&${filters}`,
@@ -362,8 +383,91 @@ test("without a valid period, the current month opens", async () => {
   }
 });
 
+test("the table has a column for every year up to the current one, and leaves cells without spendings empty", async () => {
+  byMonth[""] = {
+    total: "999999999999.99",
+    years: [
+      { year: 2023, amount: "999999999000.00", months: [] },
+      { year: 2025, amount: "999.99", months: [] },
+    ],
+    categories: [
+      {
+        category: { id: HOUSING, name: "Housing" },
+        amount: "999999999000.00",
+        years: [{ year: 2023, amount: "999999999000.00", months: [] }],
+      },
+      { amount: "999.99", years: [{ year: 2025, amount: "999.99", months: [] }] },
+      // Too little for one cent, so not the same as an empty cell.
+      {
+        category: { id: BOATS, name: "Boats" },
+        amount: "0.00",
+        years: [{ year: 2025, amount: "0.00", months: [] }],
+      },
+    ],
+  };
+  await renderPage(table({}));
+  expect(screen.getByText("Amounts in EUR")).toBeDefined();
+  expect(rows()).toEqual([
+    ["Category", "2023", "2024", "2025", "2026", "Total"],
+    ["Housing", "999,999,999,000.00", "", "", "", "999,999,999,000.00"],
+    ["No category", "", "", "999.99", "", "999.99"],
+    ["Boats", "", "", "0.00", "", "0.00"],
+    ["Total", "999,999,999,000.00", "", "999.99", "", "999,999,999,999.99"],
+  ]);
+  expect(targets()).toEqual({
+    Overview: "/analysis?month=2026-12",
+    Table: "/analysis/table",
+  });
+  cleanup();
+
+  // A spending dated tomorrow, on the last day of the year.
+  byMonth[""] = {
+    total: "5.00",
+    years: [{ year: 2027, amount: "5.00", months: [] }],
+    categories: [{ amount: "5.00", years: [{ year: 2027, amount: "5.00", months: [] }] }],
+  };
+  await renderPage(table({}), "uk");
+  expect(screen.getByText("Суми в EUR")).toBeDefined();
+  expect(rows()).toEqual([
+    ["Категорія", "2027", "Усього"],
+    ["Без категорії", "5,00", "5,00"],
+    ["Усього", "5,00", "5,00"],
+  ]);
+});
+
+test("the filters of the table stay in the other view, and can be changed when nothing matches", async () => {
+  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}`] = {
+    total: "0.00",
+    years: [],
+    categories: [],
+  };
+  await renderPage(table({ category: [HOUSING, "none"], member: SAM }));
+  expect(screen.getByText("No spendings.")).toBeDefined();
+  expect(screen.queryByRole("table")).toBeNull();
+  const filters = `category=${HOUSING}&category=none&member=${SAM}`;
+  expect(targets()).toEqual({
+    Overview: `/analysis?month=2026-12&${filters}`,
+    Table: `/analysis/table?${filters}`,
+    "Remove filters": "/analysis/table",
+  });
+
+  tap("Groceries");
+  tap("Clear");
+  expect(replace.mock.calls.map(([path]) => path)).toEqual([
+    `/analysis/table?category=${GROCERIES}&${filters}`,
+    "/analysis/table",
+  ]);
+  tap("Filters");
+  tap("Sam");
+  tap("Apply");
+  expect(push.mock.lastCall).toEqual([
+    `/analysis/table?category=${HOUSING}&category=none`,
+  ]);
+});
+
 test("the analysis is only for people who have signed in", async () => {
   isSignedIn = false;
+  await expect(table({})()).rejects.toThrow("Redirect to /sign-in");
   await expect(analysis({ month: "2026-12" })()).rejects.toThrow(
     "Redirect to /sign-in",
   );

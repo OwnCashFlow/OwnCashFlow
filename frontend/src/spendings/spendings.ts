@@ -4,7 +4,9 @@ import {
   recentSpendings,
   spending,
   spendings,
+  spendingsByMonth,
   summary,
+  type ByMonthResponse,
   type ExchangeRateResponse,
   type SpendingResponse,
   type SummaryResponse,
@@ -81,6 +83,25 @@ export async function fetchSummary(
     });
   }
   return { summary: data };
+}
+
+/** The matching spendings of all time, added up by category, year and month. Runs on the server only. */
+export async function fetchByMonth(
+  householdId: string,
+  filters: Filters,
+): Promise<ByMonthResponse> {
+  const { data, error } = await spendingsByMonth({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { householdId },
+    query: filterQuery(filters),
+  });
+  if (!data) {
+    throw new Error("Adding up the spendings at the backend failed.", {
+      cause: error,
+    });
+  }
+  return data;
 }
 
 /** Undefined if the household has no such spending. Runs on the server only. */

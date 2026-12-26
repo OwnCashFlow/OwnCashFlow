@@ -12,25 +12,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { Filters } from "@/spendings/filters";
-import { pathOfPeriod, type Period } from "@/spendings/period";
+import { withFilters, type Filters } from "@/spendings/filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
-  /** Stays the same with other filters. */
-  period: Period;
+  /** The address of the page without filters, which stays the same with others. */
+  path: string;
   /** Those in the address. */
   filters: Filters;
   choices: FilterChoices;
 };
 
 /** Below the width of a PC: a button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
-export function FilterDialog({ period, filters, choices }: Props) {
+export function FilterDialog({ path, filters, choices }: Props) {
   const t = useTranslations();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(filters);
-  const address = pathOfPeriod("/analysis", period, filters);
+  const address = withFilters(path, filters);
   const [lastAddress, setLastAddress] = useState(address);
 
   if (address !== lastAddress) {
@@ -41,9 +40,7 @@ export function FilterDialog({ period, filters, choices }: Props) {
 
   function apply() {
     setOpen(false);
-    router.push(
-      pathOfPeriod("/analysis", period, offeredOnly(choices, chosen)),
-    );
+    router.push(withFilters(path, offeredOnly(choices, chosen)));
   }
 
   return (

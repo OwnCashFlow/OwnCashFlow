@@ -43,6 +43,18 @@ export function filterEntries({
   ];
 }
 
+/** The address of a page with the filters added. The address may already have other values. */
+export function withFilters(
+  path: string,
+  filters: Filters = { categories: [], members: [] },
+): string {
+  const params = new URLSearchParams(filterEntries(filters)).toString();
+  if (!params) {
+    return path;
+  }
+  return `${path}${path.includes("?") ? "&" : "?"}${params}`;
+}
+
 /** As the backend takes them. */
 export function filterQuery({
   categories,

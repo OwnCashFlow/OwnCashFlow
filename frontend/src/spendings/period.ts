@@ -1,5 +1,5 @@
 import type { SummaryData } from "@/api/generated";
-import { filterEntries, type Filters } from "./filters";
+import { withFilters, type Filters } from "./filters";
 import { addMonths, currentMonth, daysOf, isMonth, monthOf } from "./month";
 
 /** What the analysis and the list of spendings show. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
@@ -51,18 +51,14 @@ export type PeriodPage = "/analysis" | "/spendings";
 export function pathOfPeriod(
   page: PeriodPage,
   period: Period,
-  filters: Filters = { categories: [], members: [] },
+  filters?: Filters,
 ): string {
-  const params = new URLSearchParams([
-    ...(period.unit === "custom"
-      ? [
-          ["from", period.from],
-          ["to", period.to],
-        ]
-      : [[period.unit, period.value]]),
-    ...filterEntries(filters),
-  ]);
-  return `${page}?${params}`;
+  const params = new URLSearchParams(
+    period.unit === "custom"
+      ? { from: period.from, to: period.to }
+      : { [period.unit]: period.value },
+  );
+  return withFilters(`${page}?${params}`, filters);
 }
 
 /** The first and last day of the period. */

@@ -17,6 +17,15 @@ export function formatAmount(
   }).format(amount as Intl.StringNumericLiteral);
 }
 
+/** Like formatAmount, but without the currency, for a table that names it once. */
+export function formatPlainAmount(amount: string, language: Language): string {
+  const decimals = amount.split(".")[1]?.length ?? 0;
+  return new Intl.NumberFormat(language, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount as Intl.StringNumericLiteral);
+}
+
 /** Zero with the decimals of the currency, as a hint in an empty field. */
 export function amountPlaceholder(
   decimals: number,
