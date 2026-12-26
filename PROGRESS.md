@@ -1,18 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #149
-- **Branch:** feat/149-category-language
-- **Updated:** 2026-12-26
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Select in the setup form, sent to the backend, with texts, tests and `docs/design/v0.3.md`
-- [ ] End-to-end test, screenshots, code review, PR description
+None.
 
 ## Next step
 
-Run `scripts/e2e`, then look at screenshots at 360 px in both languages.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
