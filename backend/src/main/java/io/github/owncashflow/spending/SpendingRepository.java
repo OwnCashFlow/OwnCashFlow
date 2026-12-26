@@ -3,10 +3,12 @@ package io.github.owncashflow.spending;
 import io.github.owncashflow.spending.Spending.SpendingCategory;
 import io.github.owncashflow.spending.Spending.SpendingPayer;
 import io.github.owncashflow.spending.SpendingSummary.DailyTotal;
+import io.github.owncashflow.spending.SpendingsByMonth.CategoryMonth;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,6 +76,27 @@ class SpendingRepository {
                         category(row),
                         row.getBigDecimal("amount"),
                         row.getLong("count")))
+                .list();
+    }
+
+    /** What matches the filter, added up in the base currency by month and category. Categories are in creation order. */
+    List<CategoryMonth> findMonthlyTotals(UUID householdId, SpendingFilter filter) {
+        return jdbcClient.sql("""
+                        SELECT date_trunc('month', s.spent_on::timestamp)::date AS month,
+                               c.id AS category_id, c.name AS category_name, sum(s.base_amount) AS amount
+                        FROM spending s
+                        LEFT JOIN category c ON c.id = s.category_id
+                        WHERE s.household_id = :householdId
+                        """ + conditions(filter) + "GROUP BY month, c.id ORDER BY c.id, month")
+                .param("householdId", householdId)
+                .param("from", filter.from())
+                .param("to", filter.to())
+                .param("categoryIds", filter.categoryIds())
+                .param("paidBy", filter.paidBy())
+                .query((row, rowNumber) -> new CategoryMonth(
+                        YearMonth.from(row.getObject("month", LocalDate.class)),
+                        category(row),
+                        row.getBigDecimal("amount")))
                 .list();
     }
 

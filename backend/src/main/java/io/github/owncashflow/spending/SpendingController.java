@@ -7,6 +7,7 @@ import io.github.owncashflow.spending.Spending.SpendingCategory;
 import io.github.owncashflow.spending.Spending.SpendingPayer;
 import io.github.owncashflow.spending.SpendingService.SpendingNotFoundException;
 import io.github.owncashflow.spending.SpendingSummary.Interval;
+import io.github.owncashflow.spending.SpendingsByMonth.YearTotal;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
@@ -78,6 +79,20 @@ class SpendingController {
         SpendingFilter filter = new SpendingFilter(from, to, categoryId, withoutCategory, paidBy);
         return SummaryResponse.of(
                 spendingService.summary(household.householdId(), filter, interval), household.baseCurrency());
+    }
+
+    /** The matching spendings of all time, added up in the base currency by category, year and month. */
+    @GetMapping("/by-month")
+    ByMonthResponse spendingsByMonth(
+            @RequestParam(defaultValue = "") List<UUID> categoryId,
+            @RequestParam(defaultValue = "false") boolean withoutCategory,
+            @RequestParam(defaultValue = "") List<UUID> paidBy,
+            HttpServletRequest request,
+            @RequestAttribute Membership household) {
+        refuseEmptyParameters(request);
+        SpendingFilter filter = SpendingFilter.ofAnyDate(categoryId, withoutCategory, paidBy);
+        return ByMonthResponse.of(
+                spendingService.byMonth(household.householdId(), filter), household.baseCurrency());
     }
 
     /** Spring treats them as missing, so an empty filter would return everything. */
@@ -202,5 +217,57 @@ class SpendingController {
     }
 
     record PeriodTotalResponse(LocalDate start, String amount) {
+    }
+
+    /**
+     * Amounts are in the base currency, as text, so that no client loses digits. Only years and months with spendings
+     * are there, oldest first. The largest category comes first.
+     */
+    record ByMonthResponse(String total, List<YearTotalResponse> years, List<CategoryYearsResponse> categories) {
+
+        static ByMonthResponse of(SpendingsByMonth spendings, String baseCurrency) {
+            int decimals = Currencies.decimals(baseCurrency);
+            return new ByMonthResponse(
+                    Money.formatAmount(spendings.total(), decimals),
+                    YearTotalResponse.of(spendings.years(), decimals),
+                    spendings.categories().stream()
+                            .map(category -> new CategoryYearsResponse(
+                                    category.category(),
+                                    Money.formatAmount(category.amount(), decimals),
+                                    YearTotalResponse.of(category.years(), decimals)))
+                            .toList());
+        }
+
+        /** Spring logs response bodies at debug level, so the private content is left out. */
+        @Override
+        public String toString() {
+            return "ByMonthResponse[]";
+        }
+    }
+
+    /** Spendings without a category have an entry without that field. */
+    record CategoryYearsResponse(
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable SpendingCategory category,
+            String amount,
+            List<YearTotalResponse> years) {
+    }
+
+    record YearTotalResponse(int year, String amount, List<MonthTotalResponse> months) {
+
+        static List<YearTotalResponse> of(List<YearTotal> years, int decimals) {
+            return years.stream()
+                    .map(year -> new YearTotalResponse(
+                            year.year(),
+                            Money.formatAmount(year.amount(), decimals),
+                            year.months().stream()
+                                    .map(month -> new MonthTotalResponse(
+                                            month.month().toString(), Money.formatAmount(month.amount(), decimals)))
+                                    .toList()))
+                    .toList();
+        }
+    }
+
+    /** The month is like "2026-12". */
+    record MonthTotalResponse(String month, String amount) {
     }
 }

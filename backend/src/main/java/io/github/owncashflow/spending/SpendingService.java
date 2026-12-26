@@ -40,6 +40,11 @@ class SpendingService {
         return SpendingSummary.of(filter, interval, spendingRepository.findDailyTotals(householdId, filter));
     }
 
+    /** All numbers come from one query, so they match each other. */
+    SpendingsByMonth byMonth(UUID householdId, SpendingFilter filter) {
+        return SpendingsByMonth.of(spendingRepository.findMonthlyTotals(householdId, filter));
+    }
+
     /** The last ones entered, newest first, whatever their date. */
     List<Spending> recent(UUID householdId) {
         return spendingRepository.findRecent(householdId, RECENT);

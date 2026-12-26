@@ -66,6 +66,12 @@ export const uk: Messages = {
     unknownMember: "Невідомий учасник",
   },
   analysis: {
+    view: "Вигляд",
+    overview: "Огляд",
+    table: "Таблиця",
+    amountsIn: "Суми в {currency}",
+    total: "Усього",
+    noSpendings: "Витрат немає.",
     period: "Період",
     month: "Місяць",
     year: "Рік",

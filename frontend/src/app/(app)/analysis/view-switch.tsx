@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { withFilters } from "@/spendings/filters";
+import { pathOfPeriod, type Period } from "@/spendings/period";
+import { useChosenFilters } from "./chosen-filters";
+
+type Props = {
+  view: "overview" | "table";
+  /** What the overview shows, or would show. */
+  period: Period;
+};
+
+/** On a PC only: leads from the overview of a period to the table of all years, and back. Keeps the filters. */
+export function ViewSwitch({ view, period }: Props) {
+  const t = useTranslations("analysis");
+  const { chosen } = useChosenFilters();
+
+  return (
+    <ToggleGroup
+      aria-label={t("view")}
+      value={[view]}
+      variant="outline"
+      size="lg"
+      spacing={0}
+      className="hidden lg:flex"
+    >
+      <ToggleGroupItem
+        value="overview"
+        nativeButton={false}
+        render={<Link href={pathOfPeriod("/analysis", period, chosen)} />}
+      >
+        {t("overview")}
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        value="table"
+        nativeButton={false}
+        render={<Link href={withFilters("/analysis/table", chosen)} />}
+      >
+        {t("table")}
+      </ToggleGroupItem>
+    </ToggleGroup>
+  );
+}

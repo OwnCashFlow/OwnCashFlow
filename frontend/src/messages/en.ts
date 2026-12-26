@@ -61,6 +61,12 @@ export const en = {
     unknownMember: "Unknown member",
   },
   analysis: {
+    view: "View",
+    overview: "Overview",
+    table: "Table",
+    amountsIn: "Amounts in {currency}",
+    total: "Total",
+    noSpendings: "No spendings.",
     period: "Period",
     month: "Month",
     year: "Year",
