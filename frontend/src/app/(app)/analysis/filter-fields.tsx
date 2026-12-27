@@ -1,11 +1,11 @@
 import { useTranslations } from "next-intl";
 import { FieldGroup } from "@/components/ui/field";
-import type { Filters } from "@/spendings/filters";
+import type { Filters } from "@/entries/filters";
 import { ChoiceField, type Choice } from "../choice-field";
 
 /** What people can filter by. */
 export type FilterChoices = {
-  /** In the order to offer them, with the one for spendings without a category. */
+  /** In the order to offer them, with the one for entries without a category. */
   categories: Choice[];
   /** In the order to offer them. */
   members: Choice[];
@@ -19,7 +19,7 @@ type Props = {
 
 /** The buttons for the filters. Whoever uses them decides when the choice applies, and lets them scroll. */
 export function FilterFields({ choices, chosen, onChange }: Props) {
-  const t = useTranslations("spendingForm");
+  const t = useTranslations("entryForm");
 
   return (
     // The padding leaves room for the focus ring, which would be cut off.

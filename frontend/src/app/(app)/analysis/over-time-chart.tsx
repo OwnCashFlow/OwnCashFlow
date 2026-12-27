@@ -6,7 +6,7 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { HIGHEST_COLUMN } from "@/spendings/column-heights";
+import { HIGHEST_COLUMN } from "@/entries/column-heights";
 
 export type Column = {
   /** The first day that counts, such as "2026-12-20". */

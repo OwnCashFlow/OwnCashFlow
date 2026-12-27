@@ -36,7 +36,7 @@ public final class Names {
         return stripped;
     }
 
-    /** Notes on spendings follow the same rules, with the limit of the table spending. */
+    /** Notes on entries follow the same rules, with the limit of the table entry. */
     public static String checkedNote(String note) {
         return checked(note, "The note", 500);
     }

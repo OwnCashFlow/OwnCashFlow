@@ -1,9 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import type { Category, Member } from "@/api/generated";
 import { fetchCategories } from "@/categories/categories";
+import { NO_CATEGORY, type Filters } from "@/entries/filters";
 import { fetchMembers } from "@/household/members";
 import type { Language } from "@/i18n/language";
-import { NO_CATEGORY, type Filters } from "@/spendings/filters";
 
 /** Runs on the server only. Like filterNames(), but asks the backend for the names, and only for those it needs. */
 export async function loadFilterNames(
@@ -32,7 +32,7 @@ export async function filterNames(
   const t = await getTranslations();
   const categoryNames = filters.categories.map((id) =>
     id === NO_CATEGORY
-      ? t("spendings.noCategory")
+      ? t("entries.noCategory")
       : (categories.find((category) => category.id === id)?.name ??
         t("filters.unknownCategory")),
   );

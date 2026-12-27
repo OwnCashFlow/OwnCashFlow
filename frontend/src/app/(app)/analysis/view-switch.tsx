@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { withFilters } from "@/spendings/filters";
-import { pathOfTable } from "@/spendings/open-year";
-import { pathOfPeriod, type Period } from "@/spendings/period";
+import { withFilters } from "@/entries/filters";
+import { pathOfTable } from "@/entries/open-year";
+import { pathOfPeriod, type Period } from "@/entries/period";
 import { useChosenFilters } from "./chosen-filters";
 
 type Props = {

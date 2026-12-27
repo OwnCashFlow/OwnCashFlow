@@ -48,7 +48,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   ]);
   // Only the real app proves that the address without a month leads to one with it.
   await owner.getByRole("link", { name: "All spendings" }).click();
-  await expect(owner).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(owner).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
   await expect(owner.getByText("€82.63", { exact: true })).toBeVisible();
   await expect(owner.getByText("2 spendings", { exact: true })).toBeVisible();
@@ -59,7 +59,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await filterBesideResults(owner);
   await compareYears(owner);
   await openFromMenu(owner, "Spendings");
-  await editAndDeleteForeignSpending(owner);
+  await editAndDeleteForeignEntry(owner);
   await analysePeriods(owner);
   await addWithEnter(owner);
 
@@ -220,12 +220,12 @@ async function openFromTable(page: Page) {
 }
 
 /** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
-async function editAndDeleteForeignSpending(page: Page) {
+async function editAndDeleteForeignEntry(page: Page) {
   await page.getByRole("link", { name: /Eating out/ }).click();
   await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
   await page.getByLabel("Note").fill("Pizza");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await expect(page.getByRole("listitem")).toHaveText([
     /Eating out.*Alex · Pizza.*€39\.53.*CZK\s1,000\.00/,
     /Groceries/,
@@ -237,7 +237,7 @@ async function editAndDeleteForeignSpending(page: Page) {
     .getByRole("alertdialog", { name: "Delete this spending?" })
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}$/);
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
 }
 
@@ -253,7 +253,7 @@ async function filterAndOpenCategory(page: Page) {
   const analysis = page.url();
   await page.reload();
   await page.getByRole("link", { name: /Groceries/ }).click();
-  await expect(page).toHaveURL(/\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
   // The filter and the entry. The table for a PC, which is hidden, has the name too.
   await expect(
     page.getByText("Groceries", { exact: true }).filter({ visible: true }),
@@ -335,7 +335,7 @@ async function filterBesideResults(page: Page) {
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
 
-  // The panel has no button for it, so the line has to say why there are no spendings.
+  // The panel has no button for it, so the line has to say why there are no entries.
   await page.goto("/analysis?year=2025&category=00000000-0000-7000-8000-0000000000ff");
   await expect(page.getByText("Unknown category")).toBeVisible();
   await expect(remove).toBeVisible();
@@ -466,7 +466,7 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
     .getByRole("link", { name: /^Eating out, [A-Z][a-z]+ \d{4}: 39\.53$/ })
     .click();
   await expect(page).toHaveURL(
-    /\/spendings\?month=\d{4}-\d{2}&category=[\w-]{36}$/,
+    /\/entries\?month=\d{4}-\d{2}&category=[\w-]{36}$/,
   );
   await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveText([/^Date/, /Eating out.*€39\.53/]);

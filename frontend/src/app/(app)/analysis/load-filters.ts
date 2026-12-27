@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { fetchCategories } from "@/categories/categories";
+import { filterPairs, NO_CATEGORY, type Filters } from "@/entries/filters";
 import { fetchMembers } from "@/household/members";
 import type { Language } from "@/i18n/language";
-import { filterEntries, NO_CATEGORY, type Filters } from "@/spendings/filters";
 import { filterNames } from "../filter-names";
 import { offeredOnly, type FilterChoices } from "./filter-fields";
 
@@ -23,9 +23,9 @@ export async function loadFilters(
   const [categories, members, t] = await Promise.all([
     fetchCategories(householdId, language),
     fetchMembers(householdId, language),
-    getTranslations("spendings"),
+    getTranslations("entries"),
   ]);
-  // Old spendings can have archived categories and inactive members.
+  // Old entries can have archived categories and inactive members.
   const choices = {
     categories: [
       ...categories.filter(({ archived }) => !archived),
@@ -41,7 +41,7 @@ export async function loadFilters(
     choices,
     names: await filterNames(filters, categories, members),
     allOffered:
-      filterEntries(offeredOnly(choices, filters)).length ===
-      filterEntries(filters).length,
+      filterPairs(offeredOnly(choices, filters)).length ===
+      filterPairs(filters).length,
   };
 }

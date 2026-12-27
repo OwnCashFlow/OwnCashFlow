@@ -20,16 +20,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { NO_CATEGORY, type Filters } from "@/spendings/filters";
+import { NO_CATEGORY, type Filters } from "@/entries/filters";
 import {
   formatMonth,
   formatPeriod,
   formatPlainAmount,
   formatShortMonth,
-} from "@/spendings/format";
-import { openYearIn, pathOfTable } from "@/spendings/open-year";
-import { pathOfPeriod, type Period } from "@/spendings/period";
+} from "@/entries/format";
+import { openYearIn, pathOfTable } from "@/entries/open-year";
+import { pathOfPeriod, type Period } from "@/entries/period";
+import { cn } from "@/lib/utils";
 import { useChosenFilters } from "../chosen-filters";
 
 type Props = {
@@ -41,7 +41,7 @@ type Props = {
 
 /**
  * One row per category and one column per year, with the months of the open year. Every sum comes from the
- * backend and leads to its spendings. Scrolls sideways if it doesn't fit, between the names and the totals.
+ * backend and leads to its entries. Scrolls sideways if it doesn't fit, between the names and the totals.
  */
 export function CategoryTable({ byMonth, currentYear }: Props) {
   const t = useTranslations();
@@ -60,7 +60,7 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
     to: `${years[years.length - 1]}-12-31`,
   };
 
-  // After Back from the spendings of a sum, the same columns are in view as before. Only once, because the table
+  // After Back from the entries of a sum, the same columns are in view as before. Only once, because the table
   // may be scrolled elsewhere before the page is left in another way.
   const scrollArea = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -103,7 +103,7 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
           {/* Without the colour that rows get below the pointer or with something open, which the first cell couldn't have. */}
           <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
             <TableHead scope="col" className={STICKY}>
-              {t("spendings.category")}
+              {t("entries.category")}
             </TableHead>
             {columns.map(({ unit, value }) =>
               unit === "year" ? (
@@ -136,7 +136,7 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
           {byMonth.categories.map(({ category, amount, years: totals }) => (
             <Row
               key={category?.id ?? NO_CATEGORY}
-              name={category?.name ?? t("spendings.noCategory")}
+              name={category?.name ?? t("entries.noCategory")}
               columns={columns}
               totals={totals}
               allYears={allYears}
@@ -217,7 +217,7 @@ type Column = { unit: "month" | "year"; value: string };
 type RowProps = {
   name: string;
   columns: Column[];
-  /** Only the years and months with spendings. */
+  /** Only the years and months with entries. */
   totals: YearTotalResponse[];
   allYears: Period;
   /** Of all years. */
@@ -251,7 +251,7 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
             key={column.value}
             className={cn("p-0", column.unit === "month" && MONTH)}
           >
-            {/* A year or month without spendings stays empty, unlike a sum of 0. */}
+            {/* A year or month without entries stays empty, unlike a sum of 0. */}
             {amount !== undefined && (
               <Sum
                 name={name}
@@ -285,7 +285,7 @@ function Sum({ name, period, amount, filters }: SumProps) {
 
   return (
     <Link
-      href={pathOfPeriod("/spendings", period, filters)}
+      href={pathOfPeriod("/entries", period, filters)}
       // Most sums are never opened, so nothing is loaded ahead.
       prefetch={false}
       aria-label={`${name}, ${formatPeriod(period, language)}: ${text}`}
@@ -345,13 +345,13 @@ function monthColumns(year: number): Column[] {
   }));
 }
 
-/** From the first year with spendings to the current one, or to a later one that has spendings, with those between. */
+/** From the first year with entries to the current one, or to a later one that has entries, with those between. */
 function yearsToShow(
   totals: YearTotalResponse[],
   currentYear: number,
 ): number[] {
-  const withSpendings = totals.map(({ year }) => year);
-  const first = Math.min(...withSpendings);
-  const last = Math.max(...withSpendings, currentYear);
+  const withEntries = totals.map(({ year }) => year);
+  const first = Math.min(...withEntries);
+  const last = Math.max(...withEntries, currentYear);
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }

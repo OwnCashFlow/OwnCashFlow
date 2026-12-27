@@ -6,7 +6,7 @@ export const en = {
   menu: {
     open: "Menu",
     home: "Home",
-    spendings: "Spendings",
+    entries: "Spendings",
     analysis: "Analysis",
     categories: "Categories",
     members: "Members",
@@ -23,12 +23,12 @@ export const en = {
     submit: "Sign in",
   },
   home: {
-    addSpending: "Add spending",
+    addEntry: "Add spending",
     lastAdded: "Last added",
-    noSpendings: "No spendings yet.",
-    allSpendings: "All spendings",
+    noEntries: "No spendings yet.",
+    allEntries: "All spendings",
   },
-  spendings: {
+  entries: {
     noCategory: "No category",
     showMore: "Show more",
     date: "Date",
@@ -66,7 +66,7 @@ export const en = {
     table: "Table",
     amountsIn: "Amounts in {currency}",
     total: "Total",
-    noSpendings: "No spendings.",
+    noEntries: "No spendings.",
     period: "Period",
     month: "Month",
     year: "Year",
@@ -82,7 +82,7 @@ export const en = {
   addedAlert: {
     added: "Saved: {what}, {amount}",
   },
-  spendingForm: {
+  entryForm: {
     addTitle: "Add spending",
     editTitle: "Edit spending",
     amount: "Amount",
@@ -102,7 +102,7 @@ export const en = {
     search: "Search…",
     none: "No currency found",
   },
-  deleteSpending: {
+  deleteEntry: {
     label: "Delete",
     title: "Delete this spending?",
     description: "This can't be undone.",

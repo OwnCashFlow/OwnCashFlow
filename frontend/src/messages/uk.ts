@@ -11,7 +11,7 @@ export const uk: Messages = {
   menu: {
     open: "Меню",
     home: "Головна",
-    spendings: "Витрати",
+    entries: "Витрати",
     analysis: "Аналіз",
     categories: "Категорії",
     members: "Учасники",
@@ -28,12 +28,12 @@ export const uk: Messages = {
     submit: "Увійти",
   },
   home: {
-    addSpending: "Додати витрату",
+    addEntry: "Додати витрату",
     lastAdded: "Останні додані",
-    noSpendings: "Витрат ще немає.",
-    allSpendings: "Усі витрати",
+    noEntries: "Витрат ще немає.",
+    allEntries: "Усі витрати",
   },
-  spendings: {
+  entries: {
     noCategory: "Без категорії",
     showMore: "Показати ще",
     date: "Дата",
@@ -71,7 +71,7 @@ export const uk: Messages = {
     table: "Таблиця",
     amountsIn: "Суми в {currency}",
     total: "Усього",
-    noSpendings: "Витрат немає.",
+    noEntries: "Витрат немає.",
     period: "Період",
     month: "Місяць",
     year: "Рік",
@@ -87,7 +87,7 @@ export const uk: Messages = {
   addedAlert: {
     added: "Збережено: {what}, {amount}",
   },
-  spendingForm: {
+  entryForm: {
     addTitle: "Додати витрату",
     editTitle: "Редагувати витрату",
     amount: "Сума",
@@ -107,7 +107,7 @@ export const uk: Messages = {
     search: "Пошук…",
     none: "Валюту не знайдено",
   },
-  deleteSpending: {
+  deleteEntry: {
     label: "Видалити",
     title: "Видалити цю витрату?",
     description: "Скасувати це буде неможливо.",

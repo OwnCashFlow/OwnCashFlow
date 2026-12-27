@@ -6,9 +6,9 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
-import { NO_CATEGORY } from "@/spendings/filters";
-import { formatAmount, formatPercentage } from "@/spendings/format";
-import { pathOfPeriod, type Period } from "@/spendings/period";
+import { NO_CATEGORY } from "@/entries/filters";
+import { formatAmount, formatPercentage } from "@/entries/format";
+import { pathOfPeriod, type Period } from "@/entries/period";
 import { FilteredLink } from "./filtered-link";
 
 type Props = {
@@ -18,7 +18,7 @@ type Props = {
   baseCurrency: string;
 };
 
-/** Each category with its amount, its percentage of the total and a bar of that width. Tapping it opens its spendings. */
+/** Each category with its amount, its percentage of the total and a bar of that width. Tapping it opens its entries. */
 export function CategoryTotals({ totals, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations();
@@ -35,7 +35,7 @@ export function CategoryTotals({ totals, period, baseCurrency }: Props) {
               className="px-0"
               render={
                 <FilteredLink
-                  href={pathOfPeriod("/spendings", period)}
+                  href={pathOfPeriod("/entries", period)}
                   category={category?.id ?? NO_CATEGORY}
                   // Most categories are never opened, so nothing is loaded ahead.
                   prefetch={false}
@@ -46,7 +46,7 @@ export function CategoryTotals({ totals, period, baseCurrency }: Props) {
               <ItemContent className="min-w-0">
                 <div className="flex items-start justify-between gap-2 text-base">
                   <ItemTitle className="line-clamp-none min-w-0 text-base wrap-anywhere">
-                    {category?.name ?? t("spendings.noCategory")}
+                    {category?.name ?? t("entries.noCategory")}
                   </ItemTitle>
                   <span className="font-medium whitespace-nowrap tabular-nums">
                     {formatAmount(amount, baseCurrency, language)}

@@ -13,7 +13,7 @@ type Props = {
   onRemove?: () => void;
 };
 
-/** Says that a page shows only some of the spendings, and leads to all of them. */
+/** Says that a page shows only some of the entries, and leads to all of them. */
 export function FilterLine({ names, hrefWithout, onRemove }: Props) {
   const t = useTranslations("filters");
 

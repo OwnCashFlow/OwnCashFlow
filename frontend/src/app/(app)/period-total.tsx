@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { SummaryResponse } from "@/api/generated";
-import { formatAmount } from "@/spendings/format";
-import type { Period } from "@/spendings/period";
+import { formatAmount } from "@/entries/format";
+import type { Period } from "@/entries/period";
 
 type Props = {
   summary: SummaryResponse;
@@ -9,7 +9,7 @@ type Props = {
   baseCurrency: string;
 };
 
-/** What a period cost and the number of its spendings, or that it has none. */
+/** What a period cost and the number of its entries, or that it has none. */
 export function PeriodTotal({ summary, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations("period");

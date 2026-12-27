@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { withFilters, type Filters } from "@/spendings/filters";
+import { withFilters, type Filters } from "@/entries/filters";
 import { useChosenFilters } from "./chosen-filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 

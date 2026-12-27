@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { filterEntries, type Filters } from "@/spendings/filters";
-import { pathOfPeriod, type CustomPeriod } from "@/spendings/period";
+import { filterPairs, type Filters } from "@/entries/filters";
+import { pathOfPeriod, type CustomPeriod } from "@/entries/period";
 import { useChosenFilters } from "./chosen-filters";
 
 type Props = {
@@ -45,7 +45,7 @@ export function RangeForm({ period, filters }: Props) {
         </Field>
       ))}
       {/* Other days keep the filters, also one clicked just before. */}
-      {filterEntries(chosen).map(([name, value]) => (
+      {filterPairs(chosen).map(([name, value]) => (
         <input key={name + value} type="hidden" name={name} value={value} />
       ))}
       <Button type="submit" className="col-span-2 sm:col-span-1">
