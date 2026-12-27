@@ -46,7 +46,7 @@ export function DeleteEntry({
         unstable_rethrow(error);
         return {
           error:
-            "The connection failed. The spending may have been deleted anyway. You can safely try again.",
+            "The connection failed. The entry may have been deleted anyway. You can safely try again.",
         };
       });
       // Deleting returns only after a failure.
@@ -78,7 +78,7 @@ export function DeleteEntry({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("deleteEntry.title")}</AlertDialogTitle>
+            <AlertDialogTitle>{t(`deleteEntry.title.${entry.type}`)}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deleteEntry.description")}
             </AlertDialogDescription>

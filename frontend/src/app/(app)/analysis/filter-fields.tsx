@@ -32,7 +32,7 @@ export function FilterFields({ choices, chosen, onChange }: Props) {
         multiple
       />
       <ChoiceField
-        label={t("paidBy")}
+        label={t("member.SPENDING")}
         choices={choices.members}
         chosen={chosen.members}
         onChange={(members) => onChange({ ...chosen, members })}

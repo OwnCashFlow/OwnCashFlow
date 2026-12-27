@@ -32,6 +32,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   addEntry,
   changeEntry,
@@ -48,6 +49,7 @@ import {
   withDecimalPoint,
   type RateDirection,
 } from "@/entries/money";
+import { ENTRY_TYPES, kindOf, type EntryType } from "@/entries/type";
 import type { Currency } from "@/household/currencies";
 import { CurrencyField } from "@/household/currency-field";
 import { AddedAlert } from "../added-alert";
@@ -62,6 +64,7 @@ type Props = {
   baseCurrency: string;
   /** For each foreign currency the household has used in the last two years. */
   lastRates: ExchangeRateResponse[];
+  /** Of both kinds. */
   categories: Category[];
   members: Member[];
   /** The person signed in, who usually paid. */
@@ -70,6 +73,7 @@ type Props = {
   entry?: EntryResponse;
 };
 
+/** The title and the form below it. Both follow the chosen type. */
 export function EntryForm({
   householdId,
   currencies,
@@ -83,6 +87,7 @@ export function EntryForm({
   const t = useTranslations("entryForm");
   const language = useLocale();
   const today = useToday();
+  const [type, setType] = useState<EntryType>(entry?.type ?? "SPENDING");
   const [amount, setAmount] = useState(
     entry ? formatNumber(entry.amount, language) : "",
   );
@@ -110,7 +115,10 @@ export function EntryForm({
   const decimalsOf = (code: string) =>
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
   // After adding an entry, the form has the current categories, and the chosen one may be archived by now.
-  const chosenCategory = categories.find(({ id }) => id === categoryId);
+  const offeredCategories = categories.filter(
+    ({ kind }) => kind === kindOf(type),
+  );
+  const chosenCategory = offeredCategories.find(({ id }) => id === categoryId);
   // The same goes for the member, who may be inactive by now. The browser would show the first member instead.
   const memberId = members.some((member) => member.userId === entered.memberId)
     ? entered.memberId
@@ -145,6 +153,13 @@ export function EntryForm({
     return keptRate?.currency === code
       ? keptRate
       : lastRates.find((last) => last.currency === code);
+  }
+
+  function chooseType(chosen: EntryType) {
+    setType(chosen);
+    if (kindOf(chosen) !== kindOf(type)) {
+      setCategoryId(undefined);
+    }
   }
 
   function chooseCurrency(code: string) {
@@ -190,7 +205,7 @@ export function EntryForm({
         householdId,
         entry?.id,
         {
-          type: entry?.type ?? "SPENDING",
+          type,
           ...values,
           currency,
           amount: withDecimalPoint(amount),
@@ -223,172 +238,199 @@ export function EntryForm({
   }
 
   return (
-    <Card>
-      <CardContent>
-        <form action={(form) => submit(form)}>
-          {/* Changes made while saving would be lost after a failure. */}
-          <FieldSet disabled={pending} className="min-w-0">
-            <FieldGroup>
-              {added && (
-                <AddedAlert
-                  key={added.id}
-                  entry={added}
-                  baseCurrency={baseCurrency}
-                />
-              )}
-              <Field>
-                <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
-                <div className="flex items-center gap-3">
-                  <Input
-                    ref={amountField}
-                    id="amount"
-                    className="h-12 text-2xl md:text-2xl"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    // Whoever edits may want to change something else, without a keyboard in the way.
-                    autoFocus={!entry}
-                    required
-                    placeholder={amountPlaceholder(decimalsOf(currency), language)}
-                    value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+    <>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {t(`${entry ? "editTitle" : "addTitle"}.${type}`)}
+      </h1>
+      <Card>
+        <CardContent>
+          <form action={(form) => submit(form)}>
+            {/* Changes made while saving would be lost after a failure. */}
+            <FieldSet disabled={pending} className="min-w-0">
+              <FieldGroup>
+                {added && (
+                  <AddedAlert
+                    key={added.id}
+                    entry={added}
+                    baseCurrency={baseCurrency}
                   />
-                  <CurrencyField
-                    aria-label={t("currency")}
-                    className="h-12 w-24 shrink-0 text-lg"
-                    currencies={currencies}
-                    chosen={currency}
-                    onChange={chooseCurrency}
-                  >
-                    {currency}
-                  </CurrencyField>
-                </div>
-              </Field>
-              {isForeign && (
+                )}
+                <ToggleGroup
+                  aria-label={t("type")}
+                  className="w-full"
+                  variant="outline"
+                  size="lg"
+                  spacing={0}
+                  value={[type]}
+                  // Tapping the chosen one again would leave none.
+                  onValueChange={([chosen]) =>
+                    chosen && chooseType(chosen as EntryType)
+                  }
+                >
+                  {ENTRY_TYPES.map((choice) => (
+                    <ToggleGroupItem
+                      key={choice}
+                      value={choice}
+                      className="flex-1"
+                    >
+                      {t(`types.${choice}`)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
                 <Field>
-                  <FieldLabel htmlFor="rate">
-                    {t(
-                      "rate",
-                      direction === "TO_BASE"
-                        ? { from: currency, to: baseCurrency }
-                        : { from: baseCurrency, to: currency },
-                    )}
-                  </FieldLabel>
+                  <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
                   <div className="flex items-center gap-3">
                     <Input
-                      ref={rateField}
-                      id="rate"
-                      className="h-10"
+                      ref={amountField}
+                      id="amount"
+                      className="h-12 text-2xl md:text-2xl"
                       inputMode="decimal"
                       autoComplete="off"
+                      // Whoever edits may want to change something else, without a keyboard in the way.
+                      autoFocus={!entry}
                       required
-                      aria-describedby="converted rate-from"
-                      value={rate}
-                      onChange={(event) => setTypedRate(event.target.value)}
+                      placeholder={amountPlaceholder(decimalsOf(currency), language)}
+                      value={amount}
+                      onChange={(event) => setAmount(event.target.value)}
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="size-10"
-                      aria-label={t("switchDirection")}
-                      onClick={() =>
-                        setDirection(
-                          direction === "TO_BASE" ? "FROM_BASE" : "TO_BASE",
-                        )
-                      }
+                    <CurrencyField
+                      aria-label={t("currency")}
+                      className="h-12 w-24 shrink-0 text-lg"
+                      currencies={currencies}
+                      chosen={currency}
+                      onChange={chooseCurrency}
                     >
-                      <ArrowLeftRightIcon />
-                    </Button>
+                      {currency}
+                    </CurrencyField>
                   </div>
-                  {converted && (
-                    <p id="converted" className="text-base font-medium">
-                      = {formatAmount(converted, baseCurrency, language)}
-                    </p>
-                  )}
-                  {suggested?.date && (
-                    <FieldDescription id="rate-from">
-                      {t("rateFrom", {
-                        date: formatDay(suggested.date, language),
-                      })}
-                    </FieldDescription>
-                  )}
                 </Field>
-              )}
-              {categories.length > 0 && (
-                <ChoiceField
-                  label={t("category")}
-                  choices={categories}
-                  chosen={chosenCategory ? [chosenCategory.id] : []}
-                  onChange={([chosen]) => setCategoryId(chosen)}
-                />
-              )}
-              <Field>
-                <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
-                <Input
-                  id="note"
-                  name="note"
-                  autoComplete="off"
-                  maxLength={500}
-                  defaultValue={entered.note}
-                />
-              </Field>
-              <div className="grid grid-cols-2 gap-4">
+                {isForeign && (
+                  <Field>
+                    <FieldLabel htmlFor="rate">
+                      {t(
+                        "rate",
+                        direction === "TO_BASE"
+                          ? { from: currency, to: baseCurrency }
+                          : { from: baseCurrency, to: currency },
+                      )}
+                    </FieldLabel>
+                    <div className="flex items-center gap-3">
+                      <Input
+                        ref={rateField}
+                        id="rate"
+                        className="h-10"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        required
+                        aria-describedby="converted rate-from"
+                        value={rate}
+                        onChange={(event) => setTypedRate(event.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="size-10"
+                        aria-label={t("switchDirection")}
+                        onClick={() =>
+                          setDirection(
+                            direction === "TO_BASE" ? "FROM_BASE" : "TO_BASE",
+                          )
+                        }
+                      >
+                        <ArrowLeftRightIcon />
+                      </Button>
+                    </div>
+                    {converted && (
+                      <p id="converted" className="text-base font-medium">
+                        = {formatAmount(converted, baseCurrency, language)}
+                      </p>
+                    )}
+                    {suggested?.date && (
+                      <FieldDescription id="rate-from">
+                        {t("rateFrom", {
+                          date: formatDay(suggested.date, language),
+                        })}
+                      </FieldDescription>
+                    )}
+                  </Field>
+                )}
+                {offeredCategories.length > 0 && (
+                  <ChoiceField
+                    label={t("category")}
+                    choices={offeredCategories}
+                    chosen={chosenCategory ? [chosenCategory.id] : []}
+                    onChange={([chosen]) => setCategoryId(chosen)}
+                  />
+                )}
                 <Field>
-                  <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
+                  <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
                   <Input
-                    ref={dateField}
-                    id="date"
-                    type="date"
-                    required
-                    value={date ?? today}
-                    onChange={(event) => setDate(event.target.value)}
+                    id="note"
+                    name="note"
+                    autoComplete="off"
+                    maxLength={500}
+                    defaultValue={entered.note}
                   />
                 </Field>
-                <Field>
-                  <FieldLabel htmlFor="member">{t("paidBy")}</FieldLabel>
-                  {/* Safari on iPhones zooms in on fields with smaller text. */}
-                  <NativeSelect
-                    // A select only follows a new default when it is new itself.
-                    key={memberId}
-                    id="member"
-                    name="memberId"
-                    className="w-full *:[select]:text-base md:*:[select]:text-sm"
-                    defaultValue={memberId}
-                  >
-                    {members.map(({ userId, displayName }) => (
-                      <NativeSelectOption key={userId} value={userId}>
-                        {displayName}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
-              </div>
-              {/* The Enter key uses the first of the two buttons. */}
-              <Button type="submit" size="lg">
-                {t("save")}
-              </Button>
-              {!entry && (
-                <Button
-                  type="submit"
-                  size="lg"
-                  variant="outline"
-                  formAction={(form: FormData) => submit(form, true)}
-                >
-                  {t("saveAndAddAnother")}
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
+                    <Input
+                      ref={dateField}
+                      id="date"
+                      type="date"
+                      required
+                      value={date ?? today}
+                      onChange={(event) => setDate(event.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="member">{t(`member.${type}`)}</FieldLabel>
+                    {/* Safari on iPhones zooms in on fields with smaller text. */}
+                    <NativeSelect
+                      // A select only follows a new default when it is new itself.
+                      key={memberId}
+                      id="member"
+                      name="memberId"
+                      className="w-full *:[select]:text-base md:*:[select]:text-sm"
+                      defaultValue={memberId}
+                    >
+                      {members.map(({ userId, displayName }) => (
+                        <NativeSelectOption key={userId} value={userId}>
+                          {displayName}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                </div>
+                {/* The Enter key uses the first of the two buttons. */}
+                <Button type="submit" size="lg">
+                  {t("save")}
                 </Button>
-              )}
-              {error && !pending && (
-                <Alert variant="destructive" lang="en">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              {entry && (
-                <DeleteEntry householdId={householdId} entry={entry} />
-              )}
-            </FieldGroup>
-          </FieldSet>
-        </form>
-      </CardContent>
-    </Card>
+                {!entry && (
+                  <Button
+                    type="submit"
+                    size="lg"
+                    variant="outline"
+                    formAction={(form: FormData) => submit(form, true)}
+                  >
+                    {t("saveAndAddAnother")}
+                  </Button>
+                )}
+                {error && !pending && (
+                  <Alert variant="destructive" lang="en">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {entry && (
+                  <DeleteEntry householdId={householdId} entry={entry} />
+                )}
+              </FieldGroup>
+            </FieldSet>
+          </form>
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
@@ -409,7 +451,7 @@ async function save(
     return {
       error: id
         ? "The connection failed. The change may have been saved anyway. You can safely try again."
-        : "The connection failed. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
+        : "The connection failed. The entry may have been saved anyway. If you save it again, check the home page for a duplicate.",
     };
   }
 }

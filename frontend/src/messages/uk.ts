@@ -35,6 +35,7 @@ export const uk: Messages = {
   },
   entries: {
     noCategory: "Без категорії",
+    refund: "Повернення",
     showMore: "Показати ще",
     date: "Дата",
     category: "Категорія",
@@ -85,11 +86,26 @@ export const uk: Messages = {
     amount: "Сума",
   },
   addedAlert: {
-    added: "Збережено: {what}, {amount}",
+    added:
+      "Збережено: {what}, {type, select, REFUND {повернення, } INCOME {дохід, } other {}}{amount}",
   },
   entryForm: {
-    addTitle: "Додати витрату",
-    editTitle: "Редагувати витрату",
+    addTitle: {
+      SPENDING: "Додати витрату",
+      REFUND: "Додати повернення",
+      INCOME: "Додати дохід",
+    },
+    editTitle: {
+      SPENDING: "Редагувати витрату",
+      REFUND: "Редагувати повернення",
+      INCOME: "Редагувати дохід",
+    },
+    type: "Тип",
+    types: {
+      SPENDING: "Витрата",
+      REFUND: "Повернення",
+      INCOME: "Дохід",
+    },
     amount: "Сума",
     currency: "Валюта",
     rate: "Курс: 1 {from} у {to}",
@@ -98,7 +114,11 @@ export const uk: Messages = {
     category: "Категорія",
     note: "Нотатка",
     date: "Дата",
-    paidBy: "Хто заплатив",
+    member: {
+      SPENDING: "Хто заплатив",
+      REFUND: "Кому повернули",
+      INCOME: "Хто отримав",
+    },
     save: "Зберегти",
     saveAndAddAnother: "Зберегти й додати ще",
   },
@@ -109,7 +129,11 @@ export const uk: Messages = {
   },
   deleteEntry: {
     label: "Видалити",
-    title: "Видалити цю витрату?",
+    title: {
+      SPENDING: "Видалити цю витрату?",
+      REFUND: "Видалити це повернення?",
+      INCOME: "Видалити цей дохід?",
+    },
     description: "Скасувати це буде неможливо.",
   },
   setup: {

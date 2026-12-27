@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Form: choice of the type, title, member's field, categories, deleting, error messages
-- [ ] Confirmation, "Last added" and the list: plus sign, "Refund", entries of all types
-- [ ] End-to-end test and README
+- [x] Form: choice of the type, title, member's field, categories, deleting, error messages
+- [x] Confirmation, "Last added" and the list: plus sign, "Refund", entries of all types
+- [x] End-to-end test and README
 - [ ] Checks, code review, screenshots at 360 pixels, PR description
 
 ## Next step
 
-The first step.
+Run `scripts/e2e` and `scripts/check frontend`, then the last step.
 
 ## Notes for the next session
 

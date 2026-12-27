@@ -1,20 +1,33 @@
 import type { Language } from "@/i18n/language";
 import { monthOf, type Month } from "./month";
 import type { Interval, Period } from "./period";
+import type { EntryType } from "./type";
 
 /** Shows all decimals the backend sent. The amount stays text, because a number could lose digits. */
 export function formatAmount(
   amount: string,
   currency: string,
   language: Language,
+  withPlus = false,
 ): string {
   const decimals = amount.split(".")[1]?.length ?? 0;
   return new Intl.NumberFormat(language, {
     style: "currency",
     currency,
+    signDisplay: withPlus ? "always" : "auto",
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(amount as Intl.StringNumericLiteral);
+}
+
+/** The amount of an entry, which is stored without a sign. Income and refunds get a plus sign, spendings none. */
+export function formatEntryAmount(
+  type: EntryType,
+  amount: string,
+  currency: string,
+  language: Language,
+): string {
+  return formatAmount(amount, currency, language, type !== "SPENDING");
 }
 
 /** Like formatAmount, but without the currency, for a table that names it once. */

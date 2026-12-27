@@ -4,15 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import type { EntryRequest, EntryResponse } from "@/api/generated";
+import type { EntryResponse } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import type { RateDirection } from "./money";
 import { monthOf, type Month } from "./month";
 import { pathOfPeriod } from "./period";
+import type { EntryType } from "./type";
 
 /** As entered, except that the numbers have a decimal point. */
 export type EnteredEntry = {
-  type: EntryRequest["type"];
+  type: EntryType;
   amount: string;
   currency: string;
   /** Only for a foreign currency. */
@@ -64,7 +65,7 @@ export async function addEntry(
   return {
     // The answer may have been lost after the entry was saved.
     error:
-      "The server is unavailable. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
+      "The server is unavailable. The entry may have been saved anyway. If you save it again, check the home page for a duplicate.",
   };
 }
 
@@ -127,7 +128,7 @@ export async function deleteEntry(
   );
   return {
     error:
-      "The server is unavailable. The spending may have been deleted anyway. You can safely try again.",
+      "The server is unavailable. The entry may have been deleted anyway. You can safely try again.",
   };
 }
 
