@@ -20,6 +20,8 @@ export async function loadForm(
     fetchCurrencies(language),
     fetchLastRates(householdId),
   ]);
+  // An entry keeps its type, and with it the kind of its category.
+  const offeredKind = entry?.type === "INCOME" ? "INCOME" : "SPENDING";
   const used = lastRates.map(({ currency }) => currency);
   return {
     householdId,
@@ -28,7 +30,7 @@ export async function loadForm(
     currencies: sorted(currencies, baseCurrency, used, entry?.currency),
     categories: categories.filter(
       ({ id, kind, archived }) =>
-        kind === "SPENDING" && (!archived || id === entry?.category?.id),
+        kind === offeredKind && (!archived || id === entry?.category?.id),
     ),
     members: members.filter(
       ({ userId, active }) => active || userId === entry?.member.userId,

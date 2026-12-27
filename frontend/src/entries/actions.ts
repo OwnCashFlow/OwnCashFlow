@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import type { EntryResponse } from "@/api/generated";
+import type { EntryRequest, EntryResponse } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import type { RateDirection } from "./money";
 import { monthOf, type Month } from "./month";
@@ -12,6 +12,7 @@ import { pathOfPeriod } from "./period";
 
 /** As entered, except that the numbers have a decimal point. */
 export type EnteredEntry = {
+  type: EntryRequest["type"];
   amount: string;
   currency: string;
   /** Only for a foreign currency. */

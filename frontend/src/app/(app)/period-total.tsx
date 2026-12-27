@@ -1,10 +1,10 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { SummaryResponse } from "@/api/generated";
+import type { KindSummaryResponse } from "@/api/generated";
 import { formatAmount } from "@/entries/format";
 import type { Period } from "@/entries/period";
 
 type Props = {
-  summary: SummaryResponse;
+  summary: KindSummaryResponse;
   period: Period;
   baseCurrency: string;
 };

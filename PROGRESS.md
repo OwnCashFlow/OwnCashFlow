@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-1. [ ] Backend: `type` in requests and responses, `kind` as a filter, new summary and `by-month`, with tests
-2. [ ] API description and client, and the frontend on the new responses
+1. [x] Backend: `type` in requests and responses, `kind` as a filter, new summary and `by-month`, with tests
+2. [x] API description and client, and the frontend on the new responses
 3. [ ] Checks, `/code-review`, PR description
 
 ## Next step
 
-Step 1.
+Step 3.
 
 ## Notes for the next session
 

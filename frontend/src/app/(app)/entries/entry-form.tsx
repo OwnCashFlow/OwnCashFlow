@@ -190,6 +190,7 @@ export function EntryForm({
         householdId,
         entry?.id,
         {
+          type: entry?.type ?? "SPENDING",
           ...values,
           currency,
           amount: withDecimalPoint(amount),

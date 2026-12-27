@@ -2,6 +2,7 @@ package io.github.owncashflow.entry;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -72,7 +73,7 @@ class EntryEndpointTest {
         UUID category = addCategory(member, "Eating out", false);
 
         String added = add(token, """
-                {"date": "2026-12-20", "amount": "1000", "currency": "CZK",
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "1000", "currency": "CZK",
                  "exchangeRate": "25.30", "rateDirection": "FROM_BASE",
                  "categoryId": "%s", "memberId": "%s", "note": " Pizza "}
                 """.formatted(category, member.id()))
@@ -80,7 +81,7 @@ class EntryEndpointTest {
                 .andReturn().getResponse().getContentAsString();
 
         String expected = """
-                {"id": "%s", "date": "2026-12-20", "amount": "1000.00", "currency": "CZK",
+                {"id": "%s", "type": "SPENDING", "date": "2026-12-20", "amount": "1000.00", "currency": "CZK",
                  "exchangeRate": "25.3", "rateDirection": "FROM_BASE", "baseAmount": "39.53",
                  "category": {"id": "%s", "name": "Eating out"},
                  "member": {"userId": "%s", "displayName": "Alex"}, "note": "Pizza"}
@@ -95,7 +96,8 @@ class EntryEndpointTest {
             "missing, missing", "'\"exchangeRate\": \"1.0\",', '\"rateDirection\": \"TO_BASE\",'"})
     void theBaseCurrencyNeedsNoRate(String rate, String direction) throws Exception {
         add(token, """
-                {"date": "%s", "amount": "8.5", "currency": "EUR", %s %s "memberId": "%s", "note": "Parcel"}
+                {"type": "SPENDING", "date": "%s", "amount": "8.5", "currency": "EUR", %s %s
+                 "memberId": "%s", "note": "Parcel"}
                 """.formatted(LocalDate.now().plusDays(1), rate == null ? "" : rate,
                         direction == null ? "" : direction, member.id()))
                 .andExpect(status().isCreated())
@@ -114,7 +116,8 @@ class EntryEndpointTest {
                 .param(member.id()).update();
 
         add(token, """
-                {"date": "2026-12-20", "amount": "8.50", "currency": "DEM", "memberId": "%s", "note": "Parcel"}
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "8.50", "currency": "DEM",
+                 "memberId": "%s", "note": "Parcel"}
                 """.formatted(member.id()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.baseAmount").value("8.50"));
@@ -123,6 +126,8 @@ class EntryEndpointTest {
     /** Each case replaces one field of a valid request with raw JSON. MoneyTest has more invalid amounts and rates. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "type          | null",
+            "type          | \"LOAN\"",
             "amount        | 100",
             "amount        | 12.5",
             "amount        | \"1.234\"",
@@ -146,7 +151,7 @@ class EntryEndpointTest {
     })
     void refusesInvalidEntries(String field, String value) throws Exception {
         String valid = """
-                {"date": "2000-01-01", "amount": "100", "currency": "USD", "exchangeRate": "0.92",
+                {"type": "SPENDING", "date": "2000-01-01", "amount": "100", "currency": "USD", "exchangeRate": "0.92",
                  "rateDirection": "TO_BASE", "categoryId": null, "memberId": "%s", "note": "Pizza"}
                 """.formatted(member.id());
         String invalid = valid.replaceFirst(
@@ -163,15 +168,47 @@ class EntryEndpointTest {
         add(token, valid).andExpect(status().isCreated());
     }
 
-    @Test
-    void refusesACategoryForIncome() throws Exception {
-        String entry = added(token, inEuros("2026-12-20", addCategory(member, "Gifts", false), member.id()));
-        String withIncome = inEuros("2026-12-20", addCategory(member, "INCOME", "Gifts", false), member.id());
+    @ParameterizedTest
+    @CsvSource({"SPENDING, SPENDING, Travel", "REFUND, SPENDING, Travel", "INCOME, INCOME, Salary"})
+    void everyTypeIsStoredWithAnAmountAboveZero(String type, String kind, String name) throws Exception {
+        UUID category = addCategory(member, kind, name, false);
+        String entry = inEuros("2026-12-20", category, member.id()).replace("\"SPENDING\"", "\"" + type + "\"");
 
-        for (ResultActions answer : List.of(
-                add(token, withIncome), change(token, JsonPath.read(entry, "$.id"), withIncome))) {
-            answer.andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").value("This category is not for spendings."));
+        String stored = added(token, entry);
+
+        assertEquals(type, JsonPath.read(stored, "$.type"));
+        assertEquals("43.10", JsonPath.read(stored, "$.baseAmount"));
+        for (String amount : List.of("0", "-43.10")) {
+            add(token, entry.replace("43.10", amount)).andExpect(status().isBadRequest());
+        }
+        for (ResultActions answer : List.of(recent(token), between(token, "2026-12-20", "2026-12-20"))) {
+            answer.andExpect(content().json("[" + stored + "]", JsonCompareMode.STRICT));
+        }
+    }
+
+    @Test
+    void refusesACategoryOfTheWrongKind() throws Exception {
+        UUID forSpendings = addCategory(member, "Gifts", false);
+        UUID forIncome = addCategory(member, "INCOME", "Gifts", false);
+        String entry = added(token, inEuros("2026-12-20", forSpendings, member.id()));
+        String id = JsonPath.read(entry, "$.id");
+        String withIncome = inEuros("2026-12-20", forIncome, member.id());
+        String asIncome = inEuros("2026-12-20", forSpendings, member.id()).replace("\"SPENDING\"", "\"INCOME\"");
+
+        for (String invalid : List.of(withIncome, withIncome.replace("\"SPENDING\"", "\"REFUND\""), asIncome)) {
+            for (ResultActions answer : List.of(add(token, invalid), change(token, id, invalid))) {
+                answer.andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.detail").value(invalid.equals(asIncome)
+                                ? "This category is not for income."
+                                : "This category is not for spendings."));
+            }
+        }
+        // The database refuses them too.
+        assertThrows(DataIntegrityViolationException.class,
+                () -> insert(member, "INCOME", forSpendings, "2026-12-20", "1"));
+        for (String type : List.of("SPENDING", "REFUND")) {
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> insert(member, type, forIncome, "2026-12-20", "1"));
         }
 
         recent(token).andExpect(content().json("[" + entry + "]", JsonCompareMode.STRICT));
@@ -245,6 +282,19 @@ class EntryEndpointTest {
         expectAmounts("&withoutCategory=true&categoryId=" + groceries + "&memberId=" + sam.id(), "5.00", "2.00");
         expectAmounts("&limit=2", "6.00", "5.00");
         expectAmounts("&limit=1&categoryId=" + groceries, "2.00");
+
+        UUID salary = addCategory(member, "INCOME", "Salary", false);
+        insert(member, "REFUND", groceries, "2026-12-07", "7");
+        insert(member, "INCOME", salary, "2026-12-08", "8");
+        insert(sam, "INCOME", null, "2026-12-09", "9");
+
+        expectAmounts("", "9.00", "8.00", "7.00", "6.00", "5.00", "4.00", "3.00", "2.00", "1.00");
+        expectAmounts("&kind=INCOME", "9.00", "8.00");
+        expectAmounts("&kind=INCOME&categoryId=" + salary, "8.00");
+        expectAmounts("&kind=INCOME&withoutCategory=true&memberId=" + sam.id(), "9.00");
+        // Refunds belong to the spendings.
+        expectAmounts("&kind=SPENDING&categoryId=" + groceries, "7.00", "2.00", "1.00");
+        expectAmounts("&kind=SPENDING&limit=2", "7.00", "6.00");
     }
 
     /** The amounts of December 2026, in the order of the list. */
@@ -266,6 +316,8 @@ class EntryEndpointTest {
             "from=2026-12-01&to=2026-12-31&categoryId=, 400",
             "from=2026-12-01&to=2026-12-31&memberId=, 400",
             "from=2026-12-01&to=2026-12-31&limit=, 400",
+            "from=2026-12-01&to=2026-12-31&kind=, 400",
+            "from=2026-12-01&to=2026-12-31&kind=REFUND, 400",
     })
     void refusesInvalidRangesLimitsAndFilters(String query, int expected) throws Exception {
         ResultActions answer = mockMvc.perform(get(entriesOf(token) + "?" + query).header(TOKEN, token))
@@ -285,7 +337,7 @@ class EntryEndpointTest {
         insert(sam, eatingOut, "2025-12-31", "20.72");
         // 39.53 euros.
         add(token, """
-                {"date": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "25.30",
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "25.30",
                  "rateDirection": "FROM_BASE", "categoryId": "%s", "memberId": "%s"}
                 """.formatted(eatingOut, sam.id())).andExpect(status().isCreated());
         insert(member, null, "2026-12-20", "5.50");
@@ -294,7 +346,7 @@ class EntryEndpointTest {
         String range = "from=2025-11-15&to=2027-01-10";
 
         // The shares are 60.25, 34.25 and 5.5 before rounding.
-        summary(token, range + "&interval=YEAR").andExpect(status().isOk()).andExpect(content().json("""
+        expectPart("spendings", summary(token, range + "&interval=YEAR"), """
                 {"total": "100.00", "count": 5,
                  "byCategory": [
                    {"category": {"id": "%s", "name": "Eating out"}, "amount": "60.25", "share": "60.3"},
@@ -304,17 +356,17 @@ class EntryEndpointTest {
                    {"start": "2025-11-15", "amount": "30.72"},
                    {"start": "2026-01-01", "amount": "45.03"},
                    {"start": "2027-01-01", "amount": "24.25"}]}
-                """.formatted(eatingOut, groceries), JsonCompareMode.STRICT));
+                """.formatted(eatingOut, groceries));
         summary(token, range + "&interval=MONTH")
-                .andExpect(jsonPath("$.total").value("100.00"))
-                .andExpect(jsonPath("$.overTime[*].start", contains(
+                .andExpect(jsonPath("$.spendings.total").value("100.00"))
+                .andExpect(jsonPath("$.spendings.overTime[*].start", contains(
                         "2025-11-15", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01",
                         "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01",
                         "2026-11-01", "2026-12-01", "2027-01-01")))
-                .andExpect(jsonPath("$.overTime[*].amount", contains(
+                .andExpect(jsonPath("$.spendings.overTime[*].amount", contains(
                         "10.00", "20.72", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00", "0.00",
                         "0.00", "0.00", "45.03", "24.25")));
-        summary(token, "from=2026-12-19&to=2026-12-21&interval=DAY").andExpect(content().json("""
+        expectPart("spendings", summary(token, "from=2026-12-19&to=2026-12-21&interval=DAY"), """
                 {"total": "45.03", "count": 2,
                  "byCategory": [
                    {"category": {"id": "%s", "name": "Eating out"}, "amount": "39.53", "share": "87.8"},
@@ -323,11 +375,11 @@ class EntryEndpointTest {
                    {"start": "2026-12-19", "amount": "0.00"},
                    {"start": "2026-12-20", "amount": "45.03"},
                    {"start": "2026-12-21", "amount": "0.00"}]}
-                """.formatted(eatingOut), JsonCompareMode.STRICT));
+                """.formatted(eatingOut));
 
         // The shares refer to the filtered total.
-        summary(token, range + "&interval=YEAR&withoutCategory=true&categoryId=" + groceries + "&categoryId="
-                + eatingOut + "&memberId=" + member.id()).andExpect(content().json("""
+        expectPart("spendings", summary(token, range + "&interval=YEAR&withoutCategory=true&categoryId=" + groceries
+                + "&categoryId=" + eatingOut + "&memberId=" + member.id()), """
                 {"total": "39.75", "count": 3,
                  "byCategory": [
                    {"category": {"id": "%s", "name": "Groceries"}, "amount": "34.25", "share": "86.2"},
@@ -336,13 +388,12 @@ class EntryEndpointTest {
                    {"start": "2025-11-15", "amount": "10.00"},
                    {"start": "2026-01-01", "amount": "5.50"},
                    {"start": "2027-01-01", "amount": "24.25"}]}
-                """.formatted(groceries), JsonCompareMode.STRICT));
-        summary(token, "from=2026-12-20&to=2026-12-20&interval=DAY&categoryId=" + groceries)
-                .andExpect(status().isOk())
-                .andExpect(content().json("""
-                        {"total": "0.00", "count": 0, "byCategory": [],
-                         "overTime": [{"start": "2026-12-20", "amount": "0.00"}]}
-                        """, JsonCompareMode.STRICT));
+                """.formatted(groceries));
+        String oneDay = "from=2026-12-20&to=2026-12-20&interval=DAY";
+        expectPart("spendings", summary(token, oneDay + "&categoryId=" + groceries), """
+                {"total": "0.00", "count": 0, "byCategory": [],
+                 "overTime": [{"start": "2026-12-20", "amount": "0.00"}]}
+                """);
     }
 
     @Test
@@ -350,7 +401,9 @@ class EntryEndpointTest {
         String nothing = """
                 {"total": "0.00", "years": [], "categories": []}
                 """;
-        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json(nothing, JsonCompareMode.STRICT));
+        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json("""
+                {"difference": {"total": "0.00", "years": []}, "income": %1$s, "spendings": %1$s}
+                """.formatted(nothing), JsonCompareMode.STRICT));
 
         TestUser sam = addToHouseholdOf(member);
         UUID groceries = addCategory(member, "Groceries", false);
@@ -363,7 +416,7 @@ class EntryEndpointTest {
         insert(sam, travel, "2026-01-31", "980");
         insert(sam, null, "2027-01-01", "7.50");
 
-        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json("""
+        expectPart("spendings", byMonth(token, ""), """
                 {"total": "1022.85",
                  "years": [
                    {"year": 2024, "amount": "15.30", "months": [
@@ -379,10 +432,10 @@ class EntryEndpointTest {
                      {"year": 2026, "amount": "20.05", "months": [{"month": "2026-01", "amount": "20.05"}]}]},
                    {"amount": "7.50", "years": [
                      {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}]}]}
-                """.formatted(travel, groceries), JsonCompareMode.STRICT));
+                """.formatted(travel, groceries));
 
-        byMonth(token, "?withoutCategory=true&categoryId=" + groceries + "&memberId=" + sam.id())
-                .andExpect(content().json("""
+        String filters = "?withoutCategory=true&categoryId=" + groceries + "&memberId=" + sam.id();
+        expectPart("spendings", byMonth(token, filters), """
                         {"total": "7.70",
                          "years": [
                            {"year": 2024, "amount": "0.20", "months": [{"month": "2024-02", "amount": "0.20"}]},
@@ -392,14 +445,123 @@ class EntryEndpointTest {
                              {"year": 2027, "amount": "7.50", "months": [{"month": "2027-01", "amount": "7.50"}]}]},
                            {"category": {"id": "%s", "name": "Groceries"}, "amount": "0.20", "years": [
                              {"year": 2024, "amount": "0.20", "months": [{"month": "2024-02", "amount": "0.20"}]}]}]}
-                        """.formatted(groceries), JsonCompareMode.STRICT));
-        byMonth(token, "?memberId=" + member.id() + "&categoryId=" + travel)
-                .andExpect(content().json(nothing, JsonCompareMode.STRICT));
+                        """.formatted(groceries));
+        expectPart("spendings", byMonth(token, "?memberId=" + member.id() + "&categoryId=" + travel), nothing);
         byMonth(token, "?categoryId=").andExpect(status().isBadRequest());
     }
 
+    /** Compares the income or the spendings of a summary or of all months. */
+    private static void expectPart(String part, ResultActions answer, String expected) throws Exception {
+        String content = answer.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(JsonPath.<Object>read(expected, "$"), JsonPath.<Object>read(content, "$." + part));
+    }
+
     @Test
-    void aTotalOfZeroHasSharesOfZero() throws Exception {
+    void addsUpIncomeAndSubtractsRefundsFromSpendings() throws Exception {
+        TestUser sam = addToHouseholdOf(member);
+        UUID housing = addCategory(member, "Housing", false);
+        UUID clothing = addCategory(member, "Clothing", false);
+        UUID travel = addCategory(member, "Travel", false);
+        UUID salary = addCategory(member, "INCOME", "Salary", false);
+        insert(member, housing, "2026-12-01", "60");
+        insert(member, clothing, "2026-12-01", "50.10");
+        insert(sam, "REFUND", clothing, "2026-12-01", "10.10");
+        insert(sam, "REFUND", clothing, "2027-01-02", "20");
+        // The trip was paid in another month.
+        insert(member, travel, "2026-11-30", "480");
+        insert(member, "REFUND", travel, "2026-12-02", "480");
+        insert(member, "INCOME", salary, "2026-12-02", "1980");
+        insert(sam, "INCOME", null, "2026-12-01", "20.55");
+        String days = "from=2026-12-01&to=2026-12-02";
+
+        String income = """
+                {"total": "2000.55", "count": 2,
+                 "byCategory": [
+                   {"category": {"id": "%s", "name": "Salary"}, "amount": "1980.00", "share": "99.0"},
+                   {"amount": "20.55", "share": "1.0"}],
+                 "overTime": [
+                   {"start": "2026-12-01", "amount": "20.55"}, {"start": "2026-12-02", "amount": "1980.00"}]}
+                """.formatted(salary);
+        // The shares refer to 60 + 40.
+        String spendings = """
+                {"total": "-380.00", "count": 4,
+                 "byCategory": [
+                   {"category": {"id": "%s", "name": "Housing"}, "amount": "60.00", "share": "60.0"},
+                   {"category": {"id": "%s", "name": "Clothing"}, "amount": "40.00", "share": "40.0"},
+                   {"category": {"id": "%s", "name": "Travel"}, "amount": "-480.00"}],
+                 "overTime": [
+                   {"start": "2026-12-01", "amount": "100.00"}, {"start": "2026-12-02", "amount": "-480.00"}]}
+                """.formatted(housing, clothing, travel);
+        summary(token, days + "&interval=DAY").andExpect(status().isOk()).andExpect(content().json("""
+                {"count": 6, "difference": "2380.55", "income": %s, "spendings": %s}
+                """.formatted(income, spendings), JsonCompareMode.STRICT));
+
+        // Without an interval, only the totals over time are missing.
+        summary(token, days)
+                .andExpect(jsonPath("$.difference").value("2380.55"))
+                .andExpect(jsonPath("$.income.overTime").doesNotExist())
+                .andExpect(jsonPath("$.spendings.overTime").doesNotExist())
+                .andExpect(jsonPath("$.spendings.byCategory", hasSize(3)));
+
+        summary(token, days + "&interval=DAY&kind=INCOME").andExpect(content().json("""
+                {"count": 2, "difference": "2000.55", "income": %s,
+                 "spendings": {"total": "0.00", "count": 0, "byCategory": [], "overTime": [
+                   {"start": "2026-12-01", "amount": "0.00"}, {"start": "2026-12-02", "amount": "0.00"}]}}
+                """.formatted(income), JsonCompareMode.STRICT));
+        summary(token, days + "&interval=DAY&kind=SPENDING").andExpect(content().json("""
+                {"count": 4, "difference": "380.00", "spendings": %s,
+                 "income": {"total": "0.00", "count": 0, "byCategory": [], "overTime": [
+                   {"start": "2026-12-01", "amount": "0.00"}, {"start": "2026-12-02", "amount": "0.00"}]}}
+                """.formatted(spendings), JsonCompareMode.STRICT));
+        // The other filters apply to both kinds.
+        summary(token, days + "&categoryId=" + salary + "&categoryId=" + clothing)
+                .andExpect(content().json("{\"count\": 3, \"difference\": \"1940.00\"}"));
+        summary(token, days + "&withoutCategory=true&memberId=" + sam.id())
+                .andExpect(content().json("{\"count\": 1, \"difference\": \"20.55\"}"));
+        summary(token, days + "&memberId=" + sam.id())
+                .andExpect(content().json("{\"count\": 2, \"difference\": \"30.65\"}"));
+
+        String monthsOfIncome = """
+                {"total": "2000.55",
+                 "years": [{"year": 2026, "amount": "2000.55", "months": [{"month": "2026-12", "amount": "2000.55"}]}],
+                 "categories": [
+                   {"category": {"id": "%s", "name": "Salary"}, "amount": "1980.00", "years": [
+                     {"year": 2026, "amount": "1980.00", "months": [{"month": "2026-12", "amount": "1980.00"}]}]},
+                   {"amount": "20.55", "years": [
+                     {"year": 2026, "amount": "20.55", "months": [{"month": "2026-12", "amount": "20.55"}]}]}]}
+                """.formatted(salary);
+        byMonth(token, "").andExpect(status().isOk()).andExpect(content().json("""
+                {"difference": {"total": "1920.55", "years": [
+                   {"year": 2026, "amount": "1900.55", "months": [
+                     {"month": "2026-11", "amount": "-480.00"}, {"month": "2026-12", "amount": "2380.55"}]},
+                   {"year": 2027, "amount": "20.00", "months": [{"month": "2027-01", "amount": "20.00"}]}]},
+                 "income": %s,
+                 "spendings": {"total": "80.00", "years": [
+                     {"year": 2026, "amount": "100.00", "months": [
+                       {"month": "2026-11", "amount": "480.00"}, {"month": "2026-12", "amount": "-380.00"}]},
+                     {"year": 2027, "amount": "-20.00", "months": [{"month": "2027-01", "amount": "-20.00"}]}],
+                   "categories": [
+                     {"category": {"id": "%s", "name": "Housing"}, "amount": "60.00", "years": [
+                       {"year": 2026, "amount": "60.00", "months": [{"month": "2026-12", "amount": "60.00"}]}]},
+                     {"category": {"id": "%s", "name": "Clothing"}, "amount": "20.00", "years": [
+                       {"year": 2026, "amount": "40.00", "months": [{"month": "2026-12", "amount": "40.00"}]},
+                       {"year": 2027, "amount": "-20.00", "months": [{"month": "2027-01", "amount": "-20.00"}]}]},
+                     {"category": {"id": "%s", "name": "Travel"}, "amount": "0.00", "years": [
+                       {"year": 2026, "amount": "0.00", "months": [
+                         {"month": "2026-11", "amount": "480.00"}, {"month": "2026-12", "amount": "-480.00"}]}]}]}}
+                """.formatted(monthsOfIncome, housing, clothing, travel), JsonCompareMode.STRICT));
+        expectPart("income", byMonth(token, "?kind=INCOME"), monthsOfIncome);
+        expectPart("spendings", byMonth(token, "?kind=INCOME"), """
+                {"total": "0.00", "years": [], "categories": []}
+                """);
+        byMonth(token, "?kind=SPENDING&memberId=" + sam.id())
+                .andExpect(jsonPath("$.difference.total").value("30.10"))
+                .andExpect(jsonPath("$.spendings.total").value("-30.10"))
+                .andExpect(jsonPath("$.income.total").value("0.00"));
+    }
+
+    @Test
+    void aTotalOfZeroHasNoShares() throws Exception {
         jdbcClient.sql("""
                         UPDATE household SET base_currency = 'JPY'
                         WHERE id = (SELECT household_id FROM household_member WHERE user_id = ?)
@@ -407,22 +569,20 @@ class EntryEndpointTest {
                 .param(member.id()).update();
         // Too little for one yen.
         add(token, """
-                {"date": "2026-12-20", "amount": "0.01", "currency": "USD", "exchangeRate": "1",
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "0.01", "currency": "USD", "exchangeRate": "1",
                  "rateDirection": "TO_BASE", "memberId": "%s", "note": "Parcel"}
                 """.formatted(member.id())).andExpect(status().isCreated());
 
-        summary(token, "from=2026-12-20&to=2026-12-20&interval=MONTH")
-                .andExpect(status().isOk())
-                .andExpect(content().json("""
-                        {"total": "0", "count": 1, "byCategory": [{"amount": "0", "share": "0.0"}],
-                         "overTime": [{"start": "2026-12-20", "amount": "0"}]}
-                        """, JsonCompareMode.STRICT));
+        expectPart("spendings", summary(token, "from=2026-12-20&to=2026-12-20&interval=MONTH"), """
+                {"total": "0", "count": 1, "byCategory": [{"amount": "0"}],
+                 "overTime": [{"start": "2026-12-20", "amount": "0"}]}
+                """);
     }
 
     /** The range and the filters are read as for the list. */
     @ParameterizedTest
     @CsvSource({
-            "from=2026-12-01&to=2026-12-31",
+            "from=2026-12-01&to=2026-12-31&interval=WEEK",
             "from=2026-12-01&to=2026-12-31&interval=DAY&categoryId=",
     })
     void refusesInvalidSummaries(String query) throws Exception {
@@ -454,30 +614,38 @@ class EntryEndpointTest {
         }
 
         add(otherToken, inEuros("2026-12-20", otherCategory, other.id())).andExpect(status().isCreated());
+        insert(other, "INCOME", otherIncome, "2026-12-20", "1980");
         for (ResultActions own : List.of(recent(token), between(token, "2026-12-01", "2026-12-31"))) {
             own.andExpect(jsonPath("$[*].member.userId", contains(member.id().toString())));
         }
         for (ResultActions own : List.of(recent(otherToken), between(otherToken, "2026-12-01", "2026-12-31"))) {
-            own.andExpect(jsonPath("$[*].member.userId", contains(other.id().toString())));
+            own.andExpect(jsonPath("$[*].member.userId", contains(other.id().toString(), other.id().toString())));
         }
         for (String nothing : List.of(
+                "&kind=INCOME", "&kind=INCOME&categoryId=" + otherIncome,
+                "&kind=SPENDING&categoryId=" + otherCategory, "&categoryId=" + otherIncome,
                 "&categoryId=" + otherCategory, "&categoryId=" + UUID.randomUUID(),
                 "&memberId=" + other.id(), "&memberId=" + UUID.randomUUID())) {
             filtered(token, nothing).andExpect(status().isOk()).andExpect(content().json("[]", JsonCompareMode.STRICT));
             summary(token, "from=2026-12-01&to=2026-12-31&interval=YEAR" + nothing)
                     .andExpect(status().isOk())
                     .andExpect(content().json("""
-                            {"total": "0.00", "count": 0, "byCategory": [],
-                             "overTime": [{"start": "2026-12-01", "amount": "0.00"}]}
-                            """, JsonCompareMode.STRICT));
+                            {"count": 0, "difference": "0.00", "income": %1$s, "spendings": %1$s}
+                            """.formatted("""
+                                    {"total": "0.00", "count": 0, "byCategory": [],
+                                     "overTime": [{"start": "2026-12-01", "amount": "0.00"}]}
+                                    """), JsonCompareMode.STRICT));
             byMonth(token, "?" + nothing.substring(1))
                     .andExpect(status().isOk())
                     .andExpect(content().json("""
-                            {"total": "0.00", "years": [], "categories": []}
+                            {"difference": {"total": "0.00", "years": []},
+                             "income": {"total": "0.00", "years": [], "categories": []},
+                             "spendings": {"total": "0.00", "years": [], "categories": []}}
                             """, JsonCompareMode.STRICT));
         }
         // An ID of another household adds nothing to the own ones.
         String ownAndForeign = "&withoutCategory=true&categoryId=" + category + "&categoryId=" + otherCategory
+                + "&categoryId=" + otherIncome
                 + "&memberId=" + member.id() + "&memberId=" + other.id();
         filtered(token, ownAndForeign).andExpect(jsonPath("$[*].member.userId", contains(member.id().toString())));
 
@@ -485,17 +653,17 @@ class EntryEndpointTest {
         for (String own : List.of("", ownAndForeign)) {
             summary(token, december + own)
                     .andExpect(jsonPath("$.count").value(1))
-                    .andExpect(jsonPath("$.byCategory[*].category.id", contains(category.toString())));
+                    .andExpect(jsonPath("$.spendings.byCategory[*].category.id", contains(category.toString())));
             byMonth(token, own.isEmpty() ? "" : "?" + own.substring(1))
-                    .andExpect(jsonPath("$.total").value("43.10"))
-                    .andExpect(jsonPath("$.categories[*].category.id", contains(category.toString())));
+                    .andExpect(jsonPath("$.difference.total").value("-43.10"))
+                    .andExpect(jsonPath("$.spendings.categories[*].category.id", contains(category.toString())));
         }
         summary(otherToken, december)
-                .andExpect(jsonPath("$.count").value(1))
-                .andExpect(jsonPath("$.byCategory[*].category.id", contains(otherCategory.toString())));
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.spendings.byCategory[*].category.id", contains(otherCategory.toString())));
         byMonth(otherToken, "")
-                .andExpect(jsonPath("$.total").value("43.10"))
-                .andExpect(jsonPath("$.categories[*].category.id", contains(otherCategory.toString())));
+                .andExpect(jsonPath("$.difference.total").value("1936.90"))
+                .andExpect(jsonPath("$.spendings.categories[*].category.id", contains(otherCategory.toString())));
     }
 
     @Test
@@ -503,7 +671,7 @@ class EntryEndpointTest {
         TestUser other = addToHouseholdOf(member);
         UUID category = addCategory(member, "Eating out", false);
         String dinner = """
-                {"date": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "%s",
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "%s",
                  "rateDirection": "FROM_BASE", "categoryId": %s, "memberId": "%s", "note": %s}
                 """;
         String untouched = added(token, dinner.formatted("25.30", null, member.id(), "\"Pizza\""));
@@ -511,7 +679,7 @@ class EntryEndpointTest {
 
         // Only the note, by another member than the one who added the entry.
         String changed = """
-                {"id": "%s", "date": "2026-12-20", "amount": "1000.00", "currency": "CZK",
+                {"id": "%s", "type": "SPENDING", "date": "2026-12-20", "amount": "1000.00", "currency": "CZK",
                  "exchangeRate": "25.3", "rateDirection": "FROM_BASE", "baseAmount": "39.53", "category": null,
                  "member": {"userId": "%s", "displayName": "Alex"}, "note": "Pasta"}
                 """.formatted(id, member.id());
@@ -521,11 +689,11 @@ class EntryEndpointTest {
         one(token, id).andExpect(status().isOk()).andExpect(content().json(changed, JsonCompareMode.STRICT));
 
         change(token, id, """
-                {"date": "2026-11-30", "amount": "50", "currency": "USD", "exchangeRate": "0.92",
+                {"type": "REFUND", "date": "2026-11-30", "amount": "50", "currency": "USD", "exchangeRate": "0.92",
                  "rateDirection": "TO_BASE", "categoryId": "%s", "memberId": "%s"}
                 """.formatted(category, other.id())).andExpect(status().isOk());
         one(token, id).andExpect(content().json("""
-                {"id": "%s", "date": "2026-11-30", "amount": "50.00", "currency": "USD",
+                {"id": "%s", "type": "REFUND", "date": "2026-11-30", "amount": "50.00", "currency": "USD",
                  "exchangeRate": "0.92", "rateDirection": "TO_BASE", "baseAmount": "46.00",
                  "category": {"id": "%s", "name": "Eating out"},
                  "member": {"userId": "%s", "displayName": "Alex"}, "note": null}
@@ -540,7 +708,7 @@ class EntryEndpointTest {
     @Test
     void anEntryKeepsACurrencyThatLeftTheListOrLostDecimals() throws Exception {
         String inMarks = """
-                {"date": "2026-12-20", "amount": "%s", "currency": "%s", "exchangeRate": "0.51",
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "%s", "currency": "%s", "exchangeRate": "0.51",
                  "rateDirection": "TO_BASE", "memberId": "%s", "note": "Parcel"}
                 """;
         String id = JsonPath.read(added(token, inMarks.formatted("10", "USD", member.id())), "$.id");
@@ -591,7 +759,7 @@ class EntryEndpointTest {
                     delete(otherToken, foreignOrUnknown))) {
                 answer.andExpect(status().isNotFound())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                        .andExpect(jsonPath("$.detail").value("Your household has no such spending."));
+                        .andExpect(jsonPath("$.detail").value("Your household has no such entry."));
             }
         }
         change(token, id, inEuros("2026-12-01", otherCategory, member.id()))
@@ -618,7 +786,7 @@ class EntryEndpointTest {
         // Too old to suggest.
         addForeign(token, member, twoYearsAgo.minusDays(1), "GBP", "1.15", "TO_BASE");
         add(token, """
-                {"date": "%s", "amount": "5", "currency": "EUR", "memberId": "%s", "note": "Parcel"}
+                {"type": "SPENDING", "date": "%s", "amount": "5", "currency": "EUR", "memberId": "%s", "note": "Parcel"}
                 """.formatted(today, member.id())).andExpect(status().isCreated());
         addForeign(otherToken, other, today, "CZK", "24", "FROM_BASE");
         addForeign(otherToken, other, today, "PLN", "4.2", "FROM_BASE");
@@ -638,7 +806,8 @@ class EntryEndpointTest {
     void notesStayOutOfTheLog(CapturedOutput output) throws Exception {
         String secret = "Surprise" + UUID.randomUUID().toString().replace("-", "");
         String body = """
-                {"date": "2026-12-20", "amount": "%s", "currency": "EUR", "memberId": "%s", "note": %s}
+                {"type": "SPENDING", "date": "2026-12-20", "amount": "%s", "currency": "EUR",
+                 "memberId": "%s", "note": %s}
                 """;
 
         add(token, body.formatted("5", member.id(), "\"" + secret + "\"")).andExpect(status().isCreated());
@@ -668,8 +837,8 @@ class EntryEndpointTest {
         logging.setLogLevel("org.springframework.web", LogLevel.DEBUG);
         try {
             summary(token, "from=2026-12-20&to=2026-12-20&interval=DAY")
-                    .andExpect(jsonPath("$.total").value("98765.43"));
-            byMonth(token, "").andExpect(jsonPath("$.total").value("98765.43"));
+                    .andExpect(jsonPath("$.spendings.total").value("98765.43"));
+            byMonth(token, "").andExpect(jsonPath("$.spendings.total").value("98765.43"));
         } finally {
             logging.setLogLevel("org.springframework.web", null);
         }
@@ -683,15 +852,16 @@ class EntryEndpointTest {
 
     private static String inEuros(String date, UUID categoryId, UUID memberId) {
         return """
-                {"date": "%s", "amount": "43.10", "currency": "EUR", "categoryId": "%s", "memberId": "%s"}
+                {"type": "SPENDING", "date": "%s", "amount": "43.10", "currency": "EUR",
+                 "categoryId": "%s", "memberId": "%s"}
                 """.formatted(date, categoryId, memberId);
     }
 
     private void addForeign(
             String token, TestUser payer, LocalDate date, String currency, String rate, String direction) throws Exception {
         add(token, """
-                {"date": "%s", "amount": "100", "currency": "%s", "exchangeRate": "%s", "rateDirection": "%s",
-                 "memberId": "%s", "note": "Pizza"}
+                {"type": "SPENDING", "date": "%s", "amount": "100", "currency": "%s", "exchangeRate": "%s",
+                 "rateDirection": "%s", "memberId": "%s", "note": "Pizza"}
                 """.formatted(date, currency, rate, direction, payer.id())).andExpect(status().isCreated());
     }
 
@@ -751,13 +921,18 @@ class EntryEndpointTest {
 
     /** Past the API, which refuses dates after tomorrow. Without a category, it gets a note. */
     private void insert(TestUser payer, @Nullable UUID category, String date, String amount) {
+        insert(payer, "SPENDING", category, date, amount);
+    }
+
+    private void insert(TestUser payer, String type, @Nullable UUID category, String date, String amount) {
         jdbcClient.sql("""
                         INSERT INTO entry (household_id, type, member_id, category_id, entry_date, amount, currency,
                                            exchange_rate, rate_direction, base_amount, note)
-                        SELECT household_id, 'SPENDING', user_id, :category::uuid, :date::date, :amount::numeric, 'EUR',
-                               1, 'TO_BASE', :amount::numeric, CASE WHEN :category::uuid IS NULL THEN 'Parcel' END
+                        SELECT household_id, :type, user_id, :category::uuid, :date::date, :amount::numeric, 'EUR', 1,
+                               'TO_BASE', :amount::numeric, CASE WHEN :category::uuid IS NULL THEN 'Parcel' END
                         FROM household_member WHERE user_id = :payer
                         """)
+                .param("type", type)
                 .param("category", category)
                 .param("date", date)
                 .param("amount", amount)

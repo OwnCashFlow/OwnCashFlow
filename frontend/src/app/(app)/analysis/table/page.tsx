@@ -21,7 +21,7 @@ export default async function TablePage({ searchParams }: Props) {
   const { household } = await requireSession();
   const filters = filtersIn(await searchParams);
   const language = await getLocale();
-  const [byMonth, { choices, names, allOffered }] = await Promise.all([
+  const [{ spendings }, { choices, names, allOffered }] = await Promise.all([
     fetchByMonth(household.id, filters),
     loadFilters(household.id, filters, language),
   ]);
@@ -37,7 +37,7 @@ export default async function TablePage({ searchParams }: Props) {
           <ViewSwitch view="table" period={currentPeriod()} />
           <FilterDialog filters={filters} choices={choices} />
           {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
-          {byMonth.categories.length === 0 ? (
+          {spendings.categories.length === 0 ? (
             <p className="text-muted-foreground">{t("analysis.noEntries")}</p>
           ) : (
             <div className="flex flex-col gap-2">
@@ -45,7 +45,7 @@ export default async function TablePage({ searchParams }: Props) {
                 {t("analysis.amountsIn", { currency: household.baseCurrency })}
               </p>
               <CategoryTable
-                byMonth={byMonth}
+                spendings={spendings}
                 currentYear={Number(currentMonth().slice(0, 4))}
               />
             </div>

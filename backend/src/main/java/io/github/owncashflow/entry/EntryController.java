@@ -1,12 +1,16 @@
 package io.github.owncashflow.entry;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.currency.Currencies;
+import io.github.owncashflow.entry.EntriesByMonth.KindTotals;
+import io.github.owncashflow.entry.EntriesByMonth.Totals;
 import io.github.owncashflow.entry.EntriesByMonth.YearTotal;
 import io.github.owncashflow.entry.Entry.EntryCategory;
 import io.github.owncashflow.entry.Entry.EntryMember;
 import io.github.owncashflow.entry.EntryService.EntryNotFoundException;
 import io.github.owncashflow.entry.EntrySummary.Interval;
+import io.github.owncashflow.entry.EntrySummary.KindSummary;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,13 +48,15 @@ class EntryController {
     }
 
     /**
-     * Newest date first. Both dates are included. An entry must match the categories and the members, and any value
-     * matches within each of them. With a limit, only the newest ones.
+     * Newest date first. Both dates are included. An entry must match the kind, the categories and the members, and
+     * any value matches within each of them. The kind of the spendings includes refunds. With a limit, only the
+     * newest ones.
      */
     @GetMapping
     List<EntryResponse> entries(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(required = false) @Nullable CategoryKind kind,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> memberId,
@@ -58,25 +64,26 @@ class EntryController {
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = new EntryFilter(from, to, categoryId, withoutCategory, memberId);
+        EntryFilter filter = new EntryFilter(from, to, kind, categoryId, withoutCategory, memberId);
         return entryService.matching(household.householdId(), filter, limit).stream()
                 .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
                 .toList();
     }
 
-    /** The same choice of entries as in the list, added up in the base currency. */
+    /** The same choice of entries as in the list, added up in the base currency. Without an interval, not over time. */
     @GetMapping("/summary")
     SummaryResponse summary(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
-            @RequestParam Interval interval,
+            @RequestParam(required = false) @Nullable Interval interval,
+            @RequestParam(required = false) @Nullable CategoryKind kind,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> memberId,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = new EntryFilter(from, to, categoryId, withoutCategory, memberId);
+        EntryFilter filter = new EntryFilter(from, to, kind, categoryId, withoutCategory, memberId);
         return SummaryResponse.of(
                 entryService.summary(household.householdId(), filter, interval), household.baseCurrency());
     }
@@ -84,13 +91,14 @@ class EntryController {
     /** The matching entries of all time, added up in the base currency by category, year and month. */
     @GetMapping("/by-month")
     ByMonthResponse entriesByMonth(
+            @RequestParam(required = false) @Nullable CategoryKind kind,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> memberId,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = EntryFilter.ofAnyDate(categoryId, withoutCategory, memberId);
+        EntryFilter filter = EntryFilter.ofAnyDate(kind, categoryId, withoutCategory, memberId);
         return ByMonthResponse.of(
                 entryService.byMonth(household.householdId(), filter), household.baseCurrency());
     }
@@ -144,12 +152,13 @@ class EntryController {
     @ExceptionHandler
     @ResponseStatus(HttpStatus.NOT_FOUND)
     ProblemDetail entryNotFound(EntryNotFoundException exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Your household has no such spending.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Your household has no such entry.");
     }
 
     /** Amounts and rates are text, so that no client loses digits. */
     record EntryResponse(
             UUID id,
+            EntryType type,
             LocalDate date,
             String amount,
             String currency,
@@ -163,6 +172,7 @@ class EntryController {
         static EntryResponse of(Entry entry, String baseCurrency) {
             return new EntryResponse(
                     entry.id(),
+                    entry.type(),
                     entry.date(),
                     Money.formatAmount(entry.amount(), Currencies.decimals(entry.currency())),
                     entry.currency(),
@@ -181,25 +191,20 @@ class EntryController {
         }
     }
 
-    /** Amounts are in the base currency. They and the shares are text, so that no client loses digits. */
+    /**
+     * Amounts are in the base currency. They and the shares are text, so that no client loses digits. The difference
+     * is income minus spendings, and refunds are subtracted from the spendings, so every amount can be negative.
+     */
     record SummaryResponse(
-            String total, long count, List<CategoryTotalResponse> byCategory, List<PeriodTotalResponse> overTime) {
+            long count, String difference, KindSummaryResponse income, KindSummaryResponse spendings) {
 
         static SummaryResponse of(EntrySummary summary, String baseCurrency) {
             int decimals = Currencies.decimals(baseCurrency);
             return new SummaryResponse(
-                    Money.formatAmount(summary.total(), decimals),
                     summary.count(),
-                    summary.byCategory().stream()
-                            .map(category -> new CategoryTotalResponse(
-                                    category.category(),
-                                    Money.formatAmount(category.amount(), decimals),
-                                    category.share().toPlainString()))
-                            .toList(),
-                    summary.overTime().stream()
-                            .map(period -> new PeriodTotalResponse(
-                                    period.start(), Money.formatAmount(period.amount(), decimals)))
-                            .toList());
+                    Money.formatAmount(summary.difference(), decimals),
+                    KindSummaryResponse.of(summary.income(), decimals),
+                    KindSummaryResponse.of(summary.spendings(), decimals));
         }
 
         /** Spring logs response bodies at debug level, so the private content is left out. */
@@ -209,39 +214,85 @@ class EntryController {
         }
     }
 
-    /** Entries without a category have an item without that field. */
+    /** The largest category comes first. Without an interval in the request, overTime is missing. */
+    record KindSummaryResponse(
+            String total,
+            long count,
+            List<CategoryTotalResponse> byCategory,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<PeriodTotalResponse> overTime) {
+
+        static KindSummaryResponse of(KindSummary summary, int decimals) {
+            return new KindSummaryResponse(
+                    Money.formatAmount(summary.total(), decimals),
+                    summary.count(),
+                    summary.byCategory().stream()
+                            .map(category -> new CategoryTotalResponse(
+                                    category.category(),
+                                    Money.formatAmount(category.amount(), decimals),
+                                    category.share() == null ? null : category.share().toPlainString()))
+                            .toList(),
+                    summary.overTime() == null ? null : summary.overTime().stream()
+                            .map(period -> new PeriodTotalResponse(
+                                    period.start(), Money.formatAmount(period.amount(), decimals)))
+                            .toList());
+        }
+    }
+
+    /**
+     * Entries without a category have an item without that field. The share is a percentage of the sum of all
+     * positive categories, and missing for a category of zero or less.
+     */
     record CategoryTotalResponse(
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryCategory category,
             String amount,
-            String share) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String share) {
     }
 
     record PeriodTotalResponse(LocalDate start, String amount) {
     }
 
     /**
-     * Amounts are in the base currency, as text, so that no client loses digits. Only years and months with entries
-     * are there, oldest first. The largest category comes first.
+     * Amounts are in the base currency, as text, so that no client loses digits. Every one can be negative, as in the
+     * summary. Only years and months with entries are there, oldest first.
      */
-    record ByMonthResponse(String total, List<YearTotalResponse> years, List<CategoryYearsResponse> categories) {
+    record ByMonthResponse(TotalsResponse difference, KindTotalsResponse income, KindTotalsResponse spendings) {
 
         static ByMonthResponse of(EntriesByMonth entries, String baseCurrency) {
             int decimals = Currencies.decimals(baseCurrency);
             return new ByMonthResponse(
-                    Money.formatAmount(entries.total(), decimals),
-                    YearTotalResponse.of(entries.years(), decimals),
-                    entries.categories().stream()
-                            .map(category -> new CategoryYearsResponse(
-                                    category.category(),
-                                    Money.formatAmount(category.amount(), decimals),
-                                    YearTotalResponse.of(category.years(), decimals)))
-                            .toList());
+                    TotalsResponse.of(entries.difference(), decimals),
+                    KindTotalsResponse.of(entries.income(), decimals),
+                    KindTotalsResponse.of(entries.spendings(), decimals));
         }
 
         /** Spring logs response bodies at debug level, so the private content is left out. */
         @Override
         public String toString() {
             return "ByMonthResponse[]";
+        }
+    }
+
+    record TotalsResponse(String total, List<YearTotalResponse> years) {
+
+        static TotalsResponse of(Totals totals, int decimals) {
+            return new TotalsResponse(
+                    Money.formatAmount(totals.total(), decimals), YearTotalResponse.of(totals.years(), decimals));
+        }
+    }
+
+    /** The largest category comes first. */
+    record KindTotalsResponse(String total, List<YearTotalResponse> years, List<CategoryYearsResponse> categories) {
+
+        static KindTotalsResponse of(KindTotals kind, int decimals) {
+            return new KindTotalsResponse(
+                    Money.formatAmount(kind.all().total(), decimals),
+                    YearTotalResponse.of(kind.all().years(), decimals),
+                    kind.categories().stream()
+                            .map(category -> new CategoryYearsResponse(
+                                    category.category(),
+                                    Money.formatAmount(category.totals().total(), decimals),
+                                    YearTotalResponse.of(category.totals().years(), decimals)))
+                            .toList());
         }
     }
 

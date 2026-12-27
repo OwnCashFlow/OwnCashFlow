@@ -14,6 +14,7 @@ test("amounts too large for floating point keep their order, and tiny ones stay 
   ).toEqual([1000, 500, 501, 1]);
 });
 
-test("without any amount above 0, there are no columns", () => {
+test("amounts of 0 and below have no columns", () => {
+  expect(columnHeights(["-480.00", "0.50", "-0.50"])).toEqual([0, 1000, 0]);
   expect(columnHeights(["0.00", "0.00"])).toEqual([0, 0]);
 });

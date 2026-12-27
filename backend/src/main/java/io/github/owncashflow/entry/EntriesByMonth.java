@@ -1,5 +1,6 @@
 package io.github.owncashflow.entry;
 
+import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.entry.Entry.EntryCategory;
 import java.math.BigDecimal;
 import java.time.YearMonth;
@@ -12,52 +13,73 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What a household spent in each month, year and category, in its base currency. Only months and years with
- * entries are there, oldest first, and the largest category comes first.
+ * The income of a household, its spendings and their difference in each month and year, in its base currency.
+ * Only months and years with entries are there, oldest first.
  */
-record EntriesByMonth(BigDecimal total, List<YearTotal> years, List<CategoryYears> categories) {
+record EntriesByMonth(Totals difference, KindTotals income, KindTotals spendings) {
 
     static EntriesByMonth of(List<CategoryMonth> categoryMonths) {
-        Map<YearMonth, BigDecimal> all = new TreeMap<>();
-        // One of the keys can be null, for the entries without a category.
-        Map<@Nullable EntryCategory, Map<YearMonth, BigDecimal>> byCategory = new LinkedHashMap<>();
+        Map<YearMonth, BigDecimal> difference = new TreeMap<>();
         for (CategoryMonth cell : categoryMonths) {
-            all.merge(cell.month(), cell.amount(), BigDecimal::add);
-            byCategory.computeIfAbsent(cell.category(), category -> new TreeMap<>())
-                    .merge(cell.month(), cell.amount(), BigDecimal::add);
+            difference.merge(cell.month(), cell.type().inDifference(cell.amount()), BigDecimal::add);
         }
         return new EntriesByMonth(
-                sum(all),
-                years(all),
-                byCategory.entrySet().stream()
-                        .map(entry -> new CategoryYears(
-                                entry.getKey(), sum(entry.getValue()), years(entry.getValue())))
-                        // Equal amounts keep the order of the rows.
-                        .sorted(Comparator.comparing(CategoryYears::amount).reversed())
-                        .toList());
+                Totals.of(difference),
+                KindTotals.of(CategoryKind.INCOME, categoryMonths),
+                KindTotals.of(CategoryKind.SPENDING, categoryMonths));
     }
 
-    private static List<YearTotal> years(Map<YearMonth, BigDecimal> amounts) {
-        Map<Integer, List<MonthTotal>> years = new TreeMap<>();
-        amounts.forEach((month, amount) -> years.computeIfAbsent(month.getYear(), year -> new ArrayList<>())
-                .add(new MonthTotal(month, amount)));
-        return years.entrySet().stream()
-                .map(entry -> new YearTotal(
-                        entry.getKey(),
-                        entry.getValue().stream().map(MonthTotal::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
-                        entry.getValue()))
-                .toList();
+    /** The entries of one type and month in one category, or without one. The amount is not negative. */
+    record CategoryMonth(YearMonth month, EntryType type, @Nullable EntryCategory category, BigDecimal amount) {
     }
 
-    private static BigDecimal sum(Map<YearMonth, BigDecimal> amounts) {
-        return amounts.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+    /** The largest category comes first. */
+    record KindTotals(Totals all, List<CategoryTotals> categories) {
+
+        private static KindTotals of(CategoryKind kind, List<CategoryMonth> categoryMonths) {
+            Map<YearMonth, BigDecimal> all = new TreeMap<>();
+            // One of the keys can be null, for the entries without a category.
+            Map<@Nullable EntryCategory, Map<YearMonth, BigDecimal>> byCategory = new LinkedHashMap<>();
+            for (CategoryMonth cell : categoryMonths) {
+                if (cell.type().kind() == kind) {
+                    BigDecimal amount = cell.type().inTotal(cell.amount());
+                    all.merge(cell.month(), amount, BigDecimal::add);
+                    byCategory.computeIfAbsent(cell.category(), category -> new TreeMap<>())
+                            .merge(cell.month(), amount, BigDecimal::add);
+                }
+            }
+            return new KindTotals(
+                    Totals.of(all),
+                    byCategory.entrySet().stream()
+                            .map(entry -> new CategoryTotals(entry.getKey(), Totals.of(entry.getValue())))
+                            // Equal amounts keep the order of the rows.
+                            .sorted(Comparator.comparing(
+                                    (CategoryTotals category) -> category.totals().total()).reversed())
+                            .toList());
+        }
     }
 
-    /** The entries of one month in one category, or without one. */
-    record CategoryMonth(YearMonth month, @Nullable EntryCategory category, BigDecimal amount) {
+    record CategoryTotals(@Nullable EntryCategory category, Totals totals) {
     }
 
-    record CategoryYears(@Nullable EntryCategory category, BigDecimal amount, List<YearTotal> years) {
+    /** The total of all years, and its parts. */
+    record Totals(BigDecimal total, List<YearTotal> years) {
+
+        private static Totals of(Map<YearMonth, BigDecimal> amounts) {
+            Map<Integer, List<MonthTotal>> years = new TreeMap<>();
+            amounts.forEach((month, amount) -> years.computeIfAbsent(month.getYear(), year -> new ArrayList<>())
+                    .add(new MonthTotal(month, amount)));
+            return new Totals(
+                    amounts.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add),
+                    years.entrySet().stream()
+                            .map(entry -> new YearTotal(
+                                    entry.getKey(),
+                                    entry.getValue().stream()
+                                            .map(MonthTotal::amount)
+                                            .reduce(BigDecimal.ZERO, BigDecimal::add),
+                                    entry.getValue()))
+                            .toList());
+        }
     }
 
     record YearTotal(int year, BigDecimal amount, List<MonthTotal> months) {
