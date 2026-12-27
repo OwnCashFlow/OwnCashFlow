@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Category } from "@/api/generated";
 import { fetchCategories } from "@/categories/categories";
@@ -10,10 +9,9 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { requireSession } from "@/session/session";
-import { AddCategory } from "./add-category";
 import { CategoryActions } from "./category-actions";
+import { CategoryHeader } from "./category-header";
 
 type Props = {
   searchParams: Promise<KindParams>;
@@ -30,35 +28,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <AddCategory householdId={household.id} kind={kind} />
-      </header>
-      <ToggleGroup
-        aria-label={t("kind")}
-        value={[kind]}
-        variant="outline"
-        size="lg"
-        spacing={0}
-        className="w-full"
-      >
-        <ToggleGroupItem
-          value="SPENDING"
-          className="flex-1"
-          nativeButton={false}
-          render={<Link href="/categories" />}
-        >
-          {t("spendings")}
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="INCOME"
-          className="flex-1"
-          nativeButton={false}
-          render={<Link href="/categories?kind=income" />}
-        >
-          {t("income")}
-        </ToggleGroupItem>
-      </ToggleGroup>
+      <CategoryHeader householdId={household.id} kind={kind} />
       <CategoryList
         householdId={household.id}
         categories={categories.filter((category) => !category.archived)}

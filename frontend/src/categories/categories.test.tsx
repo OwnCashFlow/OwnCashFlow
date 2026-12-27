@@ -1,21 +1,29 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { startTransition, type ComponentProps } from "react";
 import {
+  act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { CategoryHeader } from "@/app/(app)/categories/category-header";
 import CategoriesPage from "@/app/(app)/categories/page";
+import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 import { addCategory, renameCategory, setCategoryArchived } from "./actions";
+import type { CategoryKind } from "./kind";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 
-const { connection, refresh } = vi.hoisted(() => ({
+const { connection, push, refresh } = vi.hoisted(() => ({
   connection: { lost: false },
+  push: vi.fn(),
   refresh: vi.fn(),
 }));
 
@@ -28,12 +36,22 @@ vi.mock("next/headers", () => ({
   },
 }));
 
+// Outside of a build, next/link is the one of the old router, which never calls onNavigate.
+vi.mock("next/link", () => ({
+  default: ({
+    onNavigate,
+    ...props
+  }: ComponentProps<"a"> & { onNavigate: (event: { preventDefault: () => void }) => void }) => (
+    <a {...props} onClick={(event) => onNavigate({ preventDefault: () => event.preventDefault() })} />
+  ),
+}));
+
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
   unstable_rethrow: () => {},
-  useRouter: () => ({ refresh }),
+  useRouter: () => ({ push, refresh }),
 }));
 
 const PETS = { id: "1", kind: "SPENDING", name: "Pets", archived: false };
@@ -129,7 +147,7 @@ test("lists the categories in the order of the chosen language, archived ones la
   expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
 });
 
-test("shows the kind of the address, and Add adds to it", async () => {
+test("shows the kind of the address, and Add is for it", async () => {
   await startBackendWith([PETS, SALARY]);
   await renderPage(page());
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Pets"]);
@@ -144,12 +162,45 @@ test("shows the kind of the address, and Add adds to it", async () => {
   expect(screen.getByRole("button", { name: "Spendings" }).getAttribute("href")).toBe("/categories");
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   await screen.findByRole("dialog", { name: "Add category for income" });
+});
+
+test("Add follows a click on the kind before its categories arrive, and Back closes the dialog", async () => {
+  await startBackendWith([]);
+  let arrive = () => {};
+  const arrival = new Promise<void>((resolve) => (arrive = resolve));
+  // Like the real one, it keeps the transition open until the page arrives.
+  push.mockImplementation(() => startTransition(() => arrival));
+  const header = (kind: CategoryKind) => (
+    <NextIntlClientProvider locale="en" messages={en}>
+      <CategoryHeader householdId="9" kind={kind} />
+    </NextIntlClientProvider>
+  );
+  const { rerender } = render(header("SPENDING"));
+  fireEvent.click(screen.getByRole("button", { name: "Income" }));
+  expect(push).toHaveBeenCalledExactlyOnceWith("/categories?kind=income");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Income" }).getAttribute("aria-pressed")).toBe("true"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  await screen.findByRole("dialog", { name: "Add category for income" });
+
+  await act(async () => {
+    arrive();
+    rerender(header("INCOME"));
+  });
+  expect(screen.getByRole("dialog", { name: "Add category for income" })).toBeDefined();
   await submitName("Bonus", "Add");
   await waitFor(() =>
     expect(changes).toEqual([
       ["POST /api/v1/households/9/categories", { kind: "INCOME", name: "Bonus" }],
     ]),
   );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  await screen.findByRole("dialog");
+  rerender(header("SPENDING"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 /** Opens the menu of a category on the page and returns its entries. */
