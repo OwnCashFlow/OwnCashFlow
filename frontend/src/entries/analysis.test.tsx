@@ -53,9 +53,10 @@ const SAM = "00000000-0000-7000-8000-000000000001";
 const ALEX = "00000000-0000-7000-8000-000000000002";
 
 const CATEGORIES = [
-  { id: BOATS, name: "Boats", archived: true },
-  { id: GROCERIES, name: "Groceries", archived: false },
-  { id: HOUSING, name: "Housing", archived: false },
+  { id: BOATS, kind: "SPENDING", name: "Boats", archived: true },
+  { id: GROCERIES, kind: "SPENDING", name: "Groceries", archived: false },
+  { id: HOUSING, kind: "SPENDING", name: "Housing", archived: false },
+  { id: "00000000-0000-7000-8000-0000000000c4", kind: "INCOME", name: "Salary", archived: false },
 ];
 const MEMBERS = [
   { userId: SAM, displayName: "Sam", username: "sam", role: "OWNER", active: false },

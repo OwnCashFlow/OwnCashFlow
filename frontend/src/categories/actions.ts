@@ -5,19 +5,21 @@ import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
 import type { ProblemDetail } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
+import type { CategoryKind } from "./kind";
 
 /** Without an error, the change was made. */
 export type ChangeCategoryState = { error?: string };
 
 export async function addCategory(
   householdId: string,
+  kind: CategoryKind,
   name: string,
 ): Promise<ChangeCategoryState> {
   const { data, error, response } = await api.addCategory({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    body: { name },
+    body: { kind, name },
   });
   return data ? {} : changeFailed(response, error);
 }

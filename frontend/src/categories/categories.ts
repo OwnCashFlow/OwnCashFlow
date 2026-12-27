@@ -4,7 +4,7 @@ import type { Language } from "@/i18n/language";
 import { sessionHeaders } from "@/session/session";
 
 /**
- * Runs on the server only. All categories of a household, including archived ones, by name. The backend
+ * Runs on the server only. All categories of a household, of both kinds and including archived ones, by name. The backend
  * doesn't know the language, so it can't sort them.
  */
 export async function fetchCategories(
