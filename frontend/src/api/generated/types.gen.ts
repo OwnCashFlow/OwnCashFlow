@@ -11,6 +11,7 @@ export type AccountResponse = {
 };
 
 export type AddCategoryRequest = {
+    kind: 'SPENDING' | 'INCOME';
     name: string;
 };
 
@@ -28,6 +29,7 @@ export type ByMonthResponse = {
 export type Category = {
     archived: boolean;
     id: string;
+    kind: 'SPENDING' | 'INCOME';
     name: string;
 };
 

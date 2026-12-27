@@ -164,6 +164,20 @@ class EntryEndpointTest {
     }
 
     @Test
+    void refusesACategoryForIncome() throws Exception {
+        String entry = added(token, inEuros("2026-12-20", addCategory(member, "Gifts", false), member.id()));
+        String withIncome = inEuros("2026-12-20", addCategory(member, "INCOME", "Gifts", false), member.id());
+
+        for (ResultActions answer : List.of(
+                add(token, withIncome), change(token, JsonPath.read(entry, "$.id"), withIncome))) {
+            answer.andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("This category is not for spendings."));
+        }
+
+        recent(token).andExpect(content().json("[" + entry + "]", JsonCompareMode.STRICT));
+    }
+
+    @Test
     void acceptsAnArchivedCategoryAndAnInactiveMember() throws Exception {
         UUID archived = addCategory(member, "Hobbies", true);
         TestUser inactive = addToHouseholdOf(member);
@@ -423,11 +437,12 @@ class EntryEndpointTest {
         String otherToken = tokenOf(other);
         UUID category = addCategory(member, "Pets", false);
         UUID otherCategory = addCategory(other, "Pets", false);
+        UUID otherIncome = addCategory(other, "INCOME", "Salary", false);
         add(token, inEuros("2026-12-20", category, member.id())).andExpect(status().isCreated());
 
         recent(otherToken).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         // The same answers, so that nobody learns whether an ID exists in another household.
-        for (UUID foreignOrUnknown : new UUID[] {otherCategory, UUID.randomUUID()}) {
+        for (UUID foreignOrUnknown : new UUID[] {otherCategory, otherIncome, UUID.randomUUID()}) {
             add(token, inEuros("2026-12-20", foreignOrUnknown, member.id()))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.detail").value("Your household has no such category."));
@@ -632,9 +647,9 @@ class EntryEndpointTest {
         add(token, body.formatted("5", member.id(), secret)).andExpect(status().isBadRequest());
         // An unexpected error of the database would be logged with its message.
         Exception exception = assertThrows(DataIntegrityViolationException.class, () -> jdbcClient.sql("""
-                        INSERT INTO entry (household_id, member_id, entry_date, amount, currency, exchange_rate,
+                        INSERT INTO entry (household_id, type, member_id, entry_date, amount, currency, exchange_rate,
                                            rate_direction, base_amount, note)
-                        SELECT household_id, user_id, '2026-12-20', -1, 'EUR', 1, 'TO_BASE', 1, ?
+                        SELECT household_id, 'SPENDING', user_id, '2026-12-20', -1, 'EUR', 1, 'TO_BASE', 1, ?
                         FROM household_member WHERE user_id = ?
                         """)
                 .params(secret, member.id()).update());
@@ -737,9 +752,9 @@ class EntryEndpointTest {
     /** Past the API, which refuses dates after tomorrow. Without a category, it gets a note. */
     private void insert(TestUser payer, @Nullable UUID category, String date, String amount) {
         jdbcClient.sql("""
-                        INSERT INTO entry (household_id, member_id, category_id, entry_date, amount, currency,
+                        INSERT INTO entry (household_id, type, member_id, category_id, entry_date, amount, currency,
                                            exchange_rate, rate_direction, base_amount, note)
-                        SELECT household_id, user_id, :category::uuid, :date::date, :amount::numeric, 'EUR',
+                        SELECT household_id, 'SPENDING', user_id, :category::uuid, :date::date, :amount::numeric, 'EUR',
                                1, 'TO_BASE', :amount::numeric, CASE WHEN :category::uuid IS NULL THEN 'Parcel' END
                         FROM household_member WHERE user_id = :payer
                         """)
@@ -763,12 +778,16 @@ class EntryEndpointTest {
 
     /** Adds a category to the household of the user. */
     private UUID addCategory(TestUser user, String name, boolean archived) {
+        return addCategory(user, "SPENDING", name, archived);
+    }
+
+    private UUID addCategory(TestUser user, String kind, String name, boolean archived) {
         return jdbcClient.sql("""
-                        INSERT INTO category (household_id, name, archived)
-                        SELECT household_id, ?, ? FROM household_member WHERE user_id = ?
+                        INSERT INTO category (household_id, kind, name, archived)
+                        SELECT household_id, ?, ?, ? FROM household_member WHERE user_id = ?
                         RETURNING id
                         """)
-                .params(name, archived, user.id())
+                .params(kind, name, archived, user.id())
                 .query(UUID.class).single();
     }
 

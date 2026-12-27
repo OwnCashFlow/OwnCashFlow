@@ -154,13 +154,17 @@ class HouseholdSetupTest {
         setUp(ukrainian, "Our home", "UAH", "Sam", "\"uk\"").andExpect(status().isCreated());
 
         mockMvc.perform(get(categoriesOf(english)).header(TOKEN, english))
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                .andExpect(jsonPath("$[?(@.kind == 'SPENDING')].name", containsInAnyOrder(
                         "Clothing", "Eating out", "Education", "Entertainment", "Gifts", "Groceries",
-                        "Health", "Household", "Housing", "Pets", "Transport", "Travel")));
+                        "Health", "Household", "Housing", "Pets", "Transport", "Travel")))
+                .andExpect(jsonPath("$[?(@.kind == 'INCOME')].name", containsInAnyOrder(
+                        "Benefits", "Gifts", "Interest", "Salary", "Sales", "Side job")));
         mockMvc.perform(get(categoriesOf(ukrainian)).header(TOKEN, ukrainian))
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                .andExpect(jsonPath("$[?(@.kind == 'SPENDING')].name", containsInAnyOrder(
                         "Одяг", "Кафе й ресторани", "Освіта", "Розваги", "Подарунки", "Продукти",
-                        "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі")));
+                        "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі")))
+                .andExpect(jsonPath("$[?(@.kind == 'INCOME')].name", containsInAnyOrder(
+                        "Соціальні виплати", "Подарунки", "Відсотки", "Зарплата", "Продаж речей", "Підробіток")));
     }
 
     @ParameterizedTest

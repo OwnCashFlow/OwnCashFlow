@@ -16,10 +16,13 @@ class CategoryRepository {
         this.jdbcClient = jdbcClient;
     }
 
-    /** Includes archived ones. The oldest comes first, because only clients know the language to sort by. */
+    /**
+     * Those of both kinds, including archived ones. The oldest comes first, because only clients know the language
+     * to sort by.
+     */
     List<Category> findAll(UUID householdId) {
         return jdbcClient.sql("""
-                        SELECT id, name, archived
+                        SELECT id, kind, name, archived
                         FROM category
                         WHERE household_id = :householdId
                         ORDER BY id
@@ -29,27 +32,42 @@ class CategoryRepository {
                 .list();
     }
 
-    /** Finds the category with this name in any letter case, also an archived one. */
-    Optional<Category> findByName(UUID householdId, String name) {
+    /** Finds nothing if the category belongs to another household. */
+    Optional<Category> find(UUID householdId, UUID id) {
         return jdbcClient.sql("""
-                        SELECT id, name, archived
+                        SELECT id, kind, name, archived
                         FROM category
-                        WHERE household_id = :householdId AND lower(name) = lower(:name)
+                        WHERE household_id = :householdId AND id = :id
                         """)
                 .param("householdId", householdId)
+                .param("id", id)
+                .query(Category.class)
+                .optional();
+    }
+
+    /** Finds the category of this kind with this name in any letter case, also an archived one. */
+    Optional<Category> findByName(UUID householdId, CategoryKind kind, String name) {
+        return jdbcClient.sql("""
+                        SELECT id, kind, name, archived
+                        FROM category
+                        WHERE household_id = :householdId AND kind = :kind AND lower(name) = lower(:name)
+                        """)
+                .param("householdId", householdId)
+                .param("kind", kind.name())
                 .param("name", name)
                 .query(Category.class)
                 .optional();
     }
 
-    /** Throws a DuplicateKeyException if the household has a category with this name in any letter case. */
-    Category create(UUID householdId, String name) {
+    /** Throws a DuplicateKeyException if the household has a category of this kind and name in any letter case. */
+    Category create(UUID householdId, CategoryKind kind, String name) {
         return jdbcClient.sql("""
-                        INSERT INTO category (household_id, name)
-                        VALUES (:householdId, :name)
-                        RETURNING id, name, archived
+                        INSERT INTO category (household_id, kind, name)
+                        VALUES (:householdId, :kind, :name)
+                        RETURNING id, kind, name, archived
                         """)
                 .param("householdId", householdId)
+                .param("kind", kind.name())
                 .param("name", name)
                 .query(Category.class)
                 .single();
@@ -57,14 +75,14 @@ class CategoryRepository {
 
     /**
      * Keeps the values that are null. Finds nothing if the category belongs to another household. Throws a
-     * DuplicateKeyException if another category of the household has this name in any letter case.
+     * DuplicateKeyException if another category of the household has the same kind and this name in any letter case.
      */
     Optional<Category> change(UUID householdId, UUID id, @Nullable String name, @Nullable Boolean archived) {
         return jdbcClient.sql("""
                         UPDATE category
                         SET name = coalesce(:name, name), archived = coalesce(:archived, archived)
                         WHERE household_id = :householdId AND id = :id
-                        RETURNING id, name, archived
+                        RETURNING id, kind, name, archived
                         """)
                 .param("householdId", householdId)
                 .param("id", id)

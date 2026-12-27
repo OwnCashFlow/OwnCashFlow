@@ -41,6 +41,15 @@ class EntryMigrationTest {
         flyway.target("1.6").load().migrate();
 
         assertEquals(spendings, jdbcClient.sql("SELECT * FROM entry ORDER BY id").query().listOfRows());
+
+        flyway.target("1.7").load().migrate();
+
+        assertEquals(spendings, jdbcClient.sql("""
+                        SELECT id, household_id, member_id, category_id, entry_date, amount, currency, exchange_rate,
+                               rate_direction, base_amount, note
+                        FROM entry WHERE type = 'SPENDING' AND kind = 'SPENDING' ORDER BY id
+                        """)
+                .query().listOfRows());
     }
 
     /** In the base currency, and with a rate in each direction. */

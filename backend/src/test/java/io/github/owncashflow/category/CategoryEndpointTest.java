@@ -47,26 +47,31 @@ class CategoryEndpointTest {
         TestUser member = testUsers.addMember(false);
         TestUser other = testUsers.addMember(false);
         UUID pets = add(member, "Pets", false);
-        UUID hobbies = add(member, "Hobbies", true);
+        UUID hobbies = add(member, "INCOME", "Hobbies", true);
         UUID otherPets = add(other, "Pets", false);
+        UUID otherSalary = add(other, "INCOME", "Salary", false);
 
         list(tokenOf(member)).andExpect(status().isOk()).andExpect(content().json("""
                 [
-                  {"id": "%s", "name": "Pets", "archived": false},
-                  {"id": "%s", "name": "Hobbies", "archived": true}
+                  {"id": "%s", "kind": "SPENDING", "name": "Pets", "archived": false},
+                  {"id": "%s", "kind": "INCOME", "name": "Hobbies", "archived": true}
                 ]
                 """.formatted(pets, hobbies), JsonCompareMode.STRICT));
         list(tokenOf(other)).andExpect(status().isOk()).andExpect(content().json("""
-                [{"id": "%s", "name": "Pets", "archived": false}]
-                """.formatted(otherPets), JsonCompareMode.STRICT));
+                [
+                  {"id": "%s", "kind": "SPENDING", "name": "Pets", "archived": false},
+                  {"id": "%s", "kind": "INCOME", "name": "Salary", "archived": false}
+                ]
+                """.formatted(otherPets, otherSalary), JsonCompareMode.STRICT));
     }
 
     @Test
     void everyMemberAddsRenamesArchivesAndRestoresCategories() throws Exception {
         String token = tokenOf(testUsers.addMember(false));
 
-        String added = add(token, " Hobby ")
+        String added = add(token, "INCOME", " Hobby ")
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("INCOME"))
                 .andExpect(jsonPath("$.name").value("Hobby"))
                 .andExpect(jsonPath("$.archived").value(false))
                 .andReturn().getResponse().getContentAsString();
@@ -76,11 +81,11 @@ class CategoryEndpointTest {
         expectCategory(change(token, id, "{\"archived\": true}"), id, "Hobby", true);
         expectCategory(change(token, id, "{\"name\": \" Hobbies \"}"), id, "Hobbies", true);
         expectCategory(change(token, id, "{\"archived\": false}"), id, "Hobbies", false);
-        // Its own name in another letter case is not taken.
-        expectCategory(change(token, id, "{\"name\": \"HOBBIES\"}"), id, "HOBBIES", false);
+        // Its own name in another letter case is not taken. The kind can't be changed.
+        expectCategory(change(token, id, "{\"name\": \"HOBBIES\", \"kind\": \"SPENDING\"}"), id, "HOBBIES", false);
 
         list(token).andExpect(content().json("""
-                [{"id": "%s", "name": "HOBBIES", "archived": false}]
+                [{"id": "%s", "kind": "INCOME", "name": "HOBBIES", "archived": false}]
                 """.formatted(id), JsonCompareMode.STRICT));
     }
 
@@ -101,6 +106,37 @@ class CategoryEndpointTest {
         }
 
         list(token).andExpect(jsonPath("$[*].name", contains("Їжа", "Hobbies", "Pets")));
+    }
+
+    @Test
+    void theSameNameCanExistOnceInEachKind() throws Exception {
+        TestUser member = testUsers.addMember(false);
+        String token = tokenOf(member);
+        add(member, "Gifts", true);
+
+        add(token, "INCOME", "Gifts").andExpect(status().isCreated());
+        UUID salary = add(member, "INCOME", "Salary", false);
+
+        // The archived one is of the other kind, so restoring it would not help.
+        for (ResultActions result : List.of(
+                add(token, "INCOME", "gifts"), change(token, salary, "{\"name\": \"gifts\"}"))) {
+            expectExists(result).andExpect(jsonPath("$.detail").value("This category already exists."));
+        }
+        list(token).andExpect(jsonPath("$[*].name", contains("Gifts", "Gifts", "Salary")));
+    }
+
+    @Test
+    void refusesACategoryWithoutAKnownKind() throws Exception {
+        String token = tokenOf(testUsers.addMember(false));
+
+        for (String category : List.of(
+                "{\"name\": \"Pets\"}",
+                "{\"name\": \"Pets\", \"kind\": null}",
+                "{\"name\": \"Pets\", \"kind\": \"REFUND\"}")) {
+            addRaw(token, category).andExpect(status().isBadRequest());
+        }
+
+        list(token).andExpect(content().json("[]", JsonCompareMode.STRICT));
     }
 
     @Test
@@ -129,22 +165,29 @@ class CategoryEndpointTest {
         String token = tokenOf(testUsers.addMember(false));
         TestUser other = testUsers.addMember(false);
         UUID otherPets = add(other, "Pets", false);
+        UUID otherSalary = add(other, "INCOME", "Salary", false);
 
-        for (String change : List.of("{\"name\": \"Mine\"}", "{\"archived\": true}")) {
-            change(token, otherPets, change).andExpect(status().isNotFound());
+        for (UUID foreign : List.of(otherPets, otherSalary)) {
+            for (String change : List.of("{\"name\": \"Mine\"}", "{\"archived\": true}")) {
+                change(token, foreign, change).andExpect(status().isNotFound());
+            }
         }
-        // The name is free here, although the other household uses it.
+        // The names are free here, although the other household uses them.
         add(token, "Pets").andExpect(status().isCreated());
+        add(token, "INCOME", "Salary").andExpect(status().isCreated());
 
         list(tokenOf(other)).andExpect(content().json("""
-                [{"id": "%s", "name": "Pets", "archived": false}]
-                """.formatted(otherPets), JsonCompareMode.STRICT));
+                [
+                  {"id": "%s", "kind": "SPENDING", "name": "Pets", "archived": false},
+                  {"id": "%s", "kind": "INCOME", "name": "Salary", "archived": false}
+                ]
+                """.formatted(otherPets, otherSalary), JsonCompareMode.STRICT));
     }
 
     private static void expectCategory(ResultActions result, UUID id, String name, boolean archived)
             throws Exception {
         result.andExpect(status().isOk()).andExpect(content().json("""
-                {"id": "%s", "name": "%s", "archived": %s}
+                {"id": "%s", "kind": "INCOME", "name": "%s", "archived": %s}
                 """.formatted(id, name, archived), JsonCompareMode.STRICT));
     }
 
@@ -153,10 +196,18 @@ class CategoryEndpointTest {
     }
 
     private ResultActions add(String token, String name) throws Exception {
+        return add(token, "SPENDING", name);
+    }
+
+    private ResultActions add(String token, String kind, String name) throws Exception {
+        return addRaw(token, "{\"kind\": \"%s\", \"name\": \"%s\"}".formatted(kind, name));
+    }
+
+    private ResultActions addRaw(String token, String category) throws Exception {
         return mockMvc.perform(post(categoriesOf(token))
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\": \"%s\"}".formatted(name)));
+                .content(category));
     }
 
     private ResultActions change(String token, UUID id, String body) throws Exception {
@@ -166,14 +217,18 @@ class CategoryEndpointTest {
                 .content(body));
     }
 
-    /** Adds a category to the household of the user. */
+    /** Adds a category for spendings to the household of the user. */
     private UUID add(TestUser user, String name, boolean archived) {
+        return add(user, "SPENDING", name, archived);
+    }
+
+    private UUID add(TestUser user, String kind, String name, boolean archived) {
         return jdbcClient.sql("""
-                        INSERT INTO category (household_id, name, archived)
-                        SELECT household_id, ?, ? FROM household_member WHERE user_id = ?
+                        INSERT INTO category (household_id, kind, name, archived)
+                        SELECT household_id, ?, ?, ? FROM household_member WHERE user_id = ?
                         RETURNING id
                         """)
-                .params(name, archived, user.id())
+                .params(kind, name, archived, user.id())
                 .query(UUID.class).single();
     }
 
