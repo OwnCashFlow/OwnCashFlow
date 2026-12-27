@@ -380,6 +380,7 @@ async function compareYears(page: Page) {
     "Total82.6382.6382.63",
   ]);
   await openYearsAndEntries(page, panel);
+  await returnToScrolledTable(page);
   await page.getByRole("button", { name: "Overview" }).click();
   await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
   await page.setViewportSize(phone);
@@ -475,6 +476,39 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   await expect(year).toHaveAttribute("aria-expanded", "true");
   // Loading ahead starts a moment after a change, so only the end shows that no step did it.
   expect(loadedAhead).toEqual([]);
+}
+
+/**
+ * In the table, with a year open, which is then too wide for the window. Only a real browser scrolls. Back shows the
+ * same months, and a table opened anew starts at the left.
+ */
+async function returnToScrolledTable(page: Page) {
+  const table = page.locator("[data-slot=table-container]");
+  const scrolled = () => table.evaluate((area) => area.scrollLeft);
+  await table.evaluate((area) => area.scrollTo({ left: area.scrollWidth }));
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  // The sum of all years is always in view, so the click itself scrolls nothing.
+  const row = page.getByRole("row", { name: /^Eating out/ });
+  await row.getByRole("link").last().click();
+  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(row).toBeVisible();
+  expect(await scrolled()).toBe(before);
+
+  // Scrolled back and left in another way, so the position from before no longer counts.
+  await table.evaluate((area) => area.scrollTo({ left: 0 }));
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=/);
+  await page.goBack();
+  await expect(row).toBeVisible();
+  expect(await scrolled()).toBe(0);
+
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=/);
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(row).toBeVisible();
+  expect(await scrolled()).toBe(0);
 }
 
 /** Only the real app proves that switching changes the address, and that Back and reloading follow it. */

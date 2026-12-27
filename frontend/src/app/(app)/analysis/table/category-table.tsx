@@ -3,7 +3,12 @@
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useLayoutEffect, useRef, type FocusEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,13 +60,25 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
     to: `${years[years.length - 1]}-12-31`,
   };
 
+  // After Back from the spendings of a sum, the same columns are in view as before. Only once, because the table
+  // may be scrolled elsewhere before the page is left in another way.
+  const scrollArea = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const { [SCROLLED]: scrolled, ...state } = window.history.state ?? {};
+    const area = scrollArea.current?.querySelector(TABLE_CONTAINER);
+    if (area && typeof scrolled === "number") {
+      area.scrollLeft = scrolled;
+      window.history.replaceState(state, "");
+    }
+  }, []);
+
   // The year just clicked and where it was. Closing another year on its left would otherwise move it out of view.
   const clicked = useRef<{ button: HTMLElement; left: number }>(null);
   useLayoutEffect(() => {
     if (clicked.current) {
       const { button, left } = clicked.current;
       clicked.current = null;
-      const area = button.closest("[data-slot=table-container]");
+      const area = button.closest(TABLE_CONTAINER);
       if (area) {
         area.scrollLeft += leftOf(button) - left;
       }
@@ -74,7 +91,12 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
   }
 
   return (
-    <div className={SCROLL_AREA} onFocus={scrollIntoView}>
+    <div
+      ref={scrollArea}
+      className={SCROLL_AREA}
+      onFocus={scrollIntoView}
+      onClickCapture={rememberScroll}
+    >
       {/* Only as wide as its content, so that the columns stay as close together with all years closed. */}
       <Table className="w-auto tabular-nums">
         <TableHeader>
@@ -140,6 +162,12 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
     </div>
   );
 }
+
+/** The element of the shadcn/ui table that scrolls. */
+const TABLE_CONTAINER = "[data-slot=table-container]";
+
+/** Where the state of the page in the browser's history has how far the table was scrolled. */
+const SCROLLED = "tableScrolled";
 
 /**
  * A scroll bar that is easy to grab. When the keyboard moves to a sum, the padding, as wide as the
@@ -276,6 +304,28 @@ function Sum({ name, period, amount, filters }: SumProps) {
 function scrollIntoView({ target }: FocusEvent<HTMLElement>) {
   if (target.matches(":focus-visible")) {
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
+/**
+ * Before a click on a sum leaves the page. In the history, only Back finds it: a link to the table makes a new
+ * entry, which starts at the left. Keeps the rest of the state, which belongs to Next.js.
+ */
+function rememberScroll(event: MouseEvent<HTMLElement>) {
+  const { target } = event;
+  // Those open another tab or window, or download, and this page stays.
+  const staysHere =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  const area =
+    !staysHere &&
+    target instanceof Element &&
+    target.closest("a") &&
+    target.closest(TABLE_CONTAINER);
+  if (area) {
+    window.history.replaceState(
+      { ...window.history.state, [SCROLLED]: area.scrollLeft },
+      "",
+    );
   }
 }
 
