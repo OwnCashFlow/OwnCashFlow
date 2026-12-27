@@ -60,13 +60,15 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
     to: `${years[years.length - 1]}-12-31`,
   };
 
-  // After Back from the spendings of a sum, the same columns are in view as before.
+  // After Back from the spendings of a sum, the same columns are in view as before. Only once, because the table
+  // may be scrolled elsewhere before the page is left in another way.
   const scrollArea = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const scrolled: unknown = window.history.state?.[SCROLLED];
+    const { [SCROLLED]: scrolled, ...state } = window.history.state ?? {};
     const area = scrollArea.current?.querySelector(TABLE_CONTAINER);
     if (area && typeof scrolled === "number") {
       area.scrollLeft = scrolled;
+      window.history.replaceState(state, "");
     }
   }, []);
 
@@ -309,8 +311,13 @@ function scrollIntoView({ target }: FocusEvent<HTMLElement>) {
  * Before a click on a sum leaves the page. In the history, only Back finds it: a link to the table makes a new
  * entry, which starts at the left. Keeps the rest of the state, which belongs to Next.js.
  */
-function rememberScroll({ target }: MouseEvent<HTMLElement>) {
+function rememberScroll(event: MouseEvent<HTMLElement>) {
+  const { target } = event;
+  // Those open another tab or window, or download, and this page stays.
+  const staysHere =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
   const area =
+    !staysHere &&
     target instanceof Element &&
     target.closest("a") &&
     target.closest(TABLE_CONTAINER);

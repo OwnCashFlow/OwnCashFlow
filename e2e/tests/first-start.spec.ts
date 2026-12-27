@@ -496,6 +496,14 @@ async function returnToScrolledTable(page: Page) {
   await expect(row).toBeVisible();
   expect(await scrolled()).toBe(before);
 
+  // Scrolled back and left in another way, so the position from before no longer counts.
+  await table.evaluate((area) => area.scrollTo({ left: 0 }));
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=/);
+  await page.goBack();
+  await expect(row).toBeVisible();
+  expect(await scrolled()).toBe(0);
+
   await page.getByRole("button", { name: "Overview" }).click();
   await expect(page).toHaveURL(/\/analysis\?month=/);
   await page.getByRole("button", { name: "Table", exact: true }).click();
