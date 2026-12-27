@@ -9,7 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatAmount, formatDay } from "@/entries/format";
+import { formatDay, formatEntryAmount } from "@/entries/format";
+import { EntryCategory } from "../entry-category";
 
 type Props = {
   entries: EntryResponse[];
@@ -50,7 +51,7 @@ export function EntryTable({ entries, baseCurrency }: Props) {
               </Link>
             </TableCell>
             <TableCell className="font-medium wrap-anywhere whitespace-normal">
-              {entry.category?.name ?? t("noCategory")}
+              <EntryCategory entry={entry} />
             </TableCell>
             <TableCell className="wrap-anywhere whitespace-normal">
               {entry.note}
@@ -60,10 +61,20 @@ export function EntryTable({ entries, baseCurrency }: Props) {
             </TableCell>
             <TableCell className="text-right text-muted-foreground tabular-nums">
               {entry.currency !== baseCurrency &&
-                formatAmount(entry.amount, entry.currency, language)}
+                formatEntryAmount(
+                  entry.type,
+                  entry.amount,
+                  entry.currency,
+                  language,
+                )}
             </TableCell>
             <TableCell className="text-right font-medium tabular-nums">
-              {formatAmount(entry.baseAmount, baseCurrency, language)}
+              {formatEntryAmount(
+                entry.type,
+                entry.baseAmount,
+                baseCurrency,
+                language,
+              )}
             </TableCell>
           </TableRow>
         ))}

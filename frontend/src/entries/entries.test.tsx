@@ -78,6 +78,22 @@ const PARCEL = {
   note: "<b>Parcel</b> to Kim",
 };
 
+const REFUND = {
+  ...GROCERIES,
+  id: "00000000-0000-7000-8000-000000000005",
+  type: "REFUND",
+  amount: "100.00",
+  currency: "USD",
+  exchangeRate: "41.25",
+  baseAmount: "4125.00",
+};
+const SALARY = {
+  ...GROCERIES,
+  id: "00000000-0000-7000-8000-000000000006",
+  type: "INCOME",
+  category: { id: "c4", name: "Зарплата" },
+};
+
 /** Has a former currency, an archived category and an inactive member. */
 const FOREIGN = {
   ...GROCERIES,
@@ -282,17 +298,56 @@ function list(params: Awaited<Parameters<typeof EntriesPage>[0]["searchParams"]>
 function answerRange(
   range: string,
   entries: unknown[],
-  { limit = 200, interval = "DAY", total = "0.00", count = entries.length } = {},
+  {
+    limit = 200,
+    interval = "DAY",
+    total = "0.00",
+    count = entries.length,
+    /** How many of them are spendings or refunds. */
+    spendings = count,
+  }: {
+    limit?: number;
+    interval?: string;
+    total?: string;
+    count?: number;
+    spendings?: number;
+  } = {},
 ) {
   const path = "/api/v1/households/9/entries";
-  answers[`${path}?${range}&kind=SPENDING&limit=${limit}`] = entries;
+  answers[`${path}?${range}&limit=${limit}`] = entries;
   answers[`${path}/summary?${range}&interval=${interval}`] = {
-    count: 999,
+    count,
     difference: "0.00",
     income: {},
-    spendings: { total, count, byCategory: [], overTime: [] },
+    spendings: { total, count: spendings, byCategory: [], overTime: [] },
   };
 }
+
+test("income and refunds have a plus sign, and refunds say so in words", async () => {
+  answers["/api/v1/households/9/entries/recent"] = [
+    { ...REFUND, category: null, note: "Shoes" },
+    SALARY,
+    GROCERIES,
+  ];
+  await renderPage(home());
+  expect(entries()).toEqual([
+    "No category · RefundSam · 20 DecShoes+UAH 4,125.00+$100.00",
+    "ЗарплатаSam · 20 Dec+UAH 1,234.50",
+    "GroceriesSam · 20 DecUAH 1,234.50",
+  ]);
+  cleanup();
+
+  answerRange("from=2026-12-01&to=2026-12-31", [REFUND, SALARY]);
+  await renderPage(list({ month: "2026-12" }), "uk");
+  expect(entries()).toEqual([
+    "Groceries · ПоверненняSam+4 125,00 ₴+100,00 USD",
+    "ЗарплатаSam+1 234,50 ₴",
+  ]);
+  expect(rows().slice(1)).toEqual([
+    ["20 груд. 2026 р.", "Groceries · Повернення", "", "Sam", "+100,00 USD", "+4 125,00 ₴"],
+    ["20 груд. 2026 р.", "Зарплата", "", "Sam", "", "+1 234,50 ₴"],
+  ]);
+});
 
 /** Where the arrows lead, if they are there. */
 function arrows() {
@@ -407,10 +462,10 @@ test("Show more adds 200 entries as long as there are others", async () => {
     screen.queryByRole("link", { name: "Show more" })?.getAttribute("href");
   const month = "from=2026-12-01&to=2026-12-31";
   // One entry stands for all of them, because only the number counts.
-  answerRange(month, [GROCERIES], { count: 401 });
+  answerRange(month, [GROCERIES], { count: 201, spendings: 190 });
   await renderPage(list({ month: "2026-12" }));
   expect(more()).toBe("/entries?month=2026-12&limit=400");
-  expect(screen.getByText("401 spendings")).toBeDefined();
+  expect(screen.getByText("190 spendings")).toBeDefined();
   cleanup();
 
   answerRange(month, [GROCERIES], { limit: 400, count: 400 });
@@ -697,8 +752,8 @@ function save() {
 }
 
 /** What the form shows now. */
-function shown() {
-  return ["Amount", "Note", "Date", "Paid by"].map(
+function shown(member = "Paid by") {
+  return ["Amount", "Note", "Date", member].map(
     (label) => screen.getByLabelText<HTMLInputElement>(label).value,
   );
 }
@@ -795,6 +850,74 @@ test("after Save and add another, only the amount and note are cleared", async (
   expect(rate()).toBe("42,5");
   // The last attempt saved nothing.
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+/** The names of the buttons in a group, and which of them is chosen. */
+function choices(group: string) {
+  const buttons = within(screen.getByRole("group", { name: group })).getAllByRole("button");
+  return {
+    offered: buttons.map((button) => button.textContent),
+    chosen: buttons.find((button) => button.ariaPressed === "true")?.textContent,
+  };
+}
+
+function choose(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+test("the title, the member's field and the categories follow the type, and everything else stays", async () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  addAnswer = [201, REFUND];
+  await renderPage(AddEntryPage);
+  expect(choices("Type")).toEqual({
+    offered: ["Spending", "Refund", "Income"],
+    chosen: "Spending",
+  });
+  enter("Amount", "100");
+  await chooseCurrency("Currency", "USD");
+  enter("Rate: 1 USD in UAH", "42,5");
+  enter("Note", "Shoes");
+  enter("Date", "2026-12-01");
+  enter("Paid by", "1");
+  choose("Їжа");
+
+  choose("Refund");
+  // Tapping it again must not leave the form without a type.
+  choose("Refund");
+  expect(headings()).toEqual(["Add refund"]);
+  expect(choices("Type").chosen).toBe("Refund");
+  expect(choices("Category").chosen).toBe("Їжа");
+  expect(shown("Refunded to")).toEqual(["100", "Shoes", "2026-12-01", "1"]);
+  choose("Save and add another");
+  expect((await screen.findByRole("status")).textContent.replace(/\s/g, " ")).toBe(
+    "Saved: Groceries, refund, +UAH 4,125.00",
+  );
+  expect(choices("Type").chosen).toBe("Refund");
+
+  enter("Amount", "7");
+  enter("Note", "Bonus");
+  choose("Income");
+  expect(headings()).toEqual(["Add income"]);
+  expect(choices("Category")).toEqual({ offered: ["Зарплата"], chosen: undefined });
+  expect(shown("Received by")).toEqual(["7", "Bonus", "2026-12-01", "1"]);
+  choose("Зарплата");
+  addAnswer = [400, { detail: "A reason." }];
+  save();
+  await screen.findByText("A reason.");
+  const kept = {
+    currency: "USD",
+    exchangeRate: "42.5",
+    rateDirection: "TO_BASE",
+    date: "2026-12-01",
+    memberId: "1",
+  };
+  expect(added).toEqual([
+    { ...kept, type: "REFUND", amount: "100", categoryId: "c3", note: "Shoes" },
+    { ...kept, type: "INCOME", amount: "7", categoryId: "c4", note: "Bonus" },
+  ]);
+
+  choose("Spending");
+  expect(choices("Category").chosen).toBeUndefined();
 });
 
 test("what others change meanwhile doesn't replace the kept rate, or the member unnoticed", async () => {
@@ -940,29 +1063,33 @@ test("editing starts with the stored values, also those no longer on offer, and 
   expect(value("Нотатка")).toBe("Pasta");
 });
 
-test("editing keeps the type and the category of income", async () => {
+test("income can be changed to a refund", async () => {
   changeAnswer = [400, { detail: "A reason." }];
-  const salary = {
-    ...GROCERIES,
-    type: "INCOME",
-    category: { id: "c4", name: "Зарплата" },
-  };
-  await renderPage(edit(salary));
+  await renderPage(edit(SALARY));
+  expect(headings()).toEqual(["Edit income"]);
+  expect(choices("Category")).toEqual({ offered: ["Зарплата"], chosen: "Зарплата" });
+  choose("Refund");
+  expect(headings()).toEqual(["Edit refund"]);
+  choose("Їжа");
   save();
   await screen.findByText("A reason.");
-  expect(changes[0].body).toMatchObject({ type: "INCOME", categoryId: "c4" });
+  expect(changes[0].body).toMatchObject({ type: "REFUND", categoryId: "c3" });
 });
 
 test("deleting asks first, and a failure says what may have happened", async () => {
   changeAnswer = [500, {}];
-  await renderPage(edit(GROCERIES));
-  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-  const dialog = within(await screen.findByRole("alertdialog"));
+  await renderPage(edit(SALARY));
+  // Not saved, so it doesn't change what is deleted.
+  choose("Refund");
+  choose("Delete");
+  const dialog = within(
+    await screen.findByRole("alertdialog", { name: "Delete this income?" }),
+  );
   expect(changes).toEqual([]);
 
   fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
   await dialog.findByText(/may have been deleted anyway/);
-  expect(changes).toEqual([{ request: "DELETE /api/v1/households/9/entries/00000000-0000-7000-8000-000000000002" }]);
+  expect(changes).toEqual([{ request: `DELETE /api/v1/households/9/entries/${SALARY.id}` }]);
 });
 
 test("changing and deleting lead to the month of the entry", async () => {

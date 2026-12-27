@@ -7,7 +7,7 @@ import type { Language } from "@/i18n/language";
 
 /**
  * Runs on the server only. What the form offers to choose from. An entry being edited keeps its currency,
- * category and member on offer, even if they are no longer in use.
+ * category and member on offer, even if they are no longer in use. The categories are those of both kinds.
  */
 export async function loadForm(
   { id: householdId, baseCurrency }: Household,
@@ -20,8 +20,6 @@ export async function loadForm(
     fetchCurrencies(language),
     fetchLastRates(householdId),
   ]);
-  // An entry keeps its type, and with it the kind of its category.
-  const offeredKind = entry?.type === "INCOME" ? "INCOME" : "SPENDING";
   const used = lastRates.map(({ currency }) => currency);
   return {
     householdId,
@@ -29,8 +27,7 @@ export async function loadForm(
     lastRates,
     currencies: sorted(currencies, baseCurrency, used, entry?.currency),
     categories: categories.filter(
-      ({ id, kind, archived }) =>
-        kind === offeredKind && (!archived || id === entry?.category?.id),
+      ({ id, archived }) => !archived || id === entry?.category?.id,
     ),
     members: members.filter(
       ({ userId, active }) => active || userId === entry?.member.userId,

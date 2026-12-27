@@ -30,6 +30,7 @@ export const en = {
   },
   entries: {
     noCategory: "No category",
+    refund: "Refund",
     showMore: "Show more",
     date: "Date",
     category: "Category",
@@ -80,11 +81,27 @@ export const en = {
     amount: "Amount",
   },
   addedAlert: {
-    added: "Saved: {what}, {amount}",
+    added:
+      "Saved: {what}, {type, select, REFUND {refund, } INCOME {income, } other {}}{amount}",
   },
   entryForm: {
-    addTitle: "Add spending",
-    editTitle: "Edit spending",
+    addTitle: {
+      SPENDING: "Add spending",
+      REFUND: "Add refund",
+      INCOME: "Add income",
+    },
+    editTitle: {
+      SPENDING: "Edit spending",
+      REFUND: "Edit refund",
+      INCOME: "Edit income",
+    },
+    /** Read out by screen readers. Chooses the type of the entry. */
+    type: "Type",
+    types: {
+      SPENDING: "Spending",
+      REFUND: "Refund",
+      INCOME: "Income",
+    },
     amount: "Amount",
     currency: "Currency",
     rate: "Rate: 1 {from} in {to}",
@@ -93,7 +110,11 @@ export const en = {
     category: "Category",
     note: "Note",
     date: "Date",
-    paidBy: "Paid by",
+    member: {
+      SPENDING: "Paid by",
+      REFUND: "Refunded to",
+      INCOME: "Received by",
+    },
     save: "Save",
     saveAndAddAnother: "Save and add another",
   },
@@ -104,7 +125,11 @@ export const en = {
   },
   deleteEntry: {
     label: "Delete",
-    title: "Delete this spending?",
+    title: {
+      SPENDING: "Delete this spending?",
+      REFUND: "Delete this refund?",
+      INCOME: "Delete this income?",
+    },
     description: "This can't be undone.",
   },
   setup: {

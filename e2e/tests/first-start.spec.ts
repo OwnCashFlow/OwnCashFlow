@@ -62,6 +62,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await editAndDeleteForeignEntry(owner);
   await analysePeriods(owner);
   await addWithEnter(owner);
+  await addRefundAndIncome(owner);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -156,6 +157,30 @@ async function addWithEnter(page: Page) {
   await expect(page.getByRole("status")).toBeHidden();
 }
 
+/** From the home page. Only the whole app proves that the backend takes both types and subtracts the refund. */
+async function addRefundAndIncome(page: Page) {
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByRole("button", { name: "Refund" }).click();
+  await page.getByLabel("Amount").fill("3.10");
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save and add another" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Groceries, refund, +€3.10");
+
+  await page.getByRole("button", { name: "Income" }).click();
+  await page.getByLabel("Amount").fill("1980");
+  await page.getByRole("button", { name: "Salary" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Salary, income, +€1,980.00");
+  await page.getByRole("link", { name: "All spendings" }).click();
+  await expect(page.getByRole("listitem")).toHaveText([
+    /Salary.*Sam.*\+€1,980\.00/,
+    /Groceries · Refund.*Sam.*\+€3\.10/,
+    /Groceries.*Sam.*€5\.00/,
+    /Groceries.*Alex.*€43\.10/,
+  ]);
+  await expect(page.getByText("€45.00", { exact: true })).toBeVisible();
+}
+
 /**
  * The bank shows the rate the other way round. The backend has to agree with the preview.
  * Only a real browser proves the focus, that the list, opened by touch, doesn't bring up the keyboard,
@@ -221,6 +246,8 @@ async function openFromTable(page: Page) {
 
 /** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
 async function editAndDeleteForeignEntry(page: Page) {
+  // Until the list arrives, the analysis is still there, and its category has the same name.
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await page.getByRole("link", { name: /Eating out/ }).click();
   await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
   await page.getByLabel("Note").fill("Pizza");

@@ -96,7 +96,7 @@ export default async function EntriesPage({ searchParams }: Props) {
               />
             </div>
           )}
-          {total.summary.spendings.count > limit && (
+          {total.summary.count > limit && (
             // In the address, so that Back from an entry returns to the same list. Replaces the shorter list,
             // so that Back from here doesn't go through all of them.
             <Link

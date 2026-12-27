@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import type { EntryResponse } from "@/api/generated";
 import {
   Item,
@@ -7,7 +7,8 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { formatAmount, formatDay } from "@/entries/format";
+import { formatDay, formatEntryAmount } from "@/entries/format";
+import { EntryCategory } from "./entry-category";
 
 type Props = {
   entry: EntryResponse;
@@ -20,7 +21,6 @@ type Props = {
 export function EntryItem({ entry, baseCurrency, showDay }: Props) {
   const language = useLocale();
   const { note } = entry;
-  const t = useTranslations("entries");
 
   return (
     <div role="listitem">
@@ -33,7 +33,7 @@ export function EntryItem({ entry, baseCurrency, showDay }: Props) {
         {/* Lets long names wrap instead of pushing the amount out. */}
         <ItemContent className="min-w-0">
           <ItemTitle className="line-clamp-none text-base wrap-anywhere">
-            {entry.category?.name ?? t("noCategory")}
+            <EntryCategory entry={entry} />
           </ItemTitle>
           <ItemDescription className="wrap-anywhere">
             {entry.member.displayName}
@@ -46,11 +46,21 @@ export function EntryItem({ entry, baseCurrency, showDay }: Props) {
         </ItemContent>
         <div className="flex flex-col items-end gap-1 whitespace-nowrap tabular-nums">
           <span className="text-base font-medium">
-            {formatAmount(entry.baseAmount, baseCurrency, language)}
+            {formatEntryAmount(
+              entry.type,
+              entry.baseAmount,
+              baseCurrency,
+              language,
+            )}
           </span>
           {entry.currency !== baseCurrency && (
             <span className="text-muted-foreground">
-              {formatAmount(entry.amount, entry.currency, language)}
+              {formatEntryAmount(
+                entry.type,
+                entry.amount,
+                entry.currency,
+                language,
+              )}
             </span>
           )}
         </div>
