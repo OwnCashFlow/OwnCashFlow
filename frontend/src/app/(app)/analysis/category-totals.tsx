@@ -19,11 +19,7 @@ type Props = {
 };
 
 /** Each category with its amount, its percentage of the total and a bar of that width. Tapping it opens its spendings. */
-export function CategoryTotals({
-  totals,
-  period,
-  baseCurrency,
-}: Props) {
+export function CategoryTotals({ totals, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations();
 
