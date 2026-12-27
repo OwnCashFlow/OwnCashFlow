@@ -298,15 +298,28 @@ function list(params: Awaited<Parameters<typeof EntriesPage>[0]["searchParams"]>
 function answerRange(
   range: string,
   entries: unknown[],
-  { limit = 200, interval = "DAY", total = "0.00", count = entries.length } = {},
+  {
+    limit = 200,
+    interval = "DAY",
+    total = "0.00",
+    count = entries.length,
+    /** How many of them are spendings or refunds. */
+    spendings = count,
+  }: {
+    limit?: number;
+    interval?: string;
+    total?: string;
+    count?: number;
+    spendings?: number;
+  } = {},
 ) {
   const path = "/api/v1/households/9/entries";
   answers[`${path}?${range}&limit=${limit}`] = entries;
   answers[`${path}/summary?${range}&interval=${interval}`] = {
-    count: 999,
+    count,
     difference: "0.00",
     income: {},
-    spendings: { total, count, byCategory: [], overTime: [] },
+    spendings: { total, count: spendings, byCategory: [], overTime: [] },
   };
 }
 
@@ -449,10 +462,10 @@ test("Show more adds 200 entries as long as there are others", async () => {
     screen.queryByRole("link", { name: "Show more" })?.getAttribute("href");
   const month = "from=2026-12-01&to=2026-12-31";
   // One entry stands for all of them, because only the number counts.
-  answerRange(month, [GROCERIES], { count: 401 });
+  answerRange(month, [GROCERIES], { count: 201, spendings: 190 });
   await renderPage(list({ month: "2026-12" }));
   expect(more()).toBe("/entries?month=2026-12&limit=400");
-  expect(screen.getByText("401 spendings")).toBeDefined();
+  expect(screen.getByText("190 spendings")).toBeDefined();
   cleanup();
 
   answerRange(month, [GROCERIES], { limit: 400, count: 400 });
