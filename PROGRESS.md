@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Links and form of the analysis use the filters just clicked, with a test
+- [x] Links and form of the analysis use the filters just clicked, with a test
 - [ ] Check, end-to-end test, review
 
 ## Next step
 
-First step.
+Second step. Then complete the PR and mark it ready.
 
 ## Notes for the next session
 

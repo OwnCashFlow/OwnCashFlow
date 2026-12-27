@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { CategoryTotalResponse } from "@/api/generated";
 import {
@@ -7,15 +6,15 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
-import { NO_CATEGORY, type Filters } from "@/spendings/filters";
+import { NO_CATEGORY } from "@/spendings/filters";
 import { formatAmount, formatPercentage } from "@/spendings/format";
 import { pathOfPeriod, type Period } from "@/spendings/period";
+import { FilteredLink } from "./filtered-link";
 
 type Props = {
   /** In the order of the backend, largest first. */
   totals: CategoryTotalResponse[];
   period: Period;
-  filters: Filters;
   baseCurrency: string;
 };
 
@@ -23,7 +22,6 @@ type Props = {
 export function CategoryTotals({
   totals,
   period,
-  filters,
   baseCurrency,
 }: Props) {
   const language = useLocale();
@@ -40,11 +38,9 @@ export function CategoryTotals({
             <Item
               className="px-0"
               render={
-                <Link
-                  href={pathOfPeriod("/spendings", period, {
-                    ...filters,
-                    categories: [category?.id ?? NO_CATEGORY],
-                  })}
+                <FilteredLink
+                  href={pathOfPeriod("/spendings", period)}
+                  category={category?.id ?? NO_CATEGORY}
                   // Most categories are never opened, so nothing is loaded ahead.
                   prefetch={false}
                 />

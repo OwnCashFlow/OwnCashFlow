@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { useSyncExternalStore } from "react";
+import { startTransition, useSyncExternalStore } from "react";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
@@ -111,8 +111,8 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
-  push.mockClear();
-  replace.mockClear();
+  push.mockReset();
+  replace.mockReset();
   await stopBackend();
 });
 
@@ -399,6 +399,58 @@ test("beside the results, each click puts the choice in the address at once", as
     "/analysis?year=2025",
   ]);
   expect(push).not.toHaveBeenCalled();
+});
+
+test("a filter whose results are still loading stays with every link and other dates", async () => {
+  let answer = () => {};
+  const results = new Promise<void>((resolve) => (answer = resolve));
+  // Like the real one, it keeps the transition open until the results arrive.
+  replace.mockImplementation(() => startTransition(() => results));
+  summaries[DECEMBER] = {
+    ...NOTHING,
+    count: 1,
+    byCategory: [
+      { category: { id: HOUSING, name: "Housing" }, amount: "5.00", share: "100.0" },
+    ],
+  };
+  await renderPage(analysis({ month: "2026-12" }));
+  tap("Sam");
+  await waitFor(() => expect(choices("Paid by")).toEqual(["Alex", "✓ Sam"]));
+  expect(targets()).toEqual({
+    Overview: `/analysis?month=2026-12&member=${SAM}`,
+    Table: `/analysis/table?member=${SAM}`,
+    Month: `/analysis?month=2026-12&member=${SAM}`,
+    Year: `/analysis?year=2026&member=${SAM}`,
+    Custom: `/analysis?from=2026-12-01&to=2026-12-31&member=${SAM}`,
+    "Previous month": `/analysis?month=2026-11&member=${SAM}`,
+  });
+  expect(categoryTargets()).toEqual([
+    `/spendings?month=2026-12&category=${HOUSING}&member=${SAM}`,
+  ]);
+  cleanup();
+
+  summaries["from=2026-03-01&to=2026-03-10&interval=DAY"] = NOTHING;
+  await renderPage(analysis({ from: "2026-03-01", to: "2026-03-10" }));
+  fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-09" } });
+  tap("Sam");
+  await waitFor(() => expect(choices("Paid by")).toEqual(["Alex", "✓ Sam"]));
+  const form = new FormData(document.querySelector("form") ?? undefined);
+  expect([...form]).toEqual([
+    ["from", "2026-03-01"],
+    ["to", "2026-03-09"],
+    ["member", SAM],
+  ]);
+  cleanup();
+
+  byMonth[""] = TWO_YEARS;
+  await renderPage(table({}));
+  tap("Sam");
+  await waitFor(() => expect(choices("Paid by")).toEqual(["Alex", "✓ Sam"]));
+  expect(targetOf("Housing, 2025: 30.00")).toBe(
+    `/spendings?year=2025&category=${HOUSING}&member=${SAM}`,
+  );
+  expect(targetOf("Total, 2026: 5.00")).toBe(`/spendings?year=2026&member=${SAM}`);
+  answer();
 });
 
 test("a range the backend refuses shows the reason and keeps the dates", async () => {

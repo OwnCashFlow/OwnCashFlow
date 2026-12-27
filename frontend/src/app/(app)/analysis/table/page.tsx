@@ -46,7 +46,6 @@ export default async function TablePage({ searchParams }: Props) {
               </p>
               <CategoryTable
                 byMonth={byMonth}
-                filters={filters}
                 currentYear={Number(currentMonth().slice(0, 4))}
               />
             </div>

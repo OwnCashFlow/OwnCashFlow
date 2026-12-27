@@ -30,8 +30,6 @@ import { useChosenFilters } from "../chosen-filters";
 type Props = {
   /** With at least one year. Its categories are in the order of the backend, largest first. */
   byMonth: ByMonthResponse;
-  /** Those the sums are for. */
-  filters: Filters;
   /** By the server's clock, so that the browser shows the same columns. */
   currentYear: number;
 };
@@ -40,10 +38,10 @@ type Props = {
  * One row per category and one column per year, with the months of the open year. Every sum comes from the
  * backend and leads to its spendings. Scrolls sideways if it doesn't fit, between the names and the totals.
  */
-export function CategoryTable({ byMonth, filters, currentYear }: Props) {
+export function CategoryTable({ byMonth, currentYear }: Props) {
   const t = useTranslations();
   const language = useLocale();
-  const { path, changePath } = useChosenFilters();
+  const { chosen, path, changePath } = useChosenFilters();
   // Can be a year without a column. It stays in the address, because other filters may show it.
   const openYear = openYearIn(path.split("?")[1] ?? "") ?? currentYear;
   const years = yearsToShow(byMonth.years, currentYear);
@@ -122,7 +120,7 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
               allYears={allYears}
               total={amount}
               filters={{
-                ...filters,
+                ...chosen,
                 categories: [category?.id ?? NO_CATEGORY],
               }}
             />
@@ -135,7 +133,7 @@ export function CategoryTable({ byMonth, filters, currentYear }: Props) {
             totals={byMonth.years}
             allYears={allYears}
             total={byMonth.total}
-            filters={filters}
+            filters={chosen}
           />
         </TableFooter>
       </Table>
@@ -196,7 +194,7 @@ type RowProps = {
   allYears: Period;
   /** Of all years. */
   total: string;
-  /** Which spendings the sums of the row are for. */
+  /** Of the lists its sums lead to. Also has a filter clicked just before, whose sums are still loading. */
   filters: Filters;
 };
 

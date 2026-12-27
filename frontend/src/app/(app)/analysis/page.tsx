@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -22,6 +21,7 @@ import { ChosenFilterLine } from "./chosen-filter-line";
 import { ChosenFiltersProvider } from "./chosen-filters";
 import { FilterDialog } from "./filter-dialog";
 import { FilterPanel } from "./filter-panel";
+import { FilteredLink } from "./filtered-link";
 import { loadFilters } from "./load-filters";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
@@ -72,7 +72,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
                 value={choice.unit}
                 className="flex-1"
                 nativeButton={false}
-                render={<Link href={pathOfPeriod("/analysis", choice, filters)} />}
+                render={<FilteredLink href={pathOfPeriod("/analysis", choice)} />}
               >
                 {t(choice.unit)}
               </ToggleGroupItem>
@@ -88,7 +88,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
             <PeriodHeading
               page="/analysis"
               period={period}
-              filters={filters}
+              link={FilteredLink}
             />
           )}
           <FilterDialog filters={filters} choices={choices} />
@@ -107,7 +107,6 @@ export default async function AnalysisPage({ searchParams }: Props) {
                   <CategoryTotals
                     totals={result.summary.byCategory}
                     period={period}
-                    filters={filters}
                     baseCurrency={household.baseCurrency}
                   />
                   <OverTime
