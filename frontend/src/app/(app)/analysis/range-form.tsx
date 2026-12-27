@@ -1,3 +1,5 @@
+"use client";
+
 import Form from "next/form";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -5,16 +7,18 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { filterEntries, type Filters } from "@/spendings/filters";
 import { pathOfPeriod, type CustomPeriod } from "@/spendings/period";
+import { useChosenFilters } from "./chosen-filters";
 
 type Props = {
   period: CustomPeriod;
-  /** Stay the same with other days. */
+  /** Those in the address. */
   filters: Filters;
 };
 
 /** The first and last day to analyse. Showing them puts them in the address, where the page reads them. */
 export function RangeForm({ period, filters }: Props) {
   const t = useTranslations("analysis");
+  const { chosen } = useChosenFilters();
 
   return (
     // Without the dates, the address only leads to the current month, so there is nothing to load ahead.
@@ -40,7 +44,8 @@ export function RangeForm({ period, filters }: Props) {
           />
         </Field>
       ))}
-      {filterEntries(filters).map(([name, value]) => (
+      {/* Other days keep the filters, also one clicked just before. */}
+      {filterEntries(chosen).map(([name, value]) => (
         <input key={name + value} type="hidden" name={name} value={value} />
       ))}
       <Button type="submit" className="col-span-2 sm:col-span-1">

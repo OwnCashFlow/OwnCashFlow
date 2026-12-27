@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import type { ComponentType, ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Filters } from "@/spendings/filters";
@@ -18,11 +19,20 @@ type Props = {
   page: PeriodPage;
   period: Period;
   /** The arrows keep them. */
-  filters: Filters;
+  filters?: Filters;
+  /** What the arrows are, for a page whose links add the filters themselves. */
+  link?: ArrowLink;
 };
 
+type ArrowLink = ComponentType<{
+  href: string;
+  "aria-label": string;
+  className: string;
+  children: ReactNode;
+}>;
+
 /** The period a page shows, between the arrows to the ones before and after it. A custom range has no arrows. */
-export function PeriodHeading({ page, period, filters }: Props) {
+export function PeriodHeading({ page, period, filters, link = Link }: Props) {
   const language = useLocale();
   const t = useTranslations("period");
   const isYear = period.unit === "year";
@@ -40,12 +50,14 @@ export function PeriodHeading({ page, period, filters }: Props) {
   return (
     <div className="flex items-center justify-between gap-2">
       <Arrow
+        link={link}
         href={href(previousPeriod(period))}
         label={isYear ? t("previousYear") : t("previousMonth")}
         icon={ChevronLeftIcon}
       />
       {title}
       <Arrow
+        link={link}
         href={href(nextPeriod(period))}
         label={isYear ? t("nextYear") : t("nextMonth")}
         icon={ChevronRightIcon}
@@ -55,10 +67,12 @@ export function PeriodHeading({ page, period, filters }: Props) {
 }
 
 function Arrow({
+  link: LinkComponent,
   href,
   label,
   icon: Icon,
 }: {
+  link: ArrowLink;
   /** Without one, there is no arrow. */
   href?: string;
   label: string;
@@ -69,13 +83,13 @@ function Arrow({
     return <span className="size-9" />;
   }
   return (
-    <Link
+    <LinkComponent
       href={href}
       aria-label={label}
       // Without cn, the transparent border of all buttons wins.
       className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }))}
     >
       <Icon />
-    </Link>
+    </LinkComponent>
   );
 }
