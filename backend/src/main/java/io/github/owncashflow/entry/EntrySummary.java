@@ -1,6 +1,6 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
-import io.github.owncashflow.spending.Spending.SpendingCategory;
+import io.github.owncashflow.entry.Entry.EntryCategory;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -11,17 +11,17 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /** What a household spent in a range of dates, in its base currency. */
-record SpendingSummary(
+record EntrySummary(
         BigDecimal total, long count, List<CategoryTotal> byCategory, List<PeriodTotal> overTime) {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    /** The totals are those of the spendings that match the filter. */
-    static SpendingSummary of(SpendingFilter filter, Interval interval, List<DailyTotal> dailyTotals) {
+    /** The totals are those of the entries that match the filter. */
+    static EntrySummary of(EntryFilter filter, Interval interval, List<DailyTotal> dailyTotals) {
         BigDecimal total = BigDecimal.ZERO;
         long count = 0;
-        // One of the keys can be null, for the spendings without a category.
-        Map<@Nullable SpendingCategory, BigDecimal> categories = new LinkedHashMap<>();
+        // One of the keys can be null, for the entries without a category.
+        Map<@Nullable EntryCategory, BigDecimal> categories = new LinkedHashMap<>();
         Map<LocalDate, BigDecimal> periods = emptyPeriods(filter, interval);
         for (DailyTotal daily : dailyTotals) {
             total = total.add(daily.amount());
@@ -31,7 +31,7 @@ record SpendingSummary(
         }
 
         BigDecimal sum = total;
-        return new SpendingSummary(
+        return new EntrySummary(
                 total,
                 count,
                 categories.entrySet().stream()
@@ -46,7 +46,7 @@ record SpendingSummary(
     }
 
     /** Every period of the range by its start, also those in which nothing was spent. */
-    private static Map<LocalDate, BigDecimal> emptyPeriods(SpendingFilter filter, Interval interval) {
+    private static Map<LocalDate, BigDecimal> emptyPeriods(EntryFilter filter, Interval interval) {
         Map<LocalDate, BigDecimal> periods = new LinkedHashMap<>();
         for (LocalDate start = filter.from(); !start.isAfter(filter.to()); start = interval.startOfNext(start)) {
             periods.put(start, BigDecimal.ZERO);
@@ -55,7 +55,7 @@ record SpendingSummary(
     }
 
     /** The first period starts with the range, which can be in the middle of a month or year. */
-    private static LocalDate periodStart(SpendingFilter filter, Interval interval, LocalDate date) {
+    private static LocalDate periodStart(EntryFilter filter, Interval interval, LocalDate date) {
         LocalDate start = interval.startOf(date);
         return start.isBefore(filter.from()) ? filter.from() : start;
     }
@@ -67,12 +67,12 @@ record SpendingSummary(
                 : amount.multiply(HUNDRED).divide(total, 1, RoundingMode.HALF_UP);
     }
 
-    /** The spendings of one day in one category, or without one. */
-    record DailyTotal(LocalDate date, @Nullable SpendingCategory category, BigDecimal amount, long count) {
+    /** The entries of one day in one category, or without one. */
+    record DailyTotal(LocalDate date, @Nullable EntryCategory category, BigDecimal amount, long count) {
     }
 
     /** The share is a percentage of the total. */
-    record CategoryTotal(@Nullable SpendingCategory category, BigDecimal amount, BigDecimal share) {
+    record CategoryTotal(@Nullable EntryCategory category, BigDecimal amount, BigDecimal share) {
     }
 
     /** The start is the first day that counts. */

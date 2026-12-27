@@ -1,13 +1,13 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.owncashflow.currency.Currencies;
+import io.github.owncashflow.entry.EntriesByMonth.YearTotal;
+import io.github.owncashflow.entry.Entry.EntryCategory;
+import io.github.owncashflow.entry.Entry.EntryMember;
+import io.github.owncashflow.entry.EntryService.EntryNotFoundException;
+import io.github.owncashflow.entry.EntrySummary.Interval;
 import io.github.owncashflow.input.InvalidInputException;
-import io.github.owncashflow.spending.Spending.SpendingCategory;
-import io.github.owncashflow.spending.Spending.SpendingPayer;
-import io.github.owncashflow.spending.SpendingService.SpendingNotFoundException;
-import io.github.owncashflow.spending.SpendingSummary.Interval;
-import io.github.owncashflow.spending.SpendingsByMonth.YearTotal;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
@@ -15,8 +15,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,39 +32,39 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The spendings of a household. Every member can add, change and delete them, also those of others. */
+/** The entries of a household. Every member can add, change and delete them, also those of others. */
 @RestController
-@RequestMapping("/api/v1/households/{householdId}/spendings")
-class SpendingController {
+@RequestMapping("/api/v1/households/{householdId}/entries")
+class EntryController {
 
-    private final SpendingService spendingService;
+    private final EntryService entryService;
 
-    SpendingController(SpendingService spendingService) {
-        this.spendingService = spendingService;
+    EntryController(EntryService entryService) {
+        this.entryService = entryService;
     }
 
     /**
-     * Newest date first. Both dates are included. A spending must match the categories and the payers, and any value
+     * Newest date first. Both dates are included. An entry must match the categories and the members, and any value
      * matches within each of them. With a limit, only the newest ones.
      */
     @GetMapping
-    List<SpendingResponse> spendings(
+    List<EntryResponse> entries(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
-            @RequestParam(defaultValue = "") List<UUID> paidBy,
+            @RequestParam(defaultValue = "") List<UUID> memberId,
             @RequestParam(required = false) @Nullable Integer limit,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        SpendingFilter filter = new SpendingFilter(from, to, categoryId, withoutCategory, paidBy);
-        return spendingService.matching(household.householdId(), filter, limit).stream()
-                .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
+        EntryFilter filter = new EntryFilter(from, to, categoryId, withoutCategory, memberId);
+        return entryService.matching(household.householdId(), filter, limit).stream()
+                .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
                 .toList();
     }
 
-    /** The same choice of spendings as in the list, added up in the base currency. */
+    /** The same choice of entries as in the list, added up in the base currency. */
     @GetMapping("/summary")
     SummaryResponse summary(
             @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
@@ -72,27 +72,27 @@ class SpendingController {
             @RequestParam Interval interval,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
-            @RequestParam(defaultValue = "") List<UUID> paidBy,
+            @RequestParam(defaultValue = "") List<UUID> memberId,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        SpendingFilter filter = new SpendingFilter(from, to, categoryId, withoutCategory, paidBy);
+        EntryFilter filter = new EntryFilter(from, to, categoryId, withoutCategory, memberId);
         return SummaryResponse.of(
-                spendingService.summary(household.householdId(), filter, interval), household.baseCurrency());
+                entryService.summary(household.householdId(), filter, interval), household.baseCurrency());
     }
 
-    /** The matching spendings of all time, added up in the base currency by category, year and month. */
+    /** The matching entries of all time, added up in the base currency by category, year and month. */
     @GetMapping("/by-month")
-    ByMonthResponse spendingsByMonth(
+    ByMonthResponse entriesByMonth(
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
-            @RequestParam(defaultValue = "") List<UUID> paidBy,
+            @RequestParam(defaultValue = "") List<UUID> memberId,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        SpendingFilter filter = SpendingFilter.ofAnyDate(categoryId, withoutCategory, paidBy);
+        EntryFilter filter = EntryFilter.ofAnyDate(categoryId, withoutCategory, memberId);
         return ByMonthResponse.of(
-                spendingService.byMonth(household.householdId(), filter), household.baseCurrency());
+                entryService.byMonth(household.householdId(), filter), household.baseCurrency());
     }
 
     /** Spring treats them as missing, so an empty filter would return everything. */
@@ -103,36 +103,36 @@ class SpendingController {
     }
 
     @GetMapping("/recent")
-    List<SpendingResponse> recentSpendings(@RequestAttribute Membership household) {
-        return spendingService.recent(household.householdId()).stream()
-                .map(spending -> SpendingResponse.of(spending, household.baseCurrency()))
+    List<EntryResponse> recentEntries(@RequestAttribute Membership household) {
+        return entryService.recent(household.householdId()).stream()
+                .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    SpendingResponse addSpending(@RequestBody SpendingRequest spending, @RequestAttribute Membership household) {
-        return SpendingResponse.of(spendingService.add(household, spending), household.baseCurrency());
+    EntryResponse addEntry(@RequestBody EntryRequest entry, @RequestAttribute Membership household) {
+        return EntryResponse.of(entryService.add(household, entry), household.baseCurrency());
     }
 
     @GetMapping("/{id}")
-    SpendingResponse spending(@PathVariable UUID id, @RequestAttribute Membership household) {
-        return SpendingResponse.of(spendingService.find(household.householdId(), id), household.baseCurrency());
+    EntryResponse entry(@PathVariable UUID id, @RequestAttribute Membership household) {
+        return EntryResponse.of(entryService.find(household.householdId(), id), household.baseCurrency());
     }
 
     /** Replaces everything, so what is missing in the request is removed. */
     @PutMapping("/{id}")
-    SpendingResponse changeSpending(
+    EntryResponse changeEntry(
             @PathVariable UUID id,
-            @RequestBody SpendingRequest spending,
+            @RequestBody EntryRequest entry,
             @RequestAttribute Membership household) {
-        return SpendingResponse.of(spendingService.change(household, id, spending), household.baseCurrency());
+        return EntryResponse.of(entryService.change(household, id, entry), household.baseCurrency());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteSpending(@PathVariable UUID id, @RequestAttribute Membership household) {
-        spendingService.delete(household.householdId(), id);
+    void deleteEntry(@PathVariable UUID id, @RequestAttribute Membership household) {
+        entryService.delete(household.householdId(), id);
     }
 
     @ExceptionHandler
@@ -143,41 +143,41 @@ class SpendingController {
 
     @ExceptionHandler
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    ProblemDetail spendingNotFound(SpendingNotFoundException exception) {
+    ProblemDetail entryNotFound(EntryNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Your household has no such spending.");
     }
 
     /** Amounts and rates are text, so that no client loses digits. */
-    record SpendingResponse(
+    record EntryResponse(
             UUID id,
-            LocalDate spentOn,
+            LocalDate date,
             String amount,
             String currency,
             String exchangeRate,
             RateDirection rateDirection,
             String baseAmount,
-            @Nullable SpendingCategory category,
-            SpendingPayer paidBy,
+            @Nullable EntryCategory category,
+            EntryMember member,
             @Nullable String note) {
 
-        static SpendingResponse of(Spending spending, String baseCurrency) {
-            return new SpendingResponse(
-                    spending.id(),
-                    spending.spentOn(),
-                    Money.formatAmount(spending.amount(), Currencies.decimals(spending.currency())),
-                    spending.currency(),
-                    Money.formatRate(spending.exchangeRate()),
-                    spending.rateDirection(),
-                    Money.formatAmount(spending.baseAmount(), Currencies.decimals(baseCurrency)),
-                    spending.category(),
-                    spending.paidBy(),
-                    spending.note());
+        static EntryResponse of(Entry entry, String baseCurrency) {
+            return new EntryResponse(
+                    entry.id(),
+                    entry.date(),
+                    Money.formatAmount(entry.amount(), Currencies.decimals(entry.currency())),
+                    entry.currency(),
+                    Money.formatRate(entry.exchangeRate()),
+                    entry.rateDirection(),
+                    Money.formatAmount(entry.baseAmount(), Currencies.decimals(baseCurrency)),
+                    entry.category(),
+                    entry.member(),
+                    entry.note());
         }
 
         /** Spring logs response bodies at debug level, so the private content is left out. */
         @Override
         public String toString() {
-            return "SpendingResponse[id=" + id + "]";
+            return "EntryResponse[id=" + id + "]";
         }
     }
 
@@ -185,7 +185,7 @@ class SpendingController {
     record SummaryResponse(
             String total, long count, List<CategoryTotalResponse> byCategory, List<PeriodTotalResponse> overTime) {
 
-        static SummaryResponse of(SpendingSummary summary, String baseCurrency) {
+        static SummaryResponse of(EntrySummary summary, String baseCurrency) {
             int decimals = Currencies.decimals(baseCurrency);
             return new SummaryResponse(
                     Money.formatAmount(summary.total(), decimals),
@@ -209,9 +209,9 @@ class SpendingController {
         }
     }
 
-    /** Spendings without a category have an entry without that field. */
+    /** Entries without a category have an item without that field. */
     record CategoryTotalResponse(
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable SpendingCategory category,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryCategory category,
             String amount,
             String share) {
     }
@@ -220,17 +220,17 @@ class SpendingController {
     }
 
     /**
-     * Amounts are in the base currency, as text, so that no client loses digits. Only years and months with spendings
+     * Amounts are in the base currency, as text, so that no client loses digits. Only years and months with entries
      * are there, oldest first. The largest category comes first.
      */
     record ByMonthResponse(String total, List<YearTotalResponse> years, List<CategoryYearsResponse> categories) {
 
-        static ByMonthResponse of(SpendingsByMonth spendings, String baseCurrency) {
+        static ByMonthResponse of(EntriesByMonth entries, String baseCurrency) {
             int decimals = Currencies.decimals(baseCurrency);
             return new ByMonthResponse(
-                    Money.formatAmount(spendings.total(), decimals),
-                    YearTotalResponse.of(spendings.years(), decimals),
-                    spendings.categories().stream()
+                    Money.formatAmount(entries.total(), decimals),
+                    YearTotalResponse.of(entries.years(), decimals),
+                    entries.categories().stream()
                             .map(category -> new CategoryYearsResponse(
                                     category.category(),
                                     Money.formatAmount(category.amount(), decimals),
@@ -245,9 +245,9 @@ class SpendingController {
         }
     }
 
-    /** Spendings without a category have an entry without that field. */
+    /** Entries without a category have an item without that field. */
     record CategoryYearsResponse(
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable SpendingCategory category,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryCategory category,
             String amount,
             List<YearTotalResponse> years) {
     }

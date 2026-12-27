@@ -1,4 +1,4 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

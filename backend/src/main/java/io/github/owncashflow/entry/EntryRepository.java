@@ -1,9 +1,9 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
-import io.github.owncashflow.spending.Spending.SpendingCategory;
-import io.github.owncashflow.spending.Spending.SpendingPayer;
-import io.github.owncashflow.spending.SpendingSummary.DailyTotal;
-import io.github.owncashflow.spending.SpendingsByMonth.CategoryMonth;
+import io.github.owncashflow.entry.EntriesByMonth.CategoryMonth;
+import io.github.owncashflow.entry.Entry.EntryCategory;
+import io.github.owncashflow.entry.Entry.EntryMember;
+import io.github.owncashflow.entry.EntrySummary.DailyTotal;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,66 +13,66 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class SpendingRepository {
+class EntryRepository {
 
     private static final String SELECT = """
-            SELECT s.id, s.spent_on, s.amount, s.currency, s.exchange_rate, s.rate_direction, s.base_amount, s.note,
-                   s.category_id, c.name AS category_name, s.paid_by, u.display_name AS payer_name
-            FROM spending s
-            JOIN app_user u ON u.id = s.paid_by
-            LEFT JOIN category c ON c.id = s.category_id
-            WHERE s.household_id = :householdId
+            SELECT e.id, e.entry_date, e.amount, e.currency, e.exchange_rate, e.rate_direction, e.base_amount, e.note,
+                   e.category_id, c.name AS category_name, e.member_id, u.display_name AS member_name
+            FROM entry e
+            JOIN app_user u ON u.id = e.member_id
+            LEFT JOIN category c ON c.id = e.category_id
+            WHERE e.household_id = :householdId
             """;
 
     private final JdbcClient jdbcClient;
 
-    SpendingRepository(JdbcClient jdbcClient) {
+    EntryRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
     }
 
-    /** Finds nothing if the spending belongs to another household. */
-    Optional<Spending> find(UUID householdId, UUID id) {
-        return jdbcClient.sql(SELECT + "AND s.id = :id")
+    /** Finds nothing if the entry belongs to another household. */
+    Optional<Entry> find(UUID householdId, UUID id) {
+        return jdbcClient.sql(SELECT + "AND e.id = :id")
                 .param("householdId", householdId)
                 .param("id", id)
-                .query(SpendingRepository::spending)
+                .query(EntryRepository::entry)
                 .optional();
     }
 
     /** By date, newest first. On the same day, the last one created comes first. Without a limit, all of them. */
-    List<Spending> findMatching(UUID householdId, SpendingFilter filter, @Nullable Integer limit) {
+    List<Entry> findMatching(UUID householdId, EntryFilter filter, @Nullable Integer limit) {
         StatementSpec statement = jdbcClient.sql(SELECT + conditions(filter)
-                        + "ORDER BY s.spent_on DESC, s.id DESC" + (limit == null ? "" : " LIMIT :limit"))
+                        + "ORDER BY e.entry_date DESC, e.id DESC" + (limit == null ? "" : " LIMIT :limit"))
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
                 .param("categoryIds", filter.categoryIds())
-                .param("paidBy", filter.paidBy())
+                .param("memberIds", filter.memberIds())
                 .param("limit", limit);
-        return statement.query(SpendingRepository::spending).list();
+        return statement.query(EntryRepository::entry).list();
     }
 
     /** What matches the filter, added up in the base currency by day and category. Categories are in creation order. */
-    List<DailyTotal> findDailyTotals(UUID householdId, SpendingFilter filter) {
+    List<DailyTotal> findDailyTotals(UUID householdId, EntryFilter filter) {
         return jdbcClient.sql("""
-                        SELECT s.spent_on, c.id AS category_id, c.name AS category_name,
-                               sum(s.base_amount) AS amount, count(*) AS count
-                        FROM spending s
-                        LEFT JOIN category c ON c.id = s.category_id
-                        WHERE s.household_id = :householdId
-                        """ + conditions(filter) + "GROUP BY s.spent_on, c.id ORDER BY c.id, s.spent_on")
+                        SELECT e.entry_date, c.id AS category_id, c.name AS category_name,
+                               sum(e.base_amount) AS amount, count(*) AS count
+                        FROM entry e
+                        LEFT JOIN category c ON c.id = e.category_id
+                        WHERE e.household_id = :householdId
+                        """ + conditions(filter) + "GROUP BY e.entry_date, c.id ORDER BY c.id, e.entry_date")
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
                 .param("categoryIds", filter.categoryIds())
-                .param("paidBy", filter.paidBy())
+                .param("memberIds", filter.memberIds())
                 .query((row, rowNumber) -> new DailyTotal(
-                        row.getObject("spent_on", LocalDate.class),
+                        row.getObject("entry_date", LocalDate.class),
                         category(row),
                         row.getBigDecimal("amount"),
                         row.getLong("count")))
@@ -80,19 +80,19 @@ class SpendingRepository {
     }
 
     /** What matches the filter, added up in the base currency by month and category. Categories are in creation order. */
-    List<CategoryMonth> findMonthlyTotals(UUID householdId, SpendingFilter filter) {
+    List<CategoryMonth> findMonthlyTotals(UUID householdId, EntryFilter filter) {
         return jdbcClient.sql("""
-                        SELECT date_trunc('month', s.spent_on::timestamp)::date AS month,
-                               c.id AS category_id, c.name AS category_name, sum(s.base_amount) AS amount
-                        FROM spending s
-                        LEFT JOIN category c ON c.id = s.category_id
-                        WHERE s.household_id = :householdId
+                        SELECT date_trunc('month', e.entry_date::timestamp)::date AS month,
+                               c.id AS category_id, c.name AS category_name, sum(e.base_amount) AS amount
+                        FROM entry e
+                        LEFT JOIN category c ON c.id = e.category_id
+                        WHERE e.household_id = :householdId
                         """ + conditions(filter) + "GROUP BY month, c.id ORDER BY c.id, month")
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
                 .param("categoryIds", filter.categoryIds())
-                .param("paidBy", filter.paidBy())
+                .param("memberIds", filter.memberIds())
                 .query((row, rowNumber) -> new CategoryMonth(
                         YearMonth.from(row.getObject("month", LocalDate.class)),
                         category(row),
@@ -101,37 +101,37 @@ class SpendingRepository {
     }
 
     /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
-    private static String conditions(SpendingFilter filter) {
-        String conditions = "AND s.spent_on BETWEEN :from AND :to\n";
+    private static String conditions(EntryFilter filter) {
+        String conditions = "AND e.entry_date BETWEEN :from AND :to\n";
         if (!filter.categoryIds().isEmpty()) {
             conditions += filter.withoutCategory()
-                    ? "AND (s.category_id IN (:categoryIds) OR s.category_id IS NULL)\n"
-                    : "AND s.category_id IN (:categoryIds)\n";
+                    ? "AND (e.category_id IN (:categoryIds) OR e.category_id IS NULL)\n"
+                    : "AND e.category_id IN (:categoryIds)\n";
         } else if (filter.withoutCategory()) {
-            conditions += "AND s.category_id IS NULL\n";
+            conditions += "AND e.category_id IS NULL\n";
         }
-        if (!filter.paidBy().isEmpty()) {
-            conditions += "AND s.paid_by IN (:paidBy)\n";
+        if (!filter.memberIds().isEmpty()) {
+            conditions += "AND e.member_id IN (:memberIds)\n";
         }
         return conditions;
     }
 
     /** The last ones created come first, because the IDs are in creation order. */
-    List<Spending> findRecent(UUID householdId, int limit) {
-        return jdbcClient.sql(SELECT + "ORDER BY s.id DESC LIMIT :limit")
+    List<Entry> findRecent(UUID householdId, int limit) {
+        return jdbcClient.sql(SELECT + "ORDER BY e.id DESC LIMIT :limit")
                 .param("householdId", householdId)
                 .param("limit", limit)
-                .query(SpendingRepository::spending)
+                .query(EntryRepository::entry)
                 .list();
     }
 
     /** By the latest date for each currency but the base currency. On the same day, the last one created counts. */
     List<LastRate> findLastRates(UUID householdId, String baseCurrency, LocalDate since) {
         return jdbcClient.sql("""
-                        SELECT DISTINCT ON (currency) currency, exchange_rate, rate_direction, spent_on
-                        FROM spending
-                        WHERE household_id = :householdId AND spent_on >= :since AND currency <> :baseCurrency
-                        ORDER BY currency, spent_on DESC, id DESC
+                        SELECT DISTINCT ON (currency) currency, exchange_rate, rate_direction, entry_date
+                        FROM entry
+                        WHERE household_id = :householdId AND entry_date >= :since AND currency <> :baseCurrency
+                        ORDER BY currency, entry_date DESC, id DESC
                         """)
                 .param("householdId", householdId)
                 .param("baseCurrency", baseCurrency)
@@ -140,57 +140,57 @@ class SpendingRepository {
                         row.getString("currency"),
                         row.getBigDecimal("exchange_rate"),
                         RateDirection.valueOf(row.getString("rate_direction")),
-                        row.getObject("spent_on", LocalDate.class)))
+                        row.getObject("entry_date", LocalDate.class)))
                 .list();
     }
 
-    /** Returns the ID. The database refuses a category or payer of another household. */
-    UUID create(UUID householdId, CheckedSpending spending) {
+    /** Returns the ID. The database refuses a category or member of another household. */
+    UUID create(UUID householdId, CheckedEntry entry) {
         return withValues(jdbcClient.sql("""
-                        INSERT INTO spending (household_id, paid_by, category_id, spent_on, amount, currency,
-                                              exchange_rate, rate_direction, base_amount, note)
-                        VALUES (:householdId, :paidBy, :categoryId, :spentOn, :amount, :currency,
+                        INSERT INTO entry (household_id, member_id, category_id, entry_date, amount, currency,
+                                           exchange_rate, rate_direction, base_amount, note)
+                        VALUES (:householdId, :memberId, :categoryId, :date, :amount, :currency,
                                 :exchangeRate, :rateDirection, :baseAmount, :note)
                         RETURNING id
-                        """), spending)
+                        """), entry)
                 .param("householdId", householdId)
                 .query(UUID.class)
                 .single();
     }
 
-    /** Replaces everything but the ID. Returns false if the household has no such spending. */
-    boolean change(UUID householdId, UUID id, CheckedSpending spending) {
+    /** Replaces everything but the ID. Returns false if the household has no such entry. */
+    boolean change(UUID householdId, UUID id, CheckedEntry entry) {
         return withValues(jdbcClient.sql("""
-                        UPDATE spending
-                        SET paid_by = :paidBy, category_id = :categoryId, spent_on = :spentOn, amount = :amount,
+                        UPDATE entry
+                        SET member_id = :memberId, category_id = :categoryId, entry_date = :date, amount = :amount,
                             currency = :currency, exchange_rate = :exchangeRate, rate_direction = :rateDirection,
                             base_amount = :baseAmount, note = :note
                         WHERE household_id = :householdId AND id = :id
-                        """), spending)
+                        """), entry)
                 .param("householdId", householdId)
                 .param("id", id)
                 .update() == 1;
     }
 
-    /** Returns false if the household has no such spending. */
+    /** Returns false if the household has no such entry. */
     boolean delete(UUID householdId, UUID id) {
-        return jdbcClient.sql("DELETE FROM spending WHERE household_id = :householdId AND id = :id")
+        return jdbcClient.sql("DELETE FROM entry WHERE household_id = :householdId AND id = :id")
                 .param("householdId", householdId)
                 .param("id", id)
                 .update() == 1;
     }
 
-    private static StatementSpec withValues(StatementSpec statement, CheckedSpending spending) {
+    private static StatementSpec withValues(StatementSpec statement, CheckedEntry entry) {
         return statement
-                .param("paidBy", spending.paidBy())
-                .param("categoryId", spending.categoryId())
-                .param("spentOn", spending.spentOn())
-                .param("amount", spending.amount())
-                .param("currency", spending.currency())
-                .param("exchangeRate", spending.exchangeRate())
-                .param("rateDirection", spending.rateDirection().name())
-                .param("baseAmount", spending.baseAmount())
-                .param("note", spending.note());
+                .param("memberId", entry.memberId())
+                .param("categoryId", entry.categoryId())
+                .param("date", entry.date())
+                .param("amount", entry.amount())
+                .param("currency", entry.currency())
+                .param("exchangeRate", entry.exchangeRate())
+                .param("rateDirection", entry.rateDirection().name())
+                .param("baseAmount", entry.baseAmount())
+                .param("note", entry.note());
     }
 
     /** Also finds archived categories. */
@@ -217,30 +217,30 @@ class SpendingRepository {
                 .single();
     }
 
-    private static Spending spending(ResultSet row, int rowNumber) throws SQLException {
-        return new Spending(
+    private static Entry entry(ResultSet row, int rowNumber) throws SQLException {
+        return new Entry(
                 row.getObject("id", UUID.class),
-                row.getObject("spent_on", LocalDate.class),
+                row.getObject("entry_date", LocalDate.class),
                 row.getBigDecimal("amount"),
                 row.getString("currency"),
                 row.getBigDecimal("exchange_rate"),
                 RateDirection.valueOf(row.getString("rate_direction")),
                 row.getBigDecimal("base_amount"),
                 category(row),
-                new SpendingPayer(row.getObject("paid_by", UUID.class), row.getString("payer_name")),
+                new EntryMember(row.getObject("member_id", UUID.class), row.getString("member_name")),
                 row.getString("note"));
     }
 
-    private static @Nullable SpendingCategory category(ResultSet row) throws SQLException {
+    private static @Nullable EntryCategory category(ResultSet row) throws SQLException {
         UUID id = row.getObject("category_id", UUID.class);
-        return id == null ? null : new SpendingCategory(id, row.getString("category_name"));
+        return id == null ? null : new EntryCategory(id, row.getString("category_name"));
     }
 
-    /** The values of a new or changed spending, which follow all rules. */
-    record CheckedSpending(
-            UUID paidBy,
+    /** The values of a new or changed entry, which follow all rules. */
+    record CheckedEntry(
+            UUID memberId,
             @Nullable UUID categoryId,
-            LocalDate spentOn,
+            LocalDate date,
             BigDecimal amount,
             String currency,
             BigDecimal exchangeRate,

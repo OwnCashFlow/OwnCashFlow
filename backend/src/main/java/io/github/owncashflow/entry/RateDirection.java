@@ -1,4 +1,4 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
 /** Which way round a person entered an exchange rate. */
 enum RateDirection {

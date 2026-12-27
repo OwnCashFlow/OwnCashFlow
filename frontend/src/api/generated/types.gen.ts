@@ -33,13 +33,13 @@ export type Category = {
 
 export type CategoryTotalResponse = {
     amount: string;
-    category?: SpendingCategory | null;
+    category?: EntryCategory | null;
     share: string;
 };
 
 export type CategoryYearsResponse = {
     amount: string;
-    category?: SpendingCategory | null;
+    category?: EntryCategory | null;
     years: Array<YearTotalResponse>;
 };
 
@@ -66,11 +66,45 @@ export type CurrencyResponse = {
     decimals: number;
 };
 
+export type EntryCategory = {
+    id: string;
+    name: string;
+};
+
+export type EntryMember = {
+    displayName: string;
+    userId: string;
+};
+
+export type EntryRequest = {
+    amount: string;
+    categoryId?: string | null;
+    currency: string;
+    date: string;
+    exchangeRate?: string | null;
+    memberId: string;
+    note?: string | null;
+    rateDirection?: 'TO_BASE' | 'FROM_BASE' | null;
+};
+
+export type EntryResponse = {
+    amount: string;
+    baseAmount: string;
+    category?: EntryCategory | null;
+    currency: string;
+    date: string;
+    exchangeRate: string;
+    id: string;
+    member: EntryMember;
+    note?: string | null;
+    rateDirection: 'TO_BASE' | 'FROM_BASE';
+};
+
 export type ExchangeRateResponse = {
     currency: string;
+    date: string;
     direction: 'TO_BASE' | 'FROM_BASE';
     rate: string;
-    spentOn: string;
 };
 
 export type Household = {
@@ -135,40 +169,6 @@ export type SetUpHouseholdRequest = {
 export type SignInRequest = {
     password: string;
     username: string;
-};
-
-export type SpendingCategory = {
-    id: string;
-    name: string;
-};
-
-export type SpendingPayer = {
-    displayName: string;
-    userId: string;
-};
-
-export type SpendingRequest = {
-    amount: string;
-    categoryId?: string | null;
-    currency: string;
-    exchangeRate?: string | null;
-    note?: string | null;
-    paidBy: string;
-    rateDirection?: 'TO_BASE' | 'FROM_BASE' | null;
-    spentOn: string;
-};
-
-export type SpendingResponse = {
-    amount: string;
-    baseAmount: string;
-    category?: SpendingCategory | null;
-    currency: string;
-    exchangeRate: string;
-    id: string;
-    note?: string | null;
-    paidBy: SpendingPayer;
-    rateDirection: 'TO_BASE' | 'FROM_BASE';
-    spentOn: string;
 };
 
 export type StatusResponse = {
@@ -412,6 +412,275 @@ export type ChangeCategoryResponses = {
 
 export type ChangeCategoryResponse = ChangeCategoryResponses[keyof ChangeCategoryResponses];
 
+export type EntriesData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query: {
+        from: string;
+        to: string;
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        memberId?: Array<string>;
+        limit?: number | null;
+    };
+    url: '/api/v1/households/{householdId}/entries';
+};
+
+export type EntriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type EntriesError = EntriesErrors[keyof EntriesErrors];
+
+export type EntriesResponses = {
+    /**
+     * OK
+     */
+    200: Array<EntryResponse>;
+};
+
+export type EntriesResponse = EntriesResponses[keyof EntriesResponses];
+
+export type AddEntryData = {
+    body: EntryRequest;
+    path: {
+        householdId: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/entries';
+};
+
+export type AddEntryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type AddEntryError = AddEntryErrors[keyof AddEntryErrors];
+
+export type AddEntryResponses = {
+    /**
+     * Created
+     */
+    201: EntryResponse;
+};
+
+export type AddEntryResponse = AddEntryResponses[keyof AddEntryResponses];
+
+export type EntriesByMonthData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: {
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        memberId?: Array<string>;
+    };
+    url: '/api/v1/households/{householdId}/entries/by-month';
+};
+
+export type EntriesByMonthErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type EntriesByMonthError = EntriesByMonthErrors[keyof EntriesByMonthErrors];
+
+export type EntriesByMonthResponses = {
+    /**
+     * OK
+     */
+    200: ByMonthResponse;
+};
+
+export type EntriesByMonthResponse = EntriesByMonthResponses[keyof EntriesByMonthResponses];
+
+export type RecentEntriesData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/entries/recent';
+};
+
+export type RecentEntriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type RecentEntriesError = RecentEntriesErrors[keyof RecentEntriesErrors];
+
+export type RecentEntriesResponses = {
+    /**
+     * OK
+     */
+    200: Array<EntryResponse>;
+};
+
+export type RecentEntriesResponse = RecentEntriesResponses[keyof RecentEntriesResponses];
+
+export type SummaryData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query: {
+        from: string;
+        to: string;
+        interval: 'DAY' | 'MONTH' | 'YEAR';
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        memberId?: Array<string>;
+    };
+    url: '/api/v1/households/{householdId}/entries/summary';
+};
+
+export type SummaryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type SummaryError = SummaryErrors[keyof SummaryErrors];
+
+export type SummaryResponses = {
+    /**
+     * OK
+     */
+    200: SummaryResponse;
+};
+
+export type SummaryResponse2 = SummaryResponses[keyof SummaryResponses];
+
+export type DeleteEntryData = {
+    body?: never;
+    path: {
+        householdId: string;
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/entries/{id}';
+};
+
+export type DeleteEntryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type DeleteEntryError = DeleteEntryErrors[keyof DeleteEntryErrors];
+
+export type DeleteEntryResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteEntryResponse = DeleteEntryResponses[keyof DeleteEntryResponses];
+
+export type EntryData = {
+    body?: never;
+    path: {
+        householdId: string;
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/entries/{id}';
+};
+
+export type EntryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type EntryError = EntryErrors[keyof EntryErrors];
+
+export type EntryResponses = {
+    /**
+     * OK
+     */
+    200: EntryResponse;
+};
+
+export type EntryResponse2 = EntryResponses[keyof EntryResponses];
+
+export type ChangeEntryData = {
+    body: EntryRequest;
+    path: {
+        householdId: string;
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/entries/{id}';
+};
+
+export type ChangeEntryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type ChangeEntryError = ChangeEntryErrors[keyof ChangeEntryErrors];
+
+export type ChangeEntryResponses = {
+    /**
+     * OK
+     */
+    200: EntryResponse;
+};
+
+export type ChangeEntryResponse = ChangeEntryResponses[keyof ChangeEntryResponses];
+
 export type ExchangeRatesData = {
     body?: never;
     path: {
@@ -571,275 +840,6 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
-
-export type SpendingsData = {
-    body?: never;
-    path: {
-        householdId: string;
-    };
-    query: {
-        from: string;
-        to: string;
-        categoryId?: Array<string>;
-        withoutCategory?: boolean;
-        paidBy?: Array<string>;
-        limit?: number | null;
-    };
-    url: '/api/v1/households/{householdId}/spendings';
-};
-
-export type SpendingsErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type SpendingsError = SpendingsErrors[keyof SpendingsErrors];
-
-export type SpendingsResponses = {
-    /**
-     * OK
-     */
-    200: Array<SpendingResponse>;
-};
-
-export type SpendingsResponse = SpendingsResponses[keyof SpendingsResponses];
-
-export type AddSpendingData = {
-    body: SpendingRequest;
-    path: {
-        householdId: string;
-    };
-    query?: never;
-    url: '/api/v1/households/{householdId}/spendings';
-};
-
-export type AddSpendingErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type AddSpendingError = AddSpendingErrors[keyof AddSpendingErrors];
-
-export type AddSpendingResponses = {
-    /**
-     * Created
-     */
-    201: SpendingResponse;
-};
-
-export type AddSpendingResponse = AddSpendingResponses[keyof AddSpendingResponses];
-
-export type SpendingsByMonthData = {
-    body?: never;
-    path: {
-        householdId: string;
-    };
-    query?: {
-        categoryId?: Array<string>;
-        withoutCategory?: boolean;
-        paidBy?: Array<string>;
-    };
-    url: '/api/v1/households/{householdId}/spendings/by-month';
-};
-
-export type SpendingsByMonthErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type SpendingsByMonthError = SpendingsByMonthErrors[keyof SpendingsByMonthErrors];
-
-export type SpendingsByMonthResponses = {
-    /**
-     * OK
-     */
-    200: ByMonthResponse;
-};
-
-export type SpendingsByMonthResponse = SpendingsByMonthResponses[keyof SpendingsByMonthResponses];
-
-export type RecentSpendingsData = {
-    body?: never;
-    path: {
-        householdId: string;
-    };
-    query?: never;
-    url: '/api/v1/households/{householdId}/spendings/recent';
-};
-
-export type RecentSpendingsErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type RecentSpendingsError = RecentSpendingsErrors[keyof RecentSpendingsErrors];
-
-export type RecentSpendingsResponses = {
-    /**
-     * OK
-     */
-    200: Array<SpendingResponse>;
-};
-
-export type RecentSpendingsResponse = RecentSpendingsResponses[keyof RecentSpendingsResponses];
-
-export type SummaryData = {
-    body?: never;
-    path: {
-        householdId: string;
-    };
-    query: {
-        from: string;
-        to: string;
-        interval: 'DAY' | 'MONTH' | 'YEAR';
-        categoryId?: Array<string>;
-        withoutCategory?: boolean;
-        paidBy?: Array<string>;
-    };
-    url: '/api/v1/households/{householdId}/spendings/summary';
-};
-
-export type SummaryErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type SummaryError = SummaryErrors[keyof SummaryErrors];
-
-export type SummaryResponses = {
-    /**
-     * OK
-     */
-    200: SummaryResponse;
-};
-
-export type SummaryResponse2 = SummaryResponses[keyof SummaryResponses];
-
-export type DeleteSpendingData = {
-    body?: never;
-    path: {
-        householdId: string;
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/households/{householdId}/spendings/{id}';
-};
-
-export type DeleteSpendingErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type DeleteSpendingError = DeleteSpendingErrors[keyof DeleteSpendingErrors];
-
-export type DeleteSpendingResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type DeleteSpendingResponse = DeleteSpendingResponses[keyof DeleteSpendingResponses];
-
-export type SpendingData = {
-    body?: never;
-    path: {
-        householdId: string;
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/households/{householdId}/spendings/{id}';
-};
-
-export type SpendingErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type SpendingError = SpendingErrors[keyof SpendingErrors];
-
-export type SpendingResponses = {
-    /**
-     * OK
-     */
-    200: SpendingResponse;
-};
-
-export type SpendingResponse2 = SpendingResponses[keyof SpendingResponses];
-
-export type ChangeSpendingData = {
-    body: SpendingRequest;
-    path: {
-        householdId: string;
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/households/{householdId}/spendings/{id}';
-};
-
-export type ChangeSpendingErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetail;
-    /**
-     * Not Found
-     */
-    404: ProblemDetail;
-};
-
-export type ChangeSpendingError = ChangeSpendingErrors[keyof ChangeSpendingErrors];
-
-export type ChangeSpendingResponses = {
-    /**
-     * OK
-     */
-    200: SpendingResponse;
-};
-
-export type ChangeSpendingResponse = ChangeSpendingResponses[keyof ChangeSpendingResponses];
 
 export type SignOutData = {
     body?: never;

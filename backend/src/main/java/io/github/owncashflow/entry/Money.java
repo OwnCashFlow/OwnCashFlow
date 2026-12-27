@@ -1,4 +1,4 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
 import io.github.owncashflow.input.InvalidInputException;
 import java.math.BigDecimal;
@@ -7,7 +7,7 @@ import java.math.RoundingMode;
 /** The rules for amounts and exchange rates. They are exact, except for the one rounding in {@link #convert}. */
 final class Money {
 
-    /** The same limits as in the table spending. */
+    /** The same limits as in the table entry. */
     private static final int MAX_INTEGER_DIGITS = 12;
     private static final int MAX_RATE_DECIMALS = 12;
     private static final BigDecimal AMOUNT_LIMIT = BigDecimal.TEN.pow(MAX_INTEGER_DIGITS);

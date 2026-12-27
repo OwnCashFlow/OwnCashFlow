@@ -1,4 +1,4 @@
-package io.github.owncashflow.spending;
+package io.github.owncashflow.entry;
 
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.time.LocalDate;
@@ -7,29 +7,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The rates that a household used last, as suggestions for its next spendings. */
+/** The rates that a household used last, as suggestions for its next entries. */
 @RestController
 class ExchangeRateController {
 
-    private final SpendingService spendingService;
+    private final EntryService entryService;
 
-    ExchangeRateController(SpendingService spendingService) {
-        this.spendingService = spendingService;
+    ExchangeRateController(EntryService entryService) {
+        this.entryService = entryService;
     }
 
     @GetMapping("/api/v1/households/{householdId}/exchange-rates")
     List<ExchangeRateResponse> exchangeRates(@RequestAttribute Membership household) {
-        return spendingService.lastRates(household).stream()
+        return entryService.lastRates(household).stream()
                 .map(ExchangeRateResponse::of)
                 .toList();
     }
 
     /** The rate is text, so that no client loses digits. */
-    record ExchangeRateResponse(String currency, String rate, RateDirection direction, LocalDate spentOn) {
+    record ExchangeRateResponse(String currency, String rate, RateDirection direction, LocalDate date) {
 
         static ExchangeRateResponse of(LastRate last) {
             return new ExchangeRateResponse(
-                    last.currency(), Money.formatRate(last.rate()), last.direction(), last.spentOn());
+                    last.currency(), Money.formatRate(last.rate()), last.direction(), last.date());
         }
     }
 }
