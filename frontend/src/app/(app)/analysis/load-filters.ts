@@ -25,12 +25,13 @@ export async function loadFilters(
     fetchMembers(householdId, language),
     getTranslations("entries"),
   ]);
+  const offered = categories.filter(({ kind }) => kind === "SPENDING");
   // Old entries can have archived categories and inactive members.
   const choices = {
     categories: [
-      ...categories.filter(({ archived }) => !archived),
+      ...offered.filter(({ archived }) => !archived),
       { id: NO_CATEGORY, name: t("noCategory") },
-      ...categories.filter(({ archived }) => archived),
+      ...offered.filter(({ archived }) => archived),
     ].map(({ id, name }) => ({ id, name })),
     members: [
       ...members.filter(({ active }) => active),

@@ -128,9 +128,10 @@ beforeEach(async () => {
     "/api/v1/households/9/entries/recent": [GROCERIES, PARCEL],
     // As PostgreSQL sorts them.
     "/api/v1/households/9/categories": [
-      { id: "c1", name: "Продукти", archived: false },
-      { id: "c2", name: "Хобі", archived: true },
-      { id: "c3", name: "Їжа", archived: false },
+      { id: "c1", kind: "SPENDING", name: "Продукти", archived: false },
+      { id: "c2", kind: "SPENDING", name: "Хобі", archived: true },
+      { id: "c3", kind: "SPENDING", name: "Їжа", archived: false },
+      { id: "c4", kind: "INCOME", name: "Зарплата", archived: false },
     ],
     "/api/v1/currencies": [
       { code: "CZK", decimals: 2 },
@@ -429,7 +430,7 @@ test("filters are named, and apply to the total and the entries", async () => {
     (end) => `00000000-0000-7000-8000-0000000000${end}`,
   );
   answers["/api/v1/households/9/categories"] = [
-    { id: food, name: "Groceries", archived: true },
+    { id: food, kind: "SPENDING", name: "Groceries", archived: true },
   ];
   answers["/api/v1/households/9/members"] = [
     { userId: sam, displayName: "Sam", username: "sam", role: "OWNER", active: false },

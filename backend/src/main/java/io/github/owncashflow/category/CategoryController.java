@@ -40,7 +40,7 @@ class CategoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Category addCategory(@RequestBody AddCategoryRequest category, @RequestAttribute Membership household) {
-        return categoryService.add(household.householdId(), category.name());
+        return categoryService.add(household.householdId(), category.kind(), category.name());
     }
 
     @PatchMapping("/{id}")
@@ -73,14 +73,15 @@ class CategoryController {
         return problem;
     }
 
-    record AddCategoryRequest(String name) {
+    record AddCategoryRequest(CategoryKind kind, String name) {
 
         AddCategoryRequest {
+            Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(name, "name");
         }
     }
 
-    /** What is missing stays as it is. */
+    /** What is missing stays as it is. The kind can't be changed. */
     record ChangeCategoryRequest(@Nullable String name, @Nullable Boolean archived) {
     }
 }

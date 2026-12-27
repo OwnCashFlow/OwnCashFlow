@@ -17,17 +17,17 @@ class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
-    /** Includes archived ones. */
+    /** Those of both kinds, including archived ones. */
     List<Category> list(UUID householdId) {
         return categoryRepository.findAll(householdId);
     }
 
-    Category add(UUID householdId, String name) {
+    Category add(UUID householdId, CategoryKind kind, String name) {
         String checkedName = Names.checkedCategoryName(name);
         try {
-            return categoryRepository.create(householdId, checkedName);
+            return categoryRepository.create(householdId, kind, checkedName);
         } catch (DuplicateKeyException exception) {
-            throw categoryExists(householdId, checkedName);
+            throw categoryExists(householdId, kind, checkedName);
         }
     }
 
@@ -41,16 +41,21 @@ class CategoryService {
             return categoryRepository.change(householdId, id, checkedName, archived)
                     .orElseThrow(CategoryNotFoundException::new);
         } catch (DuplicateKeyException exception) {
-            throw categoryExists(householdId, checkedName);
+            CategoryKind kind = categoryRepository.find(householdId, id)
+                    .orElseThrow(CategoryNotFoundException::new)
+                    .kind();
+            throw categoryExists(householdId, kind, checkedName);
         }
     }
 
-    private CategoryExistsException categoryExists(UUID householdId, String name) {
-        boolean archived = categoryRepository.findByName(householdId, name).map(Category::archived).orElse(false);
+    private CategoryExistsException categoryExists(UUID householdId, CategoryKind kind, String name) {
+        boolean archived = categoryRepository.findByName(householdId, kind, name)
+                .map(Category::archived)
+                .orElse(false);
         return new CategoryExistsException(archived);
     }
 
-    /** The household already has a category with this name, perhaps an archived one. */
+    /** The household already has a category of the same kind with this name, perhaps an archived one. */
     static class CategoryExistsException extends RuntimeException {
 
         private final boolean archived;

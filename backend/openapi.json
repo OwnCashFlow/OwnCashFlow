@@ -1402,11 +1402,15 @@
       "AddCategoryRequest" : {
         "type" : "object",
         "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SPENDING", "INCOME" ]
+          },
           "name" : {
             "type" : "string"
           }
         },
-        "required" : [ "name" ]
+        "required" : [ "kind", "name" ]
       },
       "AddMemberRequest" : {
         "type" : "object",
@@ -1451,11 +1455,15 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SPENDING", "INCOME" ]
+          },
           "name" : {
             "type" : "string"
           }
         },
-        "required" : [ "archived", "id", "name" ]
+        "required" : [ "archived", "id", "kind", "name" ]
       },
       "CategoryTotalResponse" : {
         "type" : "object",

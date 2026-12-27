@@ -4,10 +4,17 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { addCategory } from "@/categories/actions";
+import type { CategoryKind } from "@/categories/kind";
 import { CategoryDialog } from "./category-dialog";
 
-/** A button that opens the dialog for a new category. */
-export function AddCategory({ householdId }: { householdId: string }) {
+/** A button that opens the dialog for a new category of this kind. */
+export function AddCategory({
+  householdId,
+  kind,
+}: {
+  householdId: string;
+  kind: CategoryKind;
+}) {
   const t = useTranslations("categories");
   const [open, setOpen] = useState(false);
 
@@ -19,9 +26,9 @@ export function AddCategory({ householdId }: { householdId: string }) {
       <CategoryDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={t("addTitle")}
+        title={t(`addTitle.${kind}`)}
         submitLabel={t("add")}
-        save={(name) => addCategory(householdId, name)}
+        save={(name) => addCategory(householdId, kind, name)}
       />
     </>
   );

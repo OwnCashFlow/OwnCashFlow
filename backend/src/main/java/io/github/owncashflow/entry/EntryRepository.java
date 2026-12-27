@@ -1,5 +1,6 @@
 package io.github.owncashflow.entry;
 
+import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.entry.EntriesByMonth.CategoryMonth;
 import io.github.owncashflow.entry.Entry.EntryCategory;
 import io.github.owncashflow.entry.Entry.EntryMember;
@@ -144,12 +145,12 @@ class EntryRepository {
                 .list();
     }
 
-    /** Returns the ID. The database refuses a category or member of another household. */
+    /** Saves a spending and returns its ID. The database refuses a category or member of another household. */
     UUID create(UUID householdId, CheckedEntry entry) {
         return withValues(jdbcClient.sql("""
-                        INSERT INTO entry (household_id, member_id, category_id, entry_date, amount, currency,
+                        INSERT INTO entry (household_id, type, member_id, category_id, entry_date, amount, currency,
                                            exchange_rate, rate_direction, base_amount, note)
-                        VALUES (:householdId, :memberId, :categoryId, :date, :amount, :currency,
+                        VALUES (:householdId, 'SPENDING', :memberId, :categoryId, :date, :amount, :currency,
                                 :exchangeRate, :rateDirection, :baseAmount, :note)
                         RETURNING id
                         """), entry)
@@ -193,15 +194,13 @@ class EntryRepository {
                 .param("note", entry.note());
     }
 
-    /** Also finds archived categories. */
-    boolean hasCategory(UUID householdId, UUID categoryId) {
-        return jdbcClient.sql("""
-                        SELECT EXISTS (SELECT 1 FROM category WHERE household_id = :householdId AND id = :categoryId)
-                        """)
+    /** Also for archived categories. Finds nothing if the category belongs to another household. */
+    Optional<CategoryKind> findCategoryKind(UUID householdId, UUID categoryId) {
+        return jdbcClient.sql("SELECT kind FROM category WHERE household_id = :householdId AND id = :categoryId")
                 .param("householdId", householdId)
                 .param("categoryId", categoryId)
-                .query(Boolean.class)
-                .single();
+                .query((row, rowNumber) -> CategoryKind.valueOf(row.getString("kind")))
+                .optional();
     }
 
     /** Also finds inactive members. */

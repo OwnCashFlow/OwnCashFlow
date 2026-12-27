@@ -1,5 +1,6 @@
 package io.github.owncashflow.entry;
 
+import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.currency.Currencies;
 import io.github.owncashflow.entry.EntryRepository.CheckedEntry;
 import io.github.owncashflow.entry.EntrySummary.Interval;
@@ -117,8 +118,12 @@ class EntryService {
         if (categoryId == null && note == null) {
             throw new InvalidInputException("Choose a category or add a note.");
         }
-        if (categoryId != null && !entryRepository.hasCategory(household.householdId(), categoryId)) {
-            throw new InvalidInputException("Your household has no such category.");
+        if (categoryId != null) {
+            CategoryKind kind = entryRepository.findCategoryKind(household.householdId(), categoryId)
+                    .orElseThrow(() -> new InvalidInputException("Your household has no such category."));
+            if (kind != CategoryKind.SPENDING) {
+                throw new InvalidInputException("This category is not for spendings.");
+            }
         }
         if (!entryRepository.hasMember(household.householdId(), request.memberId())) {
             throw new InvalidInputException("Your household has no such member.");

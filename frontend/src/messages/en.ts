@@ -141,7 +141,14 @@ export const en = {
     title: "Categories",
     archived: "Archived",
     add: "Add",
-    addTitle: "Add category",
+    addTitle: {
+      SPENDING: "Add category for spendings",
+      INCOME: "Add category for income",
+    },
+    /** Read out by screen readers. Chooses which categories the page shows. */
+    kind: "Categories for",
+    spendings: "Spendings",
+    income: "Income",
     name: "Name",
     save: "Save",
     actionsFor: "Actions for {name}",

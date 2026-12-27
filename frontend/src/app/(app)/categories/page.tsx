@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Category } from "@/api/generated";
 import { fetchCategories } from "@/categories/categories";
+import { kindIn, type KindParams } from "@/categories/kind";
 import {
   Item,
   ItemActions,
@@ -9,21 +10,25 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { requireSession } from "@/session/session";
-import { AddCategory } from "./add-category";
 import { CategoryActions } from "./category-actions";
+import { CategoryHeader } from "./category-header";
 
-export default async function CategoriesPage() {
+type Props = {
+  searchParams: Promise<KindParams>;
+};
+
+/** The categories of the kind in the address. */
+export default async function CategoriesPage({ searchParams }: Props) {
   const { household } = await requireSession();
-  const categories = await fetchCategories(household.id, await getLocale());
+  const kind = kindIn(await searchParams);
+  const all = await fetchCategories(household.id, await getLocale());
+  const categories = all.filter((category) => category.kind === kind);
   const archived = categories.filter((category) => category.archived);
   const t = await getTranslations("categories");
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <AddCategory householdId={household.id} />
-      </header>
+      <CategoryHeader householdId={household.id} kind={kind} />
       <CategoryList
         householdId={household.id}
         categories={categories.filter((category) => !category.archived)}

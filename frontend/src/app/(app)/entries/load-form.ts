@@ -27,7 +27,8 @@ export async function loadForm(
     lastRates,
     currencies: sorted(currencies, baseCurrency, used, entry?.currency),
     categories: categories.filter(
-      ({ id, archived }) => !archived || id === entry?.category?.id,
+      ({ id, kind, archived }) =>
+        kind === "SPENDING" && (!archived || id === entry?.category?.id),
     ),
     members: members.filter(
       ({ userId, active }) => active || userId === entry?.member.userId,

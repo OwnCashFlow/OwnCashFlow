@@ -17,24 +17,32 @@ public class StarterCategories {
 
     /** Call it in the transaction that creates the household. */
     public void createFor(UUID householdId, Language language) {
-        language.names.forEach(name -> categoryRepository.create(householdId, name));
+        language.spendings.forEach(name -> categoryRepository.create(householdId, CategoryKind.SPENDING, name));
+        language.income.forEach(name -> categoryRepository.create(householdId, CategoryKind.INCOME, name));
     }
 
     public enum Language {
 
-        /** Households from before version 0.3.0 got the same names from the migration V1_4. */
+        /** Older households got the same names from the migrations V1_4 and V1_7. */
         @JsonProperty("en")
-        ENGLISH("Clothing", "Eating out", "Education", "Entertainment", "Gifts", "Groceries",
-                "Health", "Household", "Housing", "Pets", "Transport", "Travel"),
+        ENGLISH(
+                List.of("Clothing", "Eating out", "Education", "Entertainment", "Gifts", "Groceries",
+                        "Health", "Household", "Housing", "Pets", "Transport", "Travel"),
+                List.of("Benefits", "Gifts", "Interest", "Salary", "Sales", "Side job")),
 
+        /** Older households with a Ukrainian category got the names for income from the migration V1_7. */
         @JsonProperty("uk")
-        UKRAINIAN("Одяг", "Кафе й ресторани", "Освіта", "Розваги", "Подарунки", "Продукти",
-                "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі");
+        UKRAINIAN(
+                List.of("Одяг", "Кафе й ресторани", "Освіта", "Розваги", "Подарунки", "Продукти",
+                        "Здоров’я", "Побут", "Житло", "Домашні улюбленці", "Транспорт", "Подорожі"),
+                List.of("Соціальні виплати", "Подарунки", "Відсотки", "Зарплата", "Продаж речей", "Підробіток"));
 
-        private final List<String> names;
+        private final List<String> spendings;
+        private final List<String> income;
 
-        Language(String... names) {
-            this.names = List.of(names);
+        Language(List<String> spendings, List<String> income) {
+            this.spendings = spendings;
+            this.income = income;
         }
     }
 }
