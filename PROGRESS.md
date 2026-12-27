@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Keep the sideways scroll when going back to the table, with a check in the end-to-end test
+- [x] Keep the sideways scroll when going back to the table, with a check in the end-to-end test
 - [ ] Check, end-to-end test, review
 
 ## Next step
 
-First step.
+Second step: prove that the end-to-end test fails without the fix, screenshots, `/code-review`.
 
 ## Notes for the next session
 
