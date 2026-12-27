@@ -1,21 +1,19 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #175 Manage categories for income
+- **Branch:** feat/175-income-categories
+- **Updated:** 2026-12-27
 
 ## Steps
 
-None.
+- [ ] Backend: migration V1_7 with its tests, `kind` of categories, starter categories, `openapi.json` and the generated client
+- [ ] Frontend: "Spendings, Income" on the categories page, only categories for spendings in the form and the filters
+- [ ] Finish: `/code-review`, all checks, screenshots, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The backend.
 
 ## Notes for the next session
 
