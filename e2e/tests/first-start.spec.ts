@@ -246,6 +246,8 @@ async function openFromTable(page: Page) {
 
 /** From the month. Only the whole app proves that saving and deleting lead back to it with the change. */
 async function editAndDeleteForeignEntry(page: Page) {
+  // Until the list arrives, the analysis is still there, and its category has the same name.
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await page.getByRole("link", { name: /Eating out/ }).click();
   await expect(page.getByLabel("Rate: 1 EUR in CZK")).toHaveValue("25.3");
   await page.getByLabel("Note").fill("Pizza");
