@@ -67,5 +67,10 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 61 | The table of categories by year and month gets all years in one response, from an endpoint of its own. The address holds the open year | Accepted | Opening a year needs no request, all numbers match, and Back shows the same table. Ten years took 25 ms in a test |
 | 62 | Currencies are chosen with the shadcn/ui `combobox` instead of the phone's own picker | Accepted | The phone's picker can't have a search. Builds on Base UI, so there should be no new dependency |
 | 63 | Agents work as a GitHub App of the organisation instead of a user account of their own | Accepted | GitHub hid the user account and everything it had created from the public. An app needs no phone number, has short-lived tokens and only the permissions it is given, and the maintainer can still approve its PRs |
+| 64 | Spendings, refunds and income are one table, `entry`, with a type, and one set of endpoints, `/entries` | Accepted | The money rules, lists, log and export exist once. The frontend is still the only client, so renaming is cheap now |
+| 65 | The searched text is in the address of the list of entries, unlike notes, names and amounts, which stay out of addresses | Accepted | Back, reloading and bookmarks work as with every filter. It may appear in the log of a reverse proxy, which the README says |
+| 66 | Amounts are stored and entered above zero for every type. The type decides whether an amount is added or subtracted | Proposed | No form or check has to handle a sign |
+| 67 | A category is for spendings or for income and can't change that. A generated column and a foreign key let the database refuse an entry with the wrong one | Proposed | The same protection as for categories of other households |
+| 68 | Percentages of categories refer to the sum of the positive ones. A category that refunds make negative has none | Proposed | They would otherwise add up to more than 100 |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
