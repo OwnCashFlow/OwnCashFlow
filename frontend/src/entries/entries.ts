@@ -1,14 +1,14 @@
 import { backendOptions } from "@/api/backend";
 import {
   exchangeRates,
-  recentSpendings,
-  spending,
-  spendings,
-  spendingsByMonth,
+  recentEntries,
+  entry,
+  entries,
+  entriesByMonth,
   summary,
   type ByMonthResponse,
   type ExchangeRateResponse,
-  type SpendingResponse,
+  type EntryResponse,
   type SummaryResponse,
 } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
@@ -16,30 +16,30 @@ import { filterQuery, isId, type Filters } from "./filters";
 import { intervalOf, rangeOf, type Period } from "./period";
 
 /** Runs on the server only. The last ones the household entered, newest first, whatever their date. */
-export async function fetchRecentSpendings(
+export async function fetchRecentEntries(
   householdId: string,
-): Promise<SpendingResponse[]> {
-  const { data, error } = await recentSpendings({
+): Promise<EntryResponse[]> {
+  const { data, error } = await recentEntries({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
   });
   if (!data) {
-    throw new Error("Reading the spendings from the backend failed.", {
+    throw new Error("Reading the entries from the backend failed.", {
       cause: error,
     });
   }
   return data;
 }
 
-/** The newest matching spendings of a period, newest first, or why the backend refuses the range. Runs on the server only. */
-export async function fetchSpendings(
+/** The newest matching entries of a period, newest first, or why the backend refuses the range. Runs on the server only. */
+export async function fetchEntries(
   householdId: string,
   period: Period,
   filters: Filters,
   limit: number,
-): Promise<{ spendings: SpendingResponse[] } | { refusal: string }> {
-  const { data, error, response } = await spendings({
+): Promise<{ entries: EntryResponse[] } | { refusal: string }> {
+  const { data, error, response } = await entries({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
@@ -50,14 +50,14 @@ export async function fetchSpendings(
     return { refusal: error.detail };
   }
   if (!data) {
-    throw new Error("Reading the spendings from the backend failed.", {
+    throw new Error("Reading the entries from the backend failed.", {
       cause: error,
     });
   }
-  return { spendings: data };
+  return { entries: data };
 }
 
-/** The total of the matching spendings of a period and its parts, or why the backend refuses the range. Runs on the server only. */
+/** The total of the matching entries of a period and its parts, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,
@@ -78,42 +78,42 @@ export async function fetchSummary(
     return { refusal: error.detail };
   }
   if (!data) {
-    throw new Error("Adding up the spendings at the backend failed.", {
+    throw new Error("Adding up the entries at the backend failed.", {
       cause: error,
     });
   }
   return { summary: data };
 }
 
-/** The matching spendings of all time, added up by category, year and month. Runs on the server only. */
+/** The matching entries of all time, added up by category, year and month. Runs on the server only. */
 export async function fetchByMonth(
   householdId: string,
   filters: Filters,
 ): Promise<ByMonthResponse> {
-  const { data, error } = await spendingsByMonth({
+  const { data, error } = await entriesByMonth({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
     query: filterQuery(filters),
   });
   if (!data) {
-    throw new Error("Adding up the spendings at the backend failed.", {
+    throw new Error("Adding up the entries at the backend failed.", {
       cause: error,
     });
   }
   return data;
 }
 
-/** Undefined if the household has no such spending. Runs on the server only. */
-export async function fetchSpending(
+/** Undefined if the household has no such entry. Runs on the server only. */
+export async function fetchEntry(
   householdId: string,
   id: string,
-): Promise<SpendingResponse | undefined> {
+): Promise<EntryResponse | undefined> {
   // Anything else in the address could lead to another endpoint, such as "recent".
   if (!isId(id)) {
     return undefined;
   }
-  const { data, error, response } = await spending({
+  const { data, error, response } = await entry({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId, id },
@@ -122,7 +122,7 @@ export async function fetchSpending(
     return undefined;
   }
   if (!data) {
-    throw new Error("Reading a spending from the backend failed.", {
+    throw new Error("Reading an entry from the backend failed.", {
       cause: error,
     });
   }

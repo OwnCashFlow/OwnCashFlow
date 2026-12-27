@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import type { Filters } from "@/spendings/filters";
+import type { Filters } from "@/entries/filters";
 import { useChosenFilters } from "./chosen-filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 

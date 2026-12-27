@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 /** Usually someone else has just deleted it. In English, like all errors for now. */
-export default function SpendingNotFound() {
+export default function EntryNotFound() {
   return (
     <main
       lang="en"

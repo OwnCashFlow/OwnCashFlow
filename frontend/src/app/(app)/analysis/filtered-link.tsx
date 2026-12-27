@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { withFilters } from "@/spendings/filters";
+import { withFilters } from "@/entries/filters";
 import { useChosenFilters } from "./chosen-filters";
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & {

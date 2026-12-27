@@ -25,7 +25,7 @@ import { signOut } from "@/session/actions";
 /** In the menu on a phone, and as links beside the logo on a PC. */
 const PAGES = [
   { href: "/", name: "home" },
-  { href: "/spendings", name: "spendings" },
+  { href: "/entries", name: "entries" },
   { href: "/analysis", name: "analysis" },
   { href: "/categories", name: "categories" },
   { href: "/members", name: "members" },
@@ -122,7 +122,7 @@ export function AppHeader() {
   );
 }
 
-/** Marks the page being shown, and the page that a deeper address such as /spendings/new belongs to. */
+/** Marks the page being shown, and the page that a deeper address such as /entries/new belongs to. */
 function currentAt(pathname: string, href: string): "page" | "true" | undefined {
   if (pathname === href) {
     return "page";

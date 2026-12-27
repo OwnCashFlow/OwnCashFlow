@@ -15,7 +15,7 @@ import type {
   Category,
   ExchangeRateResponse,
   Member,
-  SpendingResponse,
+  EntryResponse,
 } from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,27 +32,27 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import type { Currency } from "@/household/currencies";
-import { CurrencyField } from "@/household/currency-field";
 import {
-  addSpending,
-  changeSpending,
-  type EnteredSpending,
-} from "@/spendings/actions";
+  addEntry,
+  changeEntry,
+  type EnteredEntry,
+} from "@/entries/actions";
 import {
   amountPlaceholder,
   formatAmount,
   formatDay,
   formatNumber,
-} from "@/spendings/format";
+} from "@/entries/format";
 import {
   convert,
   withDecimalPoint,
   type RateDirection,
-} from "@/spendings/money";
+} from "@/entries/money";
+import type { Currency } from "@/household/currencies";
+import { CurrencyField } from "@/household/currency-field";
 import { AddedAlert } from "../added-alert";
 import { ChoiceField } from "../choice-field";
-import { DeleteSpending } from "./delete-spending";
+import { DeleteEntry } from "./delete-entry";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
 type Props = {
@@ -66,11 +66,11 @@ type Props = {
   members: Member[];
   /** The person signed in, who usually paid. */
   userId: string;
-  /** The spending to edit. Without one, the form adds a new one. */
-  spending?: SpendingResponse;
+  /** The entry to edit. Without one, the form adds a new one. */
+  entry?: EntryResponse;
 };
 
-export function SpendingForm({
+export function EntryForm({
   householdId,
   currencies,
   baseCurrency,
@@ -78,42 +78,42 @@ export function SpendingForm({
   categories,
   members,
   userId,
-  spending,
+  entry,
 }: Props) {
-  const t = useTranslations("spendingForm");
+  const t = useTranslations("entryForm");
   const language = useLocale();
   const today = useToday();
   const [amount, setAmount] = useState(
-    spending ? formatNumber(spending.amount, language) : "",
+    entry ? formatNumber(entry.amount, language) : "",
   );
-  const [currency, setCurrency] = useState(spending?.currency ?? baseCurrency);
+  const [currency, setCurrency] = useState(entry?.currency ?? baseCurrency);
   // Undefined until the person types a rate. Until then, the stored or last one is filled in, in its own direction.
   const [typedRate, setTypedRate] = useState<string>();
   const [direction, setDirection] = useState<RateDirection>(
-    spending?.rateDirection ?? "TO_BASE",
+    entry?.rateDirection ?? "TO_BASE",
   );
-  // The last rate used for the spending before. A later one from someone else must not replace it unnoticed.
+  // The last rate used for the entry before. A later one from someone else must not replace it unnoticed.
   const [keptRate, setKeptRate] = useState<ExchangeRateResponse>();
-  const [categoryId, setCategoryId] = useState(spending?.category?.id);
-  const [spentOn, setSpentOn] = useState(spending?.spentOn);
+  const [categoryId, setCategoryId] = useState(entry?.category?.id);
+  const [date, setDate] = useState(entry?.date);
   // React resets the other fields after an attempt, so they get what was entered as their new defaults.
   const [entered, setEntered] = useState({
-    note: spending?.note ?? "",
-    paidBy: spending?.paidBy.userId ?? userId,
+    note: entry?.note ?? "",
+    memberId: entry?.member.userId ?? userId,
   });
   const [error, setError] = useState<string>();
-  /** The spending just added, if the form stayed open for another one. */
-  const [added, setAdded] = useState<SpendingResponse>();
+  /** The entry just added, if the form stayed open for another one. */
+  const [added, setAdded] = useState<EntryResponse>();
   const [pending, startTransition] = useTransition();
   const refreshOnLeaving = useRefreshOnLeaving();
 
   const decimalsOf = (code: string) =>
     currencies.find((currency) => currency.code === code)?.decimals ?? 2;
-  // After adding a spending, the form has the current categories, and the chosen one may be archived by now.
+  // After adding an entry, the form has the current categories, and the chosen one may be archived by now.
   const chosenCategory = categories.find(({ id }) => id === categoryId);
-  // The same goes for the payer, who may be inactive by now. The browser would show the first member instead.
-  const paidBy = members.some((member) => member.userId === entered.paidBy)
-    ? entered.paidBy
+  // The same goes for the member, who may be inactive by now. The browser would show the first member instead.
+  const memberId = members.some((member) => member.userId === entered.memberId)
+    ? entered.memberId
     : userId;
   const isForeign = currency !== baseCurrency;
   const known = knownRate(currency);
@@ -130,13 +130,13 @@ export function SpendingForm({
     decimalsOf(baseCurrency),
   );
 
-  /** The spending being edited keeps its own rate, even if there is a later one. That has no date to show. */
+  /** The entry being edited keeps its own rate, even if there is a later one. That has no date to show. */
   function knownRate(code: string) {
-    return code === spending?.currency
+    return code === entry?.currency
       ? {
-          rate: spending.exchangeRate,
-          direction: spending.rateDirection,
-          spentOn: undefined,
+          rate: entry.exchangeRate,
+          direction: entry.rateDirection,
+          date: undefined,
         }
       : lastRate(code);
   }
@@ -158,15 +158,15 @@ export function SpendingForm({
   // amount and the rate, as they can't restore the currency. autoComplete="off" stops them.
   const amountField = useRef<HTMLInputElement>(null);
   const rateField = useRef<HTMLInputElement>(null);
-  const spentOnField = useRef<HTMLInputElement>(null);
+  const dateField = useRef<HTMLInputElement>(null);
   const takeOverFields = useEffectEvent(() => {
     setAmount(amountField.current?.value ?? "");
     if (rateField.current && rateField.current.value !== rate) {
       setTypedRate(rateField.current.value);
     }
-    // For a new spending, the date is empty until React runs.
-    if (spending && spentOnField.current) {
-      setSpentOn(spentOnField.current.value);
+    // For a new entry, the date is empty until React runs.
+    if (entry && dateField.current) {
+      setDate(dateField.current.value);
     }
   });
   useEffect(() => takeOverFields(), []);
@@ -182,13 +182,13 @@ export function SpendingForm({
   function submit(form: FormData, addAnother = false) {
     const values = {
       note: String(form.get("note") ?? ""),
-      paidBy: String(form.get("paidBy") ?? ""),
+      memberId: String(form.get("memberId") ?? ""),
     };
     startTransition(async () => {
       refreshOnLeaving.current = false;
       const result = await save(
         householdId,
-        spending?.id,
+        entry?.id,
         {
           ...values,
           currency,
@@ -198,7 +198,7 @@ export function SpendingForm({
             rateDirection: direction,
           }),
           categoryId: chosenCategory?.id,
-          spentOn: spentOn ?? today,
+          date: date ?? today,
         },
         addAnother,
       );
@@ -231,7 +231,7 @@ export function SpendingForm({
               {added && (
                 <AddedAlert
                   key={added.id}
-                  spending={added}
+                  entry={added}
                   baseCurrency={baseCurrency}
                 />
               )}
@@ -245,7 +245,7 @@ export function SpendingForm({
                     inputMode="decimal"
                     autoComplete="off"
                     // Whoever edits may want to change something else, without a keyboard in the way.
-                    autoFocus={!spending}
+                    autoFocus={!entry}
                     required
                     placeholder={amountPlaceholder(decimalsOf(currency), language)}
                     value={amount}
@@ -303,10 +303,10 @@ export function SpendingForm({
                       = {formatAmount(converted, baseCurrency, language)}
                     </p>
                   )}
-                  {suggested?.spentOn && (
+                  {suggested?.date && (
                     <FieldDescription id="rate-from">
                       {t("rateFrom", {
-                        date: formatDay(suggested.spentOn, language),
+                        date: formatDay(suggested.date, language),
                       })}
                     </FieldDescription>
                   )}
@@ -332,26 +332,26 @@ export function SpendingForm({
               </Field>
               <div className="grid grid-cols-2 gap-4">
                 <Field>
-                  <FieldLabel htmlFor="spent-on">{t("date")}</FieldLabel>
+                  <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
                   <Input
-                    ref={spentOnField}
-                    id="spent-on"
+                    ref={dateField}
+                    id="date"
                     type="date"
                     required
-                    value={spentOn ?? today}
-                    onChange={(event) => setSpentOn(event.target.value)}
+                    value={date ?? today}
+                    onChange={(event) => setDate(event.target.value)}
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="paid-by">{t("paidBy")}</FieldLabel>
+                  <FieldLabel htmlFor="member">{t("paidBy")}</FieldLabel>
                   {/* Safari on iPhones zooms in on fields with smaller text. */}
                   <NativeSelect
                     // A select only follows a new default when it is new itself.
-                    key={paidBy}
-                    id="paid-by"
-                    name="paidBy"
+                    key={memberId}
+                    id="member"
+                    name="memberId"
                     className="w-full *:[select]:text-base md:*:[select]:text-sm"
-                    defaultValue={paidBy}
+                    defaultValue={memberId}
                   >
                     {members.map(({ userId, displayName }) => (
                       <NativeSelectOption key={userId} value={userId}>
@@ -365,7 +365,7 @@ export function SpendingForm({
               <Button type="submit" size="lg">
                 {t("save")}
               </Button>
-              {!spending && (
+              {!entry && (
                 <Button
                   type="submit"
                   size="lg"
@@ -380,8 +380,8 @@ export function SpendingForm({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
-              {spending && (
-                <DeleteSpending householdId={householdId} spending={spending} />
+              {entry && (
+                <DeleteEntry householdId={householdId} entry={entry} />
               )}
             </FieldGroup>
           </FieldSet>
@@ -395,13 +395,13 @@ export function SpendingForm({
 async function save(
   householdId: string,
   id: string | undefined,
-  spending: EnteredSpending,
+  entry: EnteredEntry,
   addAnother: boolean,
-): ReturnType<typeof addSpending> {
+): ReturnType<typeof addEntry> {
   try {
     return await (id
-      ? changeSpending(householdId, id, spending)
-      : addSpending(householdId, spending, addAnother));
+      ? changeEntry(householdId, id, entry)
+      : addEntry(householdId, entry, addAnother));
   } catch (error) {
     // Next.js redirects by throwing.
     unstable_rethrow(error);

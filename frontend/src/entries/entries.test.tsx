@@ -12,9 +12,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
-import SpendingsPage from "@/app/(app)/spendings/page";
-import EditSpendingPage from "@/app/(app)/spendings/[id]/page";
-import AddSpendingPage from "@/app/(app)/spendings/new/page";
+import EntriesPage from "@/app/(app)/entries/page";
+import EditEntryPage from "@/app/(app)/entries/[id]/page";
+import AddEntryPage from "@/app/(app)/entries/new/page";
 import { en } from "@/messages/en";
 import { startBackend, stopBackend } from "@/test/backend";
 import {
@@ -24,7 +24,7 @@ import {
   searchCurrency,
 } from "@/test/currency-field";
 import { renderPage } from "@/test/render";
-import { addSpending, changeSpending, deleteSpending } from "./actions";
+import { addEntry, changeEntry, deleteEntry } from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 
@@ -58,20 +58,20 @@ vi.mock("next/navigation", () => ({
 
 const GROCERIES = {
   id: "00000000-0000-7000-8000-000000000002",
-  spentOn: "2026-12-20",
+  date: "2026-12-20",
   amount: "1234.50",
   currency: "UAH",
   exchangeRate: "1",
   rateDirection: "TO_BASE",
   baseAmount: "1234.50",
   category: { id: "c1", name: "Groceries" },
-  paidBy: { userId: "1", displayName: "Sam" },
+  member: { userId: "1", displayName: "Sam" },
   note: null,
 };
 const PARCEL = {
   ...GROCERIES,
   id: "s1",
-  spentOn: "2025-02-03",
+  date: "2025-02-03",
   baseAmount: "8.00",
   category: null,
   note: "<b>Parcel</b> to Kim",
@@ -81,14 +81,14 @@ const PARCEL = {
 const FOREIGN = {
   ...GROCERIES,
   id: "00000000-0000-7000-8000-000000000004",
-  spentOn: "2025-02-03",
+  date: "2025-02-03",
   amount: "1000.50",
   currency: "HRK",
   exchangeRate: "5.6789",
   rateDirection: "FROM_BASE",
   baseAmount: "176.18",
   category: { id: "c2", name: "Хобі" },
-  paidBy: { userId: "3", displayName: "Kim" },
+  member: { userId: "3", displayName: "Kim" },
   note: "Pizza",
 };
 
@@ -98,7 +98,7 @@ let addAnswer: [number, unknown];
 let changeAnswer: [number, unknown];
 /** Why the backend refuses every range, if it does. */
 let refusal: string | undefined;
-/** The spendings the backend received. */
+/** The entries the backend received. */
 let added: unknown[];
 /** The other changes the backend received. */
 let changes: { request: string; body?: unknown }[];
@@ -125,7 +125,7 @@ beforeEach(async () => {
         role: "MEMBER",
       },
     },
-    "/api/v1/households/9/spendings/recent": [GROCERIES, PARCEL],
+    "/api/v1/households/9/entries/recent": [GROCERIES, PARCEL],
     // As PostgreSQL sorts them.
     "/api/v1/households/9/categories": [
       { id: "c1", name: "Продукти", archived: false },
@@ -144,7 +144,7 @@ beforeEach(async () => {
         currency: "USD",
         rate: "41.25",
         direction: "TO_BASE",
-        spentOn: "2026-12-12",
+        date: "2026-12-12",
       },
     ],
     "/api/v1/households/9/members": [
@@ -170,7 +170,7 @@ beforeEach(async () => {
         answer = [401, {}];
       } else if (
         `${request.method} ${request.url}` ===
-        "POST /api/v1/households/9/spendings"
+        "POST /api/v1/households/9/entries"
       ) {
         added.push(JSON.parse(body));
         answer = addAnswer;
@@ -215,7 +215,7 @@ function entries() {
     .map((item) => item.textContent.replace(/\s/g, " "));
 }
 
-test("home lists the spendings as the backend sorts them, in the formats of the language", async () => {
+test("home lists the entries as the backend sorts them, in the formats of the language", async () => {
   await renderPage(home());
   expect(entries()).toEqual([
     "GroceriesSam · 20 DecUAH 1,234.50",
@@ -223,13 +223,13 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   ]);
   expect(
     screen.getByRole("link", { name: /Groceries/ }).getAttribute("href"),
-  ).toBe("/spendings/00000000-0000-7000-8000-000000000002");
+  ).toBe("/entries/00000000-0000-7000-8000-000000000002");
   expect(
     screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
-  ).toBe("/spendings/new");
+  ).toBe("/entries/new");
   expect(
     screen.getByRole("link", { name: "All spendings" }).getAttribute("href"),
-  ).toBe("/spendings");
+  ).toBe("/entries");
   cleanup();
 
   await renderPage(home(), "uk");
@@ -241,20 +241,20 @@ test("home lists the spendings as the backend sorts them, in the formats of the 
   ]);
 });
 
-test("home shows the exact amount, and that there are no spendings yet", async () => {
-  answers["/api/v1/households/9/spendings/recent"] = [
+test("home shows the exact amount, and that there are no entries yet", async () => {
+  answers["/api/v1/households/9/entries/recent"] = [
     { ...GROCERIES, baseAmount: "999999999999.999" },
   ];
   await renderPage(home());
   expect(entries()[0]).toContain("UAH 999,999,999,999.999");
   cleanup();
 
-  answers["/api/v1/households/9/spendings/recent"] = [];
+  answers["/api/v1/households/9/entries/recent"] = [];
   await renderPage(home());
   expect(screen.getByText("No spendings yet.")).toBeDefined();
 });
 
-test("home confirms a spending from its list once", async () => {
+test("home confirms an entry from its list once", async () => {
   window.history.replaceState(null, "", "/?added=00000000-0000-7000-8000-000000000002");
   await renderPage(home("00000000-0000-7000-8000-000000000002"));
   expect(screen.getByRole("status").textContent.replace(/\s/g, " ")).toBe(
@@ -272,18 +272,18 @@ test("home confirms a spending from its list once", async () => {
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-function list(params: Awaited<Parameters<typeof SpendingsPage>[0]["searchParams"]>) {
-  return () => SpendingsPage({ searchParams: Promise.resolve(params) });
+function list(params: Awaited<Parameters<typeof EntriesPage>[0]["searchParams"]>) {
+  return () => EntriesPage({ searchParams: Promise.resolve(params) });
 }
 
 /** What the backend answers for a range, with the filters if there are any. The total and the number are its own, whatever the entries are. */
 function answerRange(
   range: string,
-  spendings: unknown[],
-  { limit = 200, interval = "DAY", total = "0.00", count = spendings.length } = {},
+  entries: unknown[],
+  { limit = 200, interval = "DAY", total = "0.00", count = entries.length } = {},
 ) {
-  const path = "/api/v1/households/9/spendings";
-  answers[`${path}?${range}&limit=${limit}`] = spendings;
+  const path = "/api/v1/households/9/entries";
+  answers[`${path}?${range}&limit=${limit}`] = entries;
   answers[`${path}/summary?${range}&interval=${interval}`] = {
     total,
     count,
@@ -300,20 +300,20 @@ function arrows() {
 }
 
 test("a month is grouped by day, in the formats of the language", async () => {
-  const spendings = [
-    { ...GROCERIES, spentOn: "2026-02-20" },
+  const ofFebruary = [
+    { ...GROCERIES, date: "2026-02-20" },
     {
       ...GROCERIES,
       id: "s3",
-      spentOn: "2026-02-20",
+      date: "2026-02-20",
       amount: "100.00",
       currency: "USD",
       baseAmount: "4125.00",
       note: "Pizza",
     },
-    { ...PARCEL, spentOn: "2026-02-01" },
+    { ...PARCEL, date: "2026-02-01" },
   ];
-  answerRange("from=2026-02-01&to=2026-02-28", spendings, { total: "5367.50" });
+  answerRange("from=2026-02-01&to=2026-02-28", ofFebruary, { total: "5367.50" });
   await renderPage(list({ month: "2026-02" }));
   expect(screen.getByText(/5,367\.50/)).toBeDefined();
   expect(screen.getByText("3 spendings")).toBeDefined();
@@ -337,10 +337,10 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ]);
   expect(
     screen.getByRole("link", { name: "1 Feb 2026" }).getAttribute("href"),
-  ).toBe("/spendings/s1");
+  ).toBe("/entries/s1");
   expect(arrows()).toEqual([
-    "/spendings?month=2026-01",
-    "/spendings?month=2026-03",
+    "/entries?month=2026-01",
+    "/entries?month=2026-03",
   ]);
   cleanup();
 
@@ -373,13 +373,13 @@ test("the arrows follow the clock, without asking the backend for other months",
   answerRange("from=2026-12-01&to=2026-12-31", []);
   await renderPage(list({ month: "2026-12" }));
   expect(screen.getByText("No spendings in this month.")).toBeDefined();
-  expect(arrows()).toEqual(["/spendings?month=2026-11", undefined]);
+  expect(arrows()).toEqual(["/entries?month=2026-11", undefined]);
   cleanup();
 
   answerRange("from=2025-01-01&to=2025-12-31", [], { interval: "MONTH" });
   await renderPage(list({ year: "2025" }));
   expect(headings()).toEqual(["2025"]);
-  expect(arrows()).toEqual(["/spendings?year=2024", "/spendings?year=2026"]);
+  expect(arrows()).toEqual(["/entries?year=2024", "/entries?year=2026"]);
 });
 
 test("a range of several years shows its dates and the years of the days, without arrows", async () => {
@@ -407,7 +407,7 @@ test("Show more adds 200 entries as long as there are others", async () => {
   // One entry stands for all of them, because only the number counts.
   answerRange(month, [GROCERIES], { count: 401 });
   await renderPage(list({ month: "2026-12" }));
-  expect(more()).toBe("/spendings?month=2026-12&limit=400");
+  expect(more()).toBe("/entries?month=2026-12&limit=400");
   expect(screen.getByText("401 spendings")).toBeDefined();
   cleanup();
 
@@ -419,7 +419,7 @@ test("Show more adds 200 entries as long as there are others", async () => {
   // Anything else in the address counts as the first 200.
   for (const limit of ["0", "250", "2000000000", ["400"]]) {
     await renderPage(list({ month: "2026-12", limit }));
-    expect(more()).toBe("/spendings?month=2026-12&limit=400");
+    expect(more()).toBe("/entries?month=2026-12&limit=400");
     cleanup();
   }
 });
@@ -435,7 +435,7 @@ test("filters are named, and apply to the total and the entries", async () => {
     { userId: sam, displayName: "Sam", username: "sam", role: "OWNER", active: false },
   ];
   const month = "from=2026-11-01&to=2026-11-30";
-  answerRange(`${month}&categoryId=${food}&paidBy=${sam}`, [GROCERIES], {
+  answerRange(`${month}&categoryId=${food}&memberId=${sam}`, [GROCERIES], {
     total: "1234.50",
     count: 201,
   });
@@ -447,13 +447,13 @@ test("filters are named, and apply to the total and the entries", async () => {
   expect(entries()).toHaveLength(1);
   const filters = `category=${food}&member=${sam}`;
   expect(arrows()).toEqual([
-    `/spendings?month=2026-10&${filters}`,
-    `/spendings?month=2026-12&${filters}`,
+    `/entries?month=2026-10&${filters}`,
+    `/entries?month=2026-12&${filters}`,
   ]);
   const href = (name: string) =>
     screen.getByRole("link", { name }).getAttribute("href");
-  expect(href("Show more")).toBe(`/spendings?month=2026-11&${filters}&limit=400`);
-  expect(href("Remove filters")).toBe("/spendings?month=2026-11");
+  expect(href("Show more")).toBe(`/entries?month=2026-11&${filters}&limit=400`);
+  expect(href("Remove filters")).toBe("/entries?month=2026-11");
   cleanup();
 
   answerRange(`${month}&withoutCategory=true`, [PARCEL]);
@@ -463,7 +463,7 @@ test("filters are named, and apply to the total and the entries", async () => {
   cleanup();
 
   // The household has no such category or member, so nothing matches.
-  answerRange(`${month}&categoryId=${unknown}&paidBy=${unknown}`, []);
+  answerRange(`${month}&categoryId=${unknown}&memberId=${unknown}`, []);
   await renderPage(list({ month: "2026-11", category: unknown, member: unknown }));
   expect(screen.getByText("Unknown category · Unknown member")).toBeDefined();
   expect(screen.getByText("No spendings in this month.")).toBeDefined();
@@ -486,13 +486,13 @@ test("a range the backend refuses shows the reason", async () => {
 test("without a valid period, the current month opens", async () => {
   for (const params of [{}, { month: "2026-13" }]) {
     await expect(list(params)()).rejects.toThrow(
-      "Redirect to /spendings?month=2026-12",
+      "Redirect to /entries?month=2026-12",
     );
   }
 });
 
 test("the form is prefilled and offers only active categories and members", async () => {
-  await renderPage(AddSpendingPage, "uk");
+  await renderPage(AddEntryPage, "uk");
 
   const amount = screen.getByLabelText<HTMLInputElement>("Сума");
   expect(document.activeElement).toBe(amount);
@@ -504,9 +504,9 @@ test("the form is prefilled and offers only active categories and members", asyn
   expect(screen.getByLabelText<HTMLInputElement>("Дата").value).toBe(
     "2026-12-24",
   );
-  const paidBy = screen.getByLabelText<HTMLSelectElement>("Хто заплатив");
-  expect(paidBy.value).toBe("2");
-  expect([...paidBy.options].map((option) => option.text)).toEqual([
+  const member = screen.getByLabelText<HTMLSelectElement>("Хто заплатив");
+  expect(member.value).toBe("2");
+  expect([...member.options].map((option) => option.text)).toEqual([
     "Sam",
     "Alex",
   ]);
@@ -528,7 +528,7 @@ function currency(label = "Currency") {
 }
 
 test("the search finds a part of the code or of the name in the chosen language", async () => {
-  await renderPage(AddSpendingPage, "uk");
+  await renderPage(AddEntryPage, "uk");
   await openCurrencies("Валюта");
   searchCurrency("us");
   expect(offeredCurrencies()).toEqual(["USD – долар США"]);
@@ -562,10 +562,10 @@ test("the form offers a base currency that has left the list, but no other such 
       currency: "HRK",
       rate: "0.26",
       direction: "TO_BASE",
-      spentOn: "2022-12-12",
+      date: "2022-12-12",
     },
   ];
-  await renderPage(AddSpendingPage);
+  await renderPage(AddEntryPage);
   expect(await currencies()).toEqual(["BGN", "CZK", "EUR", "JPY", "UAH", "USD"]);
 
   await chooseCurrency("Currency", "CZK");
@@ -575,7 +575,7 @@ test("the form offers a base currency that has left the list, but no other such 
 });
 
 test("a foreign currency starts with the last rate, which switching the direction clears", async () => {
-  await renderPage(AddSpendingPage, "uk");
+  await renderPage(AddEntryPage, "uk");
   enter("Сума", "100");
   await chooseCurrency("Валюта", "USD");
   const rate = () => screen.getByLabelText<HTMLInputElement>(/^Курс/);
@@ -619,7 +619,7 @@ function preview() {
 test("what was entered before React runs counts", async () => {
   const form = (
     <NextIntlClientProvider locale="en" messages={en}>
-      {await AddSpendingPage()}
+      {await AddEntryPage()}
     </NextIntlClientProvider>
   );
   const container = document.createElement("div");
@@ -633,7 +633,7 @@ test("what was entered before React runs counts", async () => {
   expect(preview()).toBe("= UAH 4,125.00");
 });
 
-test("a foreign spending is sent with its rate, and a refused one stays as entered", async () => {
+test("a foreign entry is sent with its rate, and a refused one stays as entered", async () => {
   addAnswer = [400, { detail: "A reason." }];
   // The next one in this currency starts with the direction used last.
   answers["/api/v1/households/9/exchange-rates"] = [
@@ -641,10 +641,10 @@ test("a foreign spending is sent with its rate, and a refused one stays as enter
       currency: "CZK",
       rate: "0.6",
       direction: "FROM_BASE",
-      spentOn: "2026-12-12",
+      date: "2026-12-12",
     },
   ];
-  await renderPage(AddSpendingPage);
+  await renderPage(AddEntryPage);
   enter("Amount", "1000");
   await chooseCurrency("Currency", "CZK");
   expect(
@@ -661,8 +661,8 @@ test("a foreign spending is sent with its rate, and a refused one stays as enter
     exchangeRate: "0.59",
     rateDirection: "FROM_BASE",
     note: "Pizza",
-    spentOn: "2026-12-24",
-    paidBy: "2",
+    date: "2026-12-24",
+    memberId: "2",
   };
   expect(added).toEqual([sent]);
   expect(shown()).toEqual(["1000", "Pizza", "2026-12-24", "2"]);
@@ -673,7 +673,7 @@ test("a foreign spending is sent with its rate, and a refused one stays as enter
 });
 
 test("a form left open overnight moves on to the new day, but keeps a chosen one", async () => {
-  await renderPage(AddSpendingPage);
+  await renderPage(AddEntryPage);
   const date = screen.getByLabelText<HTMLInputElement>("Date");
   vi.setSystemTime(new Date("2026-12-24T22:30Z"));
   act(() => void document.dispatchEvent(new Event("visibilitychange")));
@@ -700,9 +700,9 @@ function shown() {
   );
 }
 
-test("a refused spending shows the reason and keeps what was entered", async () => {
+test("a refused entry shows the reason and keeps what was entered", async () => {
   addAnswer = [400, { detail: "Choose a category or add a note." }];
-  await renderPage(AddSpendingPage);
+  await renderPage(AddEntryPage);
   const category = screen.getByRole("button", { name: "Їжа" });
   fireEvent.click(category);
   fireEvent.click(category);
@@ -714,8 +714,8 @@ test("a refused spending shows the reason and keeps what was entered", async () 
       amount: "43.10",
       currency: "UAH",
       note: "",
-      spentOn: "2026-12-24",
-      paidBy: "2",
+      date: "2026-12-24",
+      memberId: "2",
     },
   ]);
 
@@ -733,8 +733,8 @@ test("a refused spending shows the reason and keeps what was entered", async () 
     currency: "UAH",
     categoryId: "c3",
     note: "Pizza",
-    spentOn: "2026-12-01",
-    paidBy: "1",
+    date: "2026-12-01",
+    memberId: "1",
   });
   expect(shown()).toEqual(["1,234,567", "Pizza", "2026-12-01", "1"]);
   expect(category.getAttribute("aria-pressed")).toBe("true");
@@ -742,7 +742,7 @@ test("a refused spending shows the reason and keeps what was entered", async () 
 
 test("after Save and add another, only the amount and note are cleared", async () => {
   const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  await renderPage(AddSpendingPage);
+  await renderPage(AddEntryPage);
   const category = screen.getByRole("button", { name: "Їжа" });
   const rate = () => screen.getByLabelText<HTMLInputElement>("Rate: 1 USD in UAH").value;
   const saveAndAddAnother = () =>
@@ -779,11 +779,11 @@ test("after Save and add another, only the amount and note are cleared", async (
     currency: "USD",
     exchangeRate: "42.5",
     rateDirection: "TO_BASE",
-    paidBy: "1",
+    memberId: "1",
   };
   expect(added).toEqual([
-    { ...kept, amount: "100", categoryId: "c3", note: "Pizza", spentOn: "2026-12-24" },
-    { ...kept, amount: "7", note: "Tea", spentOn: "2026-12-25" },
+    { ...kept, amount: "100", categoryId: "c3", note: "Pizza", date: "2026-12-24" },
+    { ...kept, amount: "7", note: "Tea", date: "2026-12-25" },
   ]);
   expect(shown()).toEqual(["7", "Tea", "2026-12-25", "1"]);
   expect(rate()).toBe("42,5");
@@ -791,11 +791,11 @@ test("after Save and add another, only the amount and note are cleared", async (
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-test("what others change meanwhile doesn't replace the kept rate, or the payer unnoticed", async () => {
+test("what others change meanwhile doesn't replace the kept rate, or the member unnoticed", async () => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const members = answers["/api/v1/households/9/members"] as { active: boolean }[];
   members[2].active = true;
-  const { rerender } = await renderPage(AddSpendingPage);
+  const { rerender } = await renderPage(AddEntryPage);
   enter("Amount", "100");
   await chooseCurrency("Currency", "USD");
   enter("Paid by", "3");
@@ -805,11 +805,11 @@ test("what others change meanwhile doesn't replace the kept rate, or the payer u
   // Next.js then renders the page again with the current data.
   members[2].active = false;
   answers["/api/v1/households/9/exchange-rates"] = [
-    { currency: "USD", rate: "0.02", direction: "FROM_BASE", spentOn: "2026-12-24" },
+    { currency: "USD", rate: "0.02", direction: "FROM_BASE", date: "2026-12-24" },
   ];
   rerender(
     <NextIntlClientProvider locale="en" messages={en}>
-      {await AddSpendingPage()}
+      {await AddEntryPage()}
     </NextIntlClientProvider>,
   );
   expect(
@@ -820,8 +820,8 @@ test("what others change meanwhile doesn't replace the kept rate, or the payer u
   expect(shown()).toEqual(["", "", "2026-12-24", "2"]);
 });
 
-test("over a lost connection the values stay, and the spending may have been saved", async () => {
-  await renderPage(AddSpendingPage);
+test("over a lost connection the values stay, and the entry may have been saved", async () => {
+  await renderPage(AddEntryPage);
   enter("Amount", "5");
   enter("Note", "Pizza");
   enter("Paid by", "1");
@@ -842,33 +842,33 @@ test("over a lost connection the values stay, and the spending may have been sav
 });
 
 test("saving leads home, and a failure says what may have happened", async () => {
-  const spending = {
+  const entry = {
     amount: "5",
     currency: "UAH",
     note: "Pizza",
-    spentOn: "2026-12-24",
-    paidBy: "2",
+    date: "2026-12-24",
+    memberId: "2",
   };
-  await expect(addSpending("9", spending)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
+  await expect(addEntry("9", entry)).rejects.toThrow("Redirect to /?added=00000000-0000-7000-8000-000000000002");
   addAnswer = [401, {}];
-  await expect(addSpending("9", spending)).rejects.toThrow("Redirect to /sign-in");
+  await expect(addEntry("9", entry)).rejects.toThrow("Redirect to /sign-in");
   addAnswer = [404, { detail: "The reason." }];
-  expect(await addSpending("9", spending)).toEqual({ error: "The reason." });
+  expect(await addEntry("9", entry)).toEqual({ error: "The reason." });
   addAnswer = [500, {}];
-  expect(await addSpending("9", spending)).toEqual({
+  expect(await addEntry("9", entry)).toEqual({
     error: expect.stringContaining("may have been saved anyway"),
   });
 });
 
-function edit(spending: { id: string }) {
-  answers[`/api/v1/households/9/spendings/${spending.id}`] = spending;
-  return () => EditSpendingPage({ params: Promise.resolve({ id: spending.id }) });
+function edit(entry: { id: string }) {
+  answers[`/api/v1/households/9/entries/${entry.id}`] = entry;
+  return () => EditEntryPage({ params: Promise.resolve({ id: entry.id }) });
 }
 
 test("editing starts with the stored values, also those no longer on offer, and sends them unchanged", async () => {
   // A newer rate in the same currency must not replace the stored one.
   answers["/api/v1/households/9/exchange-rates"] = [
-    { currency: "HRK", rate: "9", direction: "TO_BASE", spentOn: "2026-12-12" },
+    { currency: "HRK", rate: "9", direction: "TO_BASE", date: "2026-12-12" },
   ];
   changeAnswer = [400, { detail: "A reason." }];
   await renderPage(edit(FOREIGN), "uk");
@@ -916,7 +916,7 @@ test("editing starts with the stored values, also those no longer on offer, and 
   await screen.findByText("A reason.");
   expect(changes).toEqual([
     {
-      request: "PUT /api/v1/households/9/spendings/00000000-0000-7000-8000-000000000004",
+      request: "PUT /api/v1/households/9/entries/00000000-0000-7000-8000-000000000004",
       body: {
         amount: "1000.50",
         currency: "HRK",
@@ -924,8 +924,8 @@ test("editing starts with the stored values, also those no longer on offer, and 
         rateDirection: "FROM_BASE",
         categoryId: "c2",
         note: "Pasta",
-        spentOn: "2025-02-03",
-        paidBy: "3",
+        date: "2025-02-03",
+        memberId: "3",
       },
     },
   ]);
@@ -941,35 +941,35 @@ test("deleting asks first, and a failure says what may have happened", async () 
 
   fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
   await dialog.findByText(/may have been deleted anyway/);
-  expect(changes).toEqual([{ request: "DELETE /api/v1/households/9/spendings/00000000-0000-7000-8000-000000000002" }]);
+  expect(changes).toEqual([{ request: "DELETE /api/v1/households/9/entries/00000000-0000-7000-8000-000000000002" }]);
 });
 
-test("changing and deleting lead to the month of the spending", async () => {
-  const spending = {
+test("changing and deleting lead to the month of the entry", async () => {
+  const entry = {
     amount: "5",
     currency: "UAH",
     note: "Pizza",
-    spentOn: "2025-02-03",
-    paidBy: "2",
+    date: "2025-02-03",
+    memberId: "2",
   };
-  const toMonth = "Redirect to /spendings?month=2025-02";
-  await expect(changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow(toMonth);
+  const toMonth = "Redirect to /entries?month=2025-02";
+  await expect(changeEntry("9", "00000000-0000-7000-8000-000000000004", entry)).rejects.toThrow(toMonth);
   changeAnswer = [404, { detail: "Your household has no such spending." }];
-  expect(await changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).toEqual({
+  expect(await changeEntry("9", "00000000-0000-7000-8000-000000000004", entry)).toEqual({
     error: "Your household has no such spending.",
   });
   // Someone else was faster, or the first answer was lost.
-  await expect(deleteSpending("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
+  await expect(deleteEntry("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);
   changeAnswer = [401, {}];
-  await expect(changeSpending("9", "00000000-0000-7000-8000-000000000004", spending)).rejects.toThrow("/sign-in");
-  await expect(deleteSpending("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
+  await expect(changeEntry("9", "00000000-0000-7000-8000-000000000004", entry)).rejects.toThrow("/sign-in");
+  await expect(deleteEntry("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow("/sign-in");
 });
 
-test("a spending that is gone is not found", async () => {
+test("an entry that is gone is not found", async () => {
   // The backend has a list at this address.
-  answers["/api/v1/households/9/spendings/recent"] = [GROCERIES];
+  answers["/api/v1/households/9/entries/recent"] = [GROCERIES];
   for (const id of [GROCERIES.id, "recent"]) {
-    const page = EditSpendingPage({ params: Promise.resolve({ id }) });
+    const page = EditEntryPage({ params: Promise.resolve({ id }) });
     await expect(page).rejects.toThrow("Not found");
   }
 });

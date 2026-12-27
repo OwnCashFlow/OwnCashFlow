@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import type { SpendingResponse } from "@/api/generated";
+import type { EntryResponse } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import type { RateDirection } from "./money";
 import { monthOf, type Month } from "./month";
 import { pathOfPeriod } from "./period";
 
 /** As entered, except that the numbers have a decimal point. */
-export type EnteredSpending = {
+export type EnteredEntry = {
   amount: string;
   currency: string;
   /** Only for a foreign currency. */
@@ -19,24 +19,24 @@ export type EnteredSpending = {
   rateDirection?: RateDirection;
   categoryId?: string;
   note: string;
-  spentOn: string;
-  paidBy: string;
+  date: string;
+  memberId: string;
 };
 
 /**
  * Leads to the home page, which confirms what was saved, and returns only when that failed.
- * With addAnother, the person stays on the form, and it returns the new spending to confirm there.
+ * With addAnother, the person stays on the form, and it returns the new entry to confirm there.
  */
-export async function addSpending(
+export async function addEntry(
   householdId: string,
-  spending: EnteredSpending,
+  entry: EnteredEntry,
   addAnother = false,
-): Promise<{ added: SpendingResponse } | { error: string }> {
-  const { data, error, response } = await api.addSpending({
+): Promise<{ added: EntryResponse } | { error: string }> {
+  const { data, error, response } = await api.addEntry({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    body: spending,
+    body: entry,
   });
   if (data) {
     // The browser may have kept the home page and the lists without the new entry.
@@ -56,31 +56,31 @@ export async function addSpending(
     return { error: error.detail };
   }
   console.error(
-    "Adding a spending at the backend failed:",
+    "Adding an entry at the backend failed:",
     response?.status,
     error,
   );
   return {
-    // The answer may have been lost after the spending was saved.
+    // The answer may have been lost after the entry was saved.
     error:
       "The server is unavailable. The spending may have been saved anyway. If you save it again, check the home page for a duplicate.",
   };
 }
 
-/** Leads to the month of the spending. Returns only when saving failed. */
-export async function changeSpending(
+/** Leads to the month of the entry. Returns only when saving failed. */
+export async function changeEntry(
   householdId: string,
   id: string,
-  spending: EnteredSpending,
+  entry: EnteredEntry,
 ): Promise<{ error: string }> {
-  const { data, error, response } = await api.changeSpending({
+  const { data, error, response } = await api.changeEntry({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId, id },
-    body: spending,
+    body: entry,
   });
   if (data) {
-    leaveFor(monthOf(data.spentOn));
+    leaveFor(monthOf(data.date));
   }
   if (response?.status === 401) {
     redirect("/sign-in");
@@ -90,7 +90,7 @@ export async function changeSpending(
     return { error: error.detail };
   }
   console.error(
-    "Changing a spending at the backend failed:",
+    "Changing an entry at the backend failed:",
     response?.status,
     error,
   );
@@ -101,13 +101,13 @@ export async function changeSpending(
   };
 }
 
-/** Leads to the month, which is that of the spending. Returns only when deleting failed. */
-export async function deleteSpending(
+/** Leads to the month, which is that of the entry. Returns only when deleting failed. */
+export async function deleteEntry(
   householdId: string,
   id: string,
   month: Month,
 ): Promise<{ error: string }> {
-  const { error, response } = await api.deleteSpending({
+  const { error, response } = await api.deleteEntry({
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId, id },
@@ -120,7 +120,7 @@ export async function deleteSpending(
     redirect("/sign-in");
   }
   console.error(
-    "Deleting a spending at the backend failed:",
+    "Deleting an entry at the backend failed:",
     response?.status,
     error,
   );
@@ -135,7 +135,7 @@ function leaveFor(month: Month): never {
   revalidatePath("/", "layout");
   // Going back must not lead to the form again.
   redirect(
-    pathOfPeriod("/spendings", { unit: "month", value: month }),
+    pathOfPeriod("/entries", { unit: "month", value: month }),
     RedirectType.replace,
   );
 }

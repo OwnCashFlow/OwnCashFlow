@@ -2,7 +2,7 @@ import type { SummaryData } from "@/api/generated";
 import { withFilters, type Filters } from "./filters";
 import { addMonths, currentMonth, daysOf, isMonth, monthOf } from "./month";
 
-/** What the analysis and the list of spendings show. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
+/** What the analysis and the list of entries show. The values are as in the address, such as "2026-12", "2026" or "2026-12-20". */
 export type Period =
   | { unit: "month" | "year"; value: string }
   | CustomPeriod;
@@ -21,7 +21,7 @@ export type PeriodParams = {
   to?: string | string[];
 };
 
-/** The backend accepts no spendings before 2000. */
+/** The backend accepts no entries before 2000. */
 const YEAR = /^20\d\d$/;
 
 /** Undefined if the address has no valid period. */
@@ -45,9 +45,9 @@ export function currentPeriod(): Period {
 }
 
 /** The pages that read a period from their address. */
-export type PeriodPage = "/analysis" | "/spendings";
+export type PeriodPage = "/analysis" | "/entries";
 
-/** The address of a page for a period, with all spendings or only those that match the filters. */
+/** The address of a page for a period, with all entries or only those that match the filters. */
 export function pathOfPeriod(
   page: PeriodPage,
   period: Period,
@@ -92,7 +92,7 @@ export function previousPeriod(period: Period): Period | undefined {
 }
 
 /**
- * Undefined if it starts later than tomorrow, because the backend accepts no spendings after that day.
+ * Undefined if it starts later than tomorrow, because the backend accepts no entries after that day.
  * Also undefined for a custom range.
  */
 export function nextPeriod(period: Period): Period | undefined {
@@ -100,7 +100,7 @@ export function nextPeriod(period: Period): Period | undefined {
   return next && rangeOf(next).from <= tomorrow() ? next : undefined;
 }
 
-/** The year of the last day, or the current one if the backend accepts no spendings in that year. */
+/** The year of the last day, or the current one if the backend accepts no entries in that year. */
 export function toYear(period: Period): Period {
   return (
     periodIn({ year: rangeOf(period).to.slice(0, 4) }) ?? {

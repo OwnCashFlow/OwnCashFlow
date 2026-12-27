@@ -1,14 +1,14 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { PeriodTotalResponse } from "@/api/generated";
-import { columnHeights } from "@/spendings/column-heights";
+import { columnHeights } from "@/entries/column-heights";
 import {
   formatAmount,
   formatColumn,
   formatMonth,
   formatWeekday,
-} from "@/spendings/format";
-import { monthOf } from "@/spendings/month";
-import { intervalOf, rangeOf, type Period } from "@/spendings/period";
+} from "@/entries/format";
+import { monthOf } from "@/entries/month";
+import { intervalOf, rangeOf, type Period } from "@/entries/period";
 import { OverTimeChart } from "./over-time-chart";
 
 type Props = {

@@ -23,8 +23,8 @@ test("the logo leads home, and the menu leads to the pages and signs out", async
 
   const home = await screen.findByRole("menuitem", { name: "Home" });
   expect(home.getAttribute("href")).toBe("/");
-  const spendings = screen.getByRole("menuitem", { name: "Spendings" });
-  expect(spendings.getAttribute("href")).toBe("/spendings");
+  const entries = screen.getByRole("menuitem", { name: "Spendings" });
+  expect(entries.getAttribute("href")).toBe("/entries");
   const analysis = screen.getByRole("menuitem", { name: "Analysis" });
   expect(analysis.getAttribute("href")).toBe("/analysis");
   const categories = screen.getByRole("menuitem", { name: "Categories" });
@@ -70,13 +70,13 @@ test("the links for a PC lead to the pages and mark the one being shown", () => 
 
   expect(linksAt("/")).toEqual([
     ["Home", "/", "page"],
-    ["Spendings", "/spendings", null],
+    ["Spendings", "/entries", null],
     ["Analysis", "/analysis", null],
     ["Categories", "/categories", null],
     ["Members", "/members", null],
   ]);
   const marked = (path: string) => linksAt(path).filter(([, , mark]) => mark);
-  expect(marked("/spendings")).toEqual([["Spendings", "/spendings", "page"]]);
-  expect(marked("/spendings/new")).toEqual([["Spendings", "/spendings", "true"]]);
+  expect(marked("/entries")).toEqual([["Spendings", "/entries", "page"]]);
+  expect(marked("/entries/new")).toEqual([["Spendings", "/entries", "true"]]);
   expect(marked("/account")).toEqual([]);
 });

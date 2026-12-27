@@ -3,16 +3,16 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import type { Filters } from "@/spendings/filters";
-import { formatPeriod } from "@/spendings/format";
+import type { Filters } from "@/entries/filters";
+import { formatPeriod } from "@/entries/format";
 import {
   nextPeriod,
   pathOfPeriod,
   previousPeriod,
   type Period,
   type PeriodPage,
-} from "@/spendings/period";
+} from "@/entries/period";
+import { cn } from "@/lib/utils";
 
 type Props = {
   /** Where the arrows lead. */

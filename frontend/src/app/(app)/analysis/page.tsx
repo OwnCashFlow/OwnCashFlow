@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { requireSession } from "@/session/session";
-import { filtersIn, type FilterParams } from "@/spendings/filters";
+import { fetchSummary } from "@/entries/entries";
+import { filtersIn, type FilterParams } from "@/entries/filters";
 import {
   currentPeriod,
   pathOfPeriod,
@@ -11,8 +11,8 @@ import {
   toMonth,
   toYear,
   type PeriodParams,
-} from "@/spendings/period";
-import { fetchSummary } from "@/spendings/spendings";
+} from "@/entries/period";
+import { requireSession } from "@/session/session";
 import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
@@ -31,7 +31,7 @@ type Props = {
   searchParams: Promise<PeriodParams & FilterParams>;
 };
 
-/** Where the money of the period in the address went, for the spendings that match its filters. Without a valid period, it leads to the current month. */
+/** Where the money of the period in the address went, for the entries that match its filters. Without a valid period, it leads to the current month. */
 export default async function AnalysisPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const params = await searchParams;

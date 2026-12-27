@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { SpendingResponse } from "@/api/generated";
+import type { EntryResponse } from "@/api/generated";
 import {
   Table,
   TableBody,
@@ -9,17 +9,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatAmount, formatDay } from "@/spendings/format";
+import { formatAmount, formatDay } from "@/entries/format";
 
 type Props = {
-  spendings: SpendingResponse[];
+  entries: EntryResponse[];
   baseCurrency: string;
 };
 
-/** The spendings on a PC, in the order of the backend. A click anywhere in a row opens it for editing. */
-export function SpendingTable({ spendings, baseCurrency }: Props) {
+/** The entries on a PC, in the order of the backend. A click anywhere in a row opens it for editing. */
+export function EntryTable({ entries, baseCurrency }: Props) {
   const language = useLocale();
-  const t = useTranslations("spendings");
+  const t = useTranslations("entries");
 
   return (
     // The note has no width, so it gets the space the others leave. Amounts never wrap: large ones widen
@@ -36,34 +36,34 @@ export function SpendingTable({ spendings, baseCurrency }: Props) {
         </TableRow>
       </TableHeader>
       <TableBody className="[&_td]:align-top">
-        {spendings.map((spending) => (
+        {entries.map((entry) => (
           // The link in it is stretched over the whole row.
-          <TableRow key={spending.id} className="relative">
+          <TableRow key={entry.id} className="relative">
             <TableCell>
               <Link
-                href={`/spendings/${spending.id}`}
+                href={`/entries/${entry.id}`}
                 // Most entries are never opened, so nothing is loaded ahead.
                 prefetch={false}
                 className="outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
               >
-                {formatDay(spending.spentOn, language, true)}
+                {formatDay(entry.date, language, true)}
               </Link>
             </TableCell>
             <TableCell className="font-medium wrap-anywhere whitespace-normal">
-              {spending.category?.name ?? t("noCategory")}
+              {entry.category?.name ?? t("noCategory")}
             </TableCell>
             <TableCell className="wrap-anywhere whitespace-normal">
-              {spending.note}
+              {entry.note}
             </TableCell>
             <TableCell className="wrap-anywhere whitespace-normal">
-              {spending.paidBy.displayName}
+              {entry.member.displayName}
             </TableCell>
             <TableCell className="text-right text-muted-foreground tabular-nums">
-              {spending.currency !== baseCurrency &&
-                formatAmount(spending.amount, spending.currency, language)}
+              {entry.currency !== baseCurrency &&
+                formatAmount(entry.amount, entry.currency, language)}
             </TableCell>
             <TableCell className="text-right font-medium tabular-nums">
-              {formatAmount(spending.baseAmount, baseCurrency, language)}
+              {formatAmount(entry.baseAmount, baseCurrency, language)}
             </TableCell>
           </TableRow>
         ))}

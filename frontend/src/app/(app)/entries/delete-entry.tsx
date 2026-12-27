@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { SpendingResponse } from "@/api/generated";
+import type { EntryResponse } from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -16,17 +16,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { deleteSpending } from "@/spendings/actions";
-import { monthOf } from "@/spendings/month";
+import { deleteEntry } from "@/entries/actions";
+import { monthOf } from "@/entries/month";
 import { useRefreshOnLeaving } from "./use-refresh-on-leaving";
 
-/** A button that asks before it deletes the spending. */
-export function DeleteSpending({
+/** A button that asks before it deletes the entry. */
+export function DeleteEntry({
   householdId,
-  spending,
+  entry,
 }: {
   householdId: string;
-  spending: SpendingResponse;
+  entry: EntryResponse;
 }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
@@ -37,10 +37,10 @@ export function DeleteSpending({
   function perform() {
     startTransition(async () => {
       refreshOnLeaving.current = false;
-      const { error } = await deleteSpending(
+      const { error } = await deleteEntry(
         householdId,
-        spending.id,
-        monthOf(spending.spentOn),
+        entry.id,
+        monthOf(entry.date),
       ).catch((error) => {
         // Next.js redirects by throwing.
         unstable_rethrow(error);
@@ -66,7 +66,7 @@ export function DeleteSpending({
           setOpen(true);
         }}
       >
-        {t("deleteSpending.label")}
+        {t("deleteEntry.label")}
       </Button>
       <AlertDialog
         open={open}
@@ -78,9 +78,9 @@ export function DeleteSpending({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("deleteSpending.title")}</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteEntry.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("deleteSpending.description")}
+              {t("deleteEntry.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error && !pending && (
@@ -98,7 +98,7 @@ export function DeleteSpending({
               disabled={pending}
               onClick={perform}
             >
-              {t("deleteSpending.label")}
+              {t("deleteEntry.label")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

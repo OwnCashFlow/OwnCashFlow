@@ -4,8 +4,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AnalysisPage from "@/app/(app)/analysis/page";
 import TablePage from "@/app/(app)/analysis/table/page";
-import type { FilterParams } from "@/spendings/filters";
-import type { PeriodParams } from "@/spendings/period";
+import type { FilterParams } from "@/entries/filters";
+import type { PeriodParams } from "@/entries/period";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 
@@ -79,10 +79,10 @@ beforeEach(async () => {
   isSignedIn = true;
   await startBackend((request: IncomingMessage, response: ServerResponse) => {
     const range = request.url?.match(
-      /^\/api\/v1\/households\/9\/spendings\/summary\?(.*&interval=.*)$/,
+      /^\/api\/v1\/households\/9\/entries\/summary\?(.*&interval=.*)$/,
     )?.[1];
     const ofTable = request.url?.match(
-      /^\/api\/v1\/households\/9\/spendings\/by-month(.*)$/,
+      /^\/api\/v1\/households\/9\/entries\/by-month(.*)$/,
     )?.[1];
     if (range && refusal) {
       response.writeHead(400, { "Content-Type": "application/problem+json" });
@@ -209,8 +209,8 @@ test("a month shows its total and the categories as the backend sorts them", asy
     screen.getByRole("button", { name: "Month" }).getAttribute("aria-pressed"),
   ).toBe("true");
   expect(categoryTargets()).toEqual([
-    "/spendings?month=2026-12&category=c1",
-    "/spendings?month=2026-12&category=none",
+    "/entries?month=2026-12&category=c1",
+    "/entries?month=2026-12&category=none",
   ]);
   // January starts later than tomorrow.
   expect(targets()).toEqual({
@@ -232,7 +232,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
   ]);
 });
 
-test("a year without spendings says so and can still be changed", async () => {
+test("a year without entries says so and can still be changed", async () => {
   summaries["from=2025-01-01&to=2025-12-31&interval=MONTH"] = NOTHING;
   await renderPage(analysis({ year: "2025" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2025");
@@ -291,7 +291,7 @@ test("a range of any length shows its total below the two dates", async () => {
 
 test("filters in the address apply to the total, and stay with every link and other dates", async () => {
   summaries[
-    `from=2026-03-01&to=2026-03-10&categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}&interval=DAY`
+    `from=2026-03-01&to=2026-03-10&categoryId=${HOUSING}&withoutCategory=true&memberId=${SAM}&interval=DAY`
   ] = {
     ...NOTHING,
     total: "620.00",
@@ -310,7 +310,7 @@ test("filters in the address apply to the total, and stay with every link and ot
   );
   expect(screen.getByText("Housing, No category · Sam")).toBeDefined();
   expect(categoryTargets()).toEqual([
-    `/spendings?from=2026-03-01&to=2026-03-10&category=${HOUSING}&member=${SAM}`,
+    `/entries?from=2026-03-01&to=2026-03-10&category=${HOUSING}&member=${SAM}`,
   ]);
   const filters = `category=${HOUSING}&category=none&member=${SAM}`;
   expect(targets()).toEqual({
@@ -381,7 +381,7 @@ test("the dialog starts with the filters of the address and puts the new choice 
 test("beside the results, each click puts the choice in the address at once", async () => {
   const unknown = "00000000-0000-7000-8000-0000000000ff";
   summaries[
-    `from=2025-01-01&to=2025-12-31&categoryId=${HOUSING}&categoryId=${unknown}&paidBy=${SAM}&interval=MONTH`
+    `from=2025-01-01&to=2025-12-31&categoryId=${HOUSING}&categoryId=${unknown}&memberId=${SAM}&interval=MONTH`
   ] = NOTHING;
   await renderPage(
     analysis({ year: "2025", category: [HOUSING, unknown], member: SAM }),
@@ -425,7 +425,7 @@ test("a filter whose results are still loading stays with every link and other d
     "Previous month": `/analysis?month=2026-11&member=${SAM}`,
   });
   expect(categoryTargets()).toEqual([
-    `/spendings?month=2026-12&category=${HOUSING}&member=${SAM}`,
+    `/entries?month=2026-12&category=${HOUSING}&member=${SAM}`,
   ]);
   cleanup();
 
@@ -447,9 +447,9 @@ test("a filter whose results are still loading stays with every link and other d
   tap("Sam");
   await waitFor(() => expect(choices("Paid by")).toEqual(["Alex", "✓ Sam"]));
   expect(targetOf("Housing, 2025: 30.00")).toBe(
-    `/spendings?year=2025&category=${HOUSING}&member=${SAM}`,
+    `/entries?year=2025&category=${HOUSING}&member=${SAM}`,
   );
-  expect(targetOf("Total, 2026: 5.00")).toBe(`/spendings?year=2026&member=${SAM}`);
+  expect(targetOf("Total, 2026: 5.00")).toBe(`/entries?year=2026&member=${SAM}`);
   answer();
 });
 
@@ -469,7 +469,7 @@ test("without a valid period, the current month opens", async () => {
   }
 });
 
-test("the table has a column for every year up to the current one, and leaves cells without spendings empty", async () => {
+test("the table has a column for every year up to the current one, and leaves cells without entries empty", async () => {
   byMonth[""] = {
     total: "999999999999.99",
     years: [
@@ -502,7 +502,7 @@ test("the table has a column for every year up to the current one, and leaves ce
   ]);
   cleanup();
 
-  // A spending dated tomorrow, on the last day of the year.
+  // An entry dated tomorrow, on the last day of the year.
   byMonth[""] = {
     total: "5.00",
     years: [{ year: 2027, amount: "5.00", months: [] }],
@@ -524,7 +524,7 @@ const MONTHS_OF_2026 = [
   "SeptSeptember 2026", "OctOctober 2026", "NovNovember 2026", "DecDecember 2026",
 ];
 
-/** Each category has spendings in one of two years. */
+/** Each category has entries in one of two years. */
 const TWO_YEARS = {
   total: "35.00",
   years: [
@@ -594,34 +594,34 @@ test("invalid years in the address are ignored, the first valid one counts, and 
   expect(window.location.search).toBe("?open=2025");
 });
 
-test("a sum leads to its spendings, also with the filters of the table", async () => {
+test("a sum leads to its entries, also with the filters of the table", async () => {
   byMonth[""] = TWO_YEARS;
   await renderPage(table({}));
   expect(targetOf("Housing, 2025: 30.00")).toBe(
-    `/spendings?year=2025&category=${HOUSING}`,
+    `/entries?year=2025&category=${HOUSING}`,
   );
   expect(targetOf("No category, February 2026: 5.00")).toBe(
-    "/spendings?month=2026-02&category=none",
+    "/entries?month=2026-02&category=none",
   );
-  expect(targetOf("Total, 2026: 5.00")).toBe("/spendings?year=2026");
+  expect(targetOf("Total, 2026: 5.00")).toBe("/entries?year=2026");
   const range = "from=2025-01-01&to=2026-12-31";
   expect(targetOf("Total, 1 Jan 2025 – 31 Dec 2026: 35.00")).toBe(
-    `/spendings?${range}`,
+    `/entries?${range}`,
   );
   cleanup();
 
-  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}`] = TWO_YEARS;
+  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&memberId=${SAM}`] = TWO_YEARS;
   await renderPage(table({ category: [HOUSING, "none"], member: SAM }));
   expect(targetOf("Housing, 1 Jan 2025 – 31 Dec 2026: 30.00")).toBe(
-    `/spendings?${range}&category=${HOUSING}&member=${SAM}`,
+    `/entries?${range}&category=${HOUSING}&member=${SAM}`,
   );
   expect(targetOf("Total, February 2026: 5.00")).toBe(
-    `/spendings?month=2026-02&category=${HOUSING}&category=none&member=${SAM}`,
+    `/entries?month=2026-02&category=${HOUSING}&category=none&member=${SAM}`,
   );
 });
 
 test("the filters of the table stay in the other view, and can be changed when nothing matches", async () => {
-  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&paidBy=${SAM}`] = {
+  byMonth[`?categoryId=${HOUSING}&withoutCategory=true&memberId=${SAM}`] = {
     total: "0.00",
     years: [],
     categories: [],

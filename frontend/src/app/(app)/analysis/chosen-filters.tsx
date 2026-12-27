@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { withFilters, type Filters } from "@/spendings/filters";
+import { withFilters, type Filters } from "@/entries/filters";
 
 type ChosenFilters = {
   /** Those of the last click while its results load, and otherwise those of the address. */

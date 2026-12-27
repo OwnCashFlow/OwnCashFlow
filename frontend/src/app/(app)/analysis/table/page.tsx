@@ -1,9 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { fetchByMonth } from "@/entries/entries";
+import { filtersIn, type FilterParams } from "@/entries/filters";
+import { currentMonth } from "@/entries/month";
+import { currentPeriod } from "@/entries/period";
 import { requireSession } from "@/session/session";
-import { filtersIn, type FilterParams } from "@/spendings/filters";
-import { currentMonth } from "@/spendings/month";
-import { currentPeriod } from "@/spendings/period";
-import { fetchByMonth } from "@/spendings/spendings";
 import { ChosenFilterLine } from "../chosen-filter-line";
 import { FilterDialog } from "../filter-dialog";
 import { FilterPanel } from "../filter-panel";
@@ -16,7 +16,7 @@ type Props = {
   searchParams: Promise<FilterParams>;
 };
 
-/** What each category cost in each year and month, for the spendings that match the filters in the address. */
+/** What each category cost in each year and month, for the entries that match the filters in the address. */
 export default async function TablePage({ searchParams }: Props) {
   const { household } = await requireSession();
   const filters = filtersIn(await searchParams);
@@ -38,7 +38,7 @@ export default async function TablePage({ searchParams }: Props) {
           <FilterDialog filters={filters} choices={choices} />
           {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
           {byMonth.categories.length === 0 ? (
-            <p className="text-muted-foreground">{t("analysis.noSpendings")}</p>
+            <p className="text-muted-foreground">{t("analysis.noEntries")}</p>
           ) : (
             <div className="flex flex-col gap-2">
               <p className="text-muted-foreground">

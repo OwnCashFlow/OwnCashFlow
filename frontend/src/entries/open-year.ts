@@ -1,4 +1,4 @@
-/** The backend accepts no spendings before 2000. */
+/** The backend accepts no entries before 2000. */
 const YEAR = /^20\d\d$/;
 
 /** In place of the year when all are closed, because without any value the current year is open. */

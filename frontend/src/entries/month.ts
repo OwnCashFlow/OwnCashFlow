@@ -1,7 +1,7 @@
 /** A month as in the address, such as "2026-12". */
 export type Month = string;
 
-/** The backend accepts no spendings before 2000. */
+/** The backend accepts no entries before 2000. */
 const MONTH = /^20\d\d-(0[1-9]|1[0-2])$/;
 
 export function isMonth(text: unknown): text is Month {

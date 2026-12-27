@@ -1,26 +1,26 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { SpendingResponse } from "@/api/generated";
+import type { EntryResponse } from "@/api/generated";
 import {
   Item,
   ItemContent,
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { formatAmount, formatDay } from "@/spendings/format";
+import { formatAmount, formatDay } from "@/entries/format";
 
 type Props = {
-  spending: SpendingResponse;
+  entry: EntryResponse;
   baseCurrency: string;
   /** For lists that aren't grouped by day. The note then gets a line of its own. */
   showDay?: boolean;
 };
 
-/** A spending in a list, with the original amount below the converted one. Tapping it opens it for editing. */
-export function SpendingItem({ spending, baseCurrency, showDay }: Props) {
+/** An entry in a list, with the original amount below the converted one. Tapping it opens it for editing. */
+export function EntryItem({ entry, baseCurrency, showDay }: Props) {
   const language = useLocale();
-  const { note } = spending;
-  const t = useTranslations("spendings");
+  const { note } = entry;
+  const t = useTranslations("entries");
 
   return (
     <div role="listitem">
@@ -28,16 +28,16 @@ export function SpendingItem({ spending, baseCurrency, showDay }: Props) {
         variant="outline"
         className="flex-nowrap items-start"
         // Most entries are never opened, so nothing is loaded ahead.
-        render={<Link href={`/spendings/${spending.id}`} prefetch={false} />}
+        render={<Link href={`/entries/${entry.id}`} prefetch={false} />}
       >
         {/* Lets long names wrap instead of pushing the amount out. */}
         <ItemContent className="min-w-0">
           <ItemTitle className="line-clamp-none text-base wrap-anywhere">
-            {spending.category?.name ?? t("noCategory")}
+            {entry.category?.name ?? t("noCategory")}
           </ItemTitle>
           <ItemDescription className="wrap-anywhere">
-            {spending.paidBy.displayName}
-            {showDay && ` · ${formatDay(spending.spentOn, language)}`}
+            {entry.member.displayName}
+            {showDay && ` · ${formatDay(entry.date, language)}`}
             {!showDay && note && ` · ${note}`}
           </ItemDescription>
           {showDay && note && (
@@ -46,11 +46,11 @@ export function SpendingItem({ spending, baseCurrency, showDay }: Props) {
         </ItemContent>
         <div className="flex flex-col items-end gap-1 whitespace-nowrap tabular-nums">
           <span className="text-base font-medium">
-            {formatAmount(spending.baseAmount, baseCurrency, language)}
+            {formatAmount(entry.baseAmount, baseCurrency, language)}
           </span>
-          {spending.currency !== baseCurrency && (
+          {entry.currency !== baseCurrency && (
             <span className="text-muted-foreground">
-              {formatAmount(spending.amount, spending.currency, language)}
+              {formatAmount(entry.amount, entry.currency, language)}
             </span>
           )}
         </div>

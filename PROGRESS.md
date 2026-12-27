@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: migration V1_6 with its test, package `entry`, API, `openapi.json` and the generated client
-- [ ] Frontend: `src/entries/`, pages at `/entries`, end-to-end tests, `docs/REPO_MAP.md`
+- [x] Frontend: `src/entries/`, pages at `/entries`, end-to-end tests, `docs/REPO_MAP.md`
 - [ ] Finish: `/code-review`, all checks, PR description
 
 ## Next step
 
-The frontend, which does not build until then.
+`/code-review`, then the PR description.
 
 ## Notes for the next session
 

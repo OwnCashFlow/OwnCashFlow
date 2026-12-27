@@ -1,10 +1,10 @@
 import type { SummaryData } from "@/api/generated";
 
-/** Which spendings a page shows. Any value matches within a group, and an empty group matches everything. */
+/** Which entries a page shows. Any value matches within a group, and an empty group matches everything. */
 export type Filters = {
-  /** IDs, and NO_CATEGORY for spendings without one. */
+  /** IDs, and NO_CATEGORY for entries without one. */
   categories: string[];
-  /** The IDs of those who paid. */
+  /** The IDs of members. */
   members: string[];
 };
 
@@ -33,7 +33,7 @@ export function filtersIn({ category, member }: FilterParams): Filters {
 }
 
 /** As names and values for an address. */
-export function filterEntries({
+export function filterPairs({
   categories,
   members,
 }: Filters): [keyof FilterParams, string][] {
@@ -48,7 +48,7 @@ export function withFilters(
   path: string,
   filters: Filters = { categories: [], members: [] },
 ): string {
-  const params = new URLSearchParams(filterEntries(filters)).toString();
+  const params = new URLSearchParams(filterPairs(filters)).toString();
   if (!params) {
     return path;
   }
@@ -61,12 +61,12 @@ export function filterQuery({
   members,
 }: Filters): Pick<
   SummaryData["query"],
-  "categoryId" | "withoutCategory" | "paidBy"
+  "categoryId" | "withoutCategory" | "memberId"
 > {
   return {
     categoryId: categories.filter((id) => id !== NO_CATEGORY),
     withoutCategory: categories.includes(NO_CATEGORY) || undefined,
-    paidBy: members,
+    memberId: members,
   };
 }
 
