@@ -416,6 +416,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "SPENDING", "INCOME" ]
+          }
+        }, {
+          "in" : "query",
           "name" : "categoryId",
           "required" : false,
           "schema" : {
@@ -558,6 +566,14 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "SPENDING", "INCOME" ]
           }
         }, {
           "in" : "query",
@@ -707,10 +723,18 @@
         }, {
           "in" : "query",
           "name" : "interval",
-          "required" : true,
+          "required" : false,
           "schema" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "enum" : [ "DAY", "MONTH", "YEAR" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "SPENDING", "INCOME" ]
           }
         }, {
           "in" : "query",
@@ -1427,23 +1451,17 @@
       "ByMonthResponse" : {
         "type" : "object",
         "properties" : {
-          "categories" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CategoryYearsResponse"
-            }
+          "difference" : {
+            "$ref" : "#/components/schemas/TotalsResponse"
           },
-          "total" : {
-            "type" : "string"
+          "income" : {
+            "$ref" : "#/components/schemas/KindTotalsResponse"
           },
-          "years" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/YearTotalResponse"
-            }
+          "spendings" : {
+            "$ref" : "#/components/schemas/KindTotalsResponse"
           }
         },
-        "required" : [ "categories", "total", "years" ]
+        "required" : [ "difference", "income", "spendings" ]
       },
       "Category" : {
         "type" : "object",
@@ -1479,10 +1497,14 @@
             } ]
           },
           "share" : {
-            "type" : "string"
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "amount", "share" ]
+        "required" : [ "amount" ]
       },
       "CategoryYearsResponse" : {
         "type" : "object",
@@ -1644,9 +1666,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "SPENDING", "REFUND", "INCOME" ]
           }
         },
-        "required" : [ "amount", "currency", "date", "memberId" ]
+        "required" : [ "amount", "currency", "date", "memberId", "type" ]
       },
       "EntryResponse" : {
         "type" : "object",
@@ -1691,9 +1717,13 @@
           "rateDirection" : {
             "type" : "string",
             "enum" : [ "TO_BASE", "FROM_BASE" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "SPENDING", "REFUND", "INCOME" ]
           }
         },
-        "required" : [ "amount", "baseAmount", "currency", "date", "exchangeRate", "id", "member", "rateDirection" ]
+        "required" : [ "amount", "baseAmount", "currency", "date", "exchangeRate", "id", "member", "rateDirection", "type" ]
       },
       "ExchangeRateResponse" : {
         "type" : "object",
@@ -1754,6 +1784,56 @@
           }
         },
         "required" : [ "baseCurrency", "id", "name", "role" ]
+      },
+      "KindSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "byCategory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTotalResponse"
+            }
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "overTime" : {
+            "anyOf" : [ {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/PeriodTotalResponse"
+              }
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "byCategory", "count", "total" ]
+      },
+      "KindTotalsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryYearsResponse"
+            }
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "years" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/YearTotalResponse"
+            }
+          }
+        },
+        "required" : [ "categories", "total", "years" ]
       },
       "Member" : {
         "type" : "object",
@@ -1906,27 +1986,36 @@
       "SummaryResponse" : {
         "type" : "object",
         "properties" : {
-          "byCategory" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CategoryTotalResponse"
-            }
-          },
           "count" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "overTime" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PeriodTotalResponse"
-            }
-          },
-          "total" : {
+          "difference" : {
             "type" : "string"
+          },
+          "income" : {
+            "$ref" : "#/components/schemas/KindSummaryResponse"
+          },
+          "spendings" : {
+            "$ref" : "#/components/schemas/KindSummaryResponse"
           }
         },
-        "required" : [ "byCategory", "count", "overTime", "total" ]
+        "required" : [ "count", "difference", "income", "spendings" ]
+      },
+      "TotalsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "total" : {
+            "type" : "string"
+          },
+          "years" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/YearTotalResponse"
+            }
+          }
+        },
+        "required" : [ "total", "years" ]
       },
       "User" : {
         "type" : "object",

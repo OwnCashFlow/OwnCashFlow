@@ -18,7 +18,10 @@ type Props = {
   baseCurrency: string;
 };
 
-/** Each category with its amount, its percentage of the total and a bar of that width. Tapping it opens its entries. */
+/**
+ * Each category with its amount, and with its percentage and a bar of that width if the backend sent one: refunds can
+ * make a category negative. Tapping it opens its entries.
+ */
 export function CategoryTotals({ totals, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations();
@@ -52,20 +55,22 @@ export function CategoryTotals({ totals, period, baseCurrency }: Props) {
                     {formatAmount(amount, baseCurrency, language)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div
-                    aria-hidden
-                    className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
-                  >
+                {share && (
+                  <div className="flex items-center gap-2">
                     <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${share}%` }}
-                    />
+                      aria-hidden
+                      className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${share}%` }}
+                      />
+                    </div>
+                    <span className="w-14 text-right text-muted-foreground tabular-nums">
+                      {formatPercentage(share, language)}
+                    </span>
                   </div>
-                  <span className="w-14 text-right text-muted-foreground tabular-nums">
-                    {formatPercentage(share, language)}
-                  </span>
-                </div>
+                )}
               </ItemContent>
             </Item>
           </div>

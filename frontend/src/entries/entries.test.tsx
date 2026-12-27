@@ -58,6 +58,7 @@ vi.mock("next/navigation", () => ({
 
 const GROCERIES = {
   id: "00000000-0000-7000-8000-000000000002",
+  type: "SPENDING",
   date: "2026-12-20",
   amount: "1234.50",
   currency: "UAH",
@@ -284,12 +285,12 @@ function answerRange(
   { limit = 200, interval = "DAY", total = "0.00", count = entries.length } = {},
 ) {
   const path = "/api/v1/households/9/entries";
-  answers[`${path}?${range}&limit=${limit}`] = entries;
+  answers[`${path}?${range}&kind=SPENDING&limit=${limit}`] = entries;
   answers[`${path}/summary?${range}&interval=${interval}`] = {
-    total,
-    count,
-    byCategory: [],
-    overTime: [],
+    count: 999,
+    difference: "0.00",
+    income: {},
+    spendings: { total, count, byCategory: [], overTime: [] },
   };
 }
 
@@ -657,6 +658,7 @@ test("a foreign entry is sent with its rate, and a refused one stays as entered"
   await screen.findByText("A reason.");
 
   const sent = {
+    type: "SPENDING",
     amount: "1000",
     currency: "CZK",
     exchangeRate: "0.59",
@@ -712,6 +714,7 @@ test("a refused entry shows the reason and keeps what was entered", async () => 
   await screen.findByText("Choose a category or add a note.");
   expect(added).toEqual([
     {
+      type: "SPENDING",
       amount: "43.10",
       currency: "UAH",
       note: "",
@@ -730,6 +733,7 @@ test("a refused entry shows the reason and keeps what was entered", async () => 
   save();
   await screen.findByText("Another reason.");
   expect(added[1]).toEqual({
+    type: "SPENDING",
     amount: "1.234,567",
     currency: "UAH",
     categoryId: "c3",
@@ -777,6 +781,7 @@ test("after Save and add another, only the amount and note are cleared", async (
   saveAndAddAnother();
   await screen.findByText("A reason.");
   const kept = {
+    type: "SPENDING",
     currency: "USD",
     exchangeRate: "42.5",
     rateDirection: "TO_BASE",
@@ -844,6 +849,7 @@ test("over a lost connection the values stay, and the entry may have been saved"
 
 test("saving leads home, and a failure says what may have happened", async () => {
   const entry = {
+    type: "SPENDING" as const,
     amount: "5",
     currency: "UAH",
     note: "Pizza",
@@ -919,6 +925,7 @@ test("editing starts with the stored values, also those no longer on offer, and 
     {
       request: "PUT /api/v1/households/9/entries/00000000-0000-7000-8000-000000000004",
       body: {
+        type: "SPENDING",
         amount: "1000.50",
         currency: "HRK",
         exchangeRate: "5.6789",
@@ -931,6 +938,19 @@ test("editing starts with the stored values, also those no longer on offer, and 
     },
   ]);
   expect(value("Нотатка")).toBe("Pasta");
+});
+
+test("editing keeps the type and the category of income", async () => {
+  changeAnswer = [400, { detail: "A reason." }];
+  const salary = {
+    ...GROCERIES,
+    type: "INCOME",
+    category: { id: "c4", name: "Зарплата" },
+  };
+  await renderPage(edit(salary));
+  save();
+  await screen.findByText("A reason.");
+  expect(changes[0].body).toMatchObject({ type: "INCOME", categoryId: "c4" });
 });
 
 test("deleting asks first, and a failure says what may have happened", async () => {
@@ -947,6 +967,7 @@ test("deleting asks first, and a failure says what may have happened", async () 
 
 test("changing and deleting lead to the month of the entry", async () => {
   const entry = {
+    type: "SPENDING" as const,
     amount: "5",
     currency: "UAH",
     note: "Pizza",
@@ -955,9 +976,9 @@ test("changing and deleting lead to the month of the entry", async () => {
   };
   const toMonth = "Redirect to /entries?month=2025-02";
   await expect(changeEntry("9", "00000000-0000-7000-8000-000000000004", entry)).rejects.toThrow(toMonth);
-  changeAnswer = [404, { detail: "Your household has no such spending." }];
+  changeAnswer = [404, { detail: "Your household has no such entry." }];
   expect(await changeEntry("9", "00000000-0000-7000-8000-000000000004", entry)).toEqual({
-    error: "Your household has no such spending.",
+    error: "Your household has no such entry.",
   });
   // Someone else was faster, or the first answer was lost.
   await expect(deleteEntry("9", "00000000-0000-7000-8000-000000000004", "2025-02")).rejects.toThrow(toMonth);

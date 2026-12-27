@@ -98,19 +98,19 @@ export default async function AnalysisPage({ searchParams }: Props) {
           ) : (
             <>
               <PeriodTotal
-                summary={result.summary}
+                summary={result.summary.spendings}
                 period={period}
                 baseCurrency={household.baseCurrency}
               />
-              {result.summary.count > 0 && (
+              {result.summary.spendings.count > 0 && (
                 <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-8">
                   <CategoryTotals
-                    totals={result.summary.byCategory}
+                    totals={result.summary.spendings.byCategory}
                     period={period}
                     baseCurrency={household.baseCurrency}
                   />
                   <OverTime
-                    totals={result.summary.overTime}
+                    totals={result.summary.spendings.overTime ?? []}
                     period={period}
                     baseCurrency={household.baseCurrency}
                   />

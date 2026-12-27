@@ -21,9 +21,9 @@ export type AddMemberRequest = {
 };
 
 export type ByMonthResponse = {
-    categories: Array<CategoryYearsResponse>;
-    total: string;
-    years: Array<YearTotalResponse>;
+    difference: TotalsResponse;
+    income: KindTotalsResponse;
+    spendings: KindTotalsResponse;
 };
 
 export type Category = {
@@ -36,7 +36,7 @@ export type Category = {
 export type CategoryTotalResponse = {
     amount: string;
     category?: EntryCategory | null;
-    share: string;
+    share?: string | null;
 };
 
 export type CategoryYearsResponse = {
@@ -87,6 +87,7 @@ export type EntryRequest = {
     memberId: string;
     note?: string | null;
     rateDirection?: 'TO_BASE' | 'FROM_BASE' | null;
+    type: 'SPENDING' | 'REFUND' | 'INCOME';
 };
 
 export type EntryResponse = {
@@ -100,6 +101,7 @@ export type EntryResponse = {
     member: EntryMember;
     note?: string | null;
     rateDirection: 'TO_BASE' | 'FROM_BASE';
+    type: 'SPENDING' | 'REFUND' | 'INCOME';
 };
 
 export type ExchangeRateResponse = {
@@ -121,6 +123,19 @@ export type HouseholdResponse = {
     id: string;
     name: string;
     role: 'OWNER' | 'MEMBER';
+};
+
+export type KindSummaryResponse = {
+    byCategory: Array<CategoryTotalResponse>;
+    count: number;
+    overTime?: Array<PeriodTotalResponse> | null;
+    total: string;
+};
+
+export type KindTotalsResponse = {
+    categories: Array<CategoryYearsResponse>;
+    total: string;
+    years: Array<YearTotalResponse>;
 };
 
 export type Member = {
@@ -179,10 +194,15 @@ export type StatusResponse = {
 };
 
 export type SummaryResponse = {
-    byCategory: Array<CategoryTotalResponse>;
     count: number;
-    overTime: Array<PeriodTotalResponse>;
+    difference: string;
+    income: KindSummaryResponse;
+    spendings: KindSummaryResponse;
+};
+
+export type TotalsResponse = {
     total: string;
+    years: Array<YearTotalResponse>;
 };
 
 export type User = {
@@ -422,6 +442,7 @@ export type EntriesData = {
     query: {
         from: string;
         to: string;
+        kind?: 'SPENDING' | 'INCOME';
         categoryId?: Array<string>;
         withoutCategory?: boolean;
         memberId?: Array<string>;
@@ -489,6 +510,7 @@ export type EntriesByMonthData = {
         householdId: string;
     };
     query?: {
+        kind?: 'SPENDING' | 'INCOME';
         categoryId?: Array<string>;
         withoutCategory?: boolean;
         memberId?: Array<string>;
@@ -557,7 +579,8 @@ export type SummaryData = {
     query: {
         from: string;
         to: string;
-        interval: 'DAY' | 'MONTH' | 'YEAR';
+        interval?: 'DAY' | 'MONTH' | 'YEAR';
+        kind?: 'SPENDING' | 'INCOME';
         categoryId?: Array<string>;
         withoutCategory?: boolean;
         memberId?: Array<string>;

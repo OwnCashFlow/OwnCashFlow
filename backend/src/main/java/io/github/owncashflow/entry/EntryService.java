@@ -36,8 +36,8 @@ class EntryService {
         return entryRepository.findMatching(householdId, filter, limit);
     }
 
-    /** All numbers come from one query, so they match each other. */
-    EntrySummary summary(UUID householdId, EntryFilter filter, Interval interval) {
+    /** All numbers come from one query, so they match each other. Without an interval, there are none over time. */
+    EntrySummary summary(UUID householdId, EntryFilter filter, @Nullable Interval interval) {
         return EntrySummary.of(filter, interval, entryRepository.findDailyTotals(householdId, filter));
     }
 
@@ -121,15 +121,17 @@ class EntryService {
         if (categoryId != null) {
             CategoryKind kind = entryRepository.findCategoryKind(household.householdId(), categoryId)
                     .orElseThrow(() -> new InvalidInputException("Your household has no such category."));
-            if (kind != CategoryKind.SPENDING) {
-                throw new InvalidInputException("This category is not for spendings.");
+            if (kind != request.type().kind()) {
+                throw new InvalidInputException(request.type().kind() == CategoryKind.INCOME
+                        ? "This category is not for income."
+                        : "This category is not for spendings.");
             }
         }
         if (!entryRepository.hasMember(household.householdId(), request.memberId())) {
             throw new InvalidInputException("Your household has no such member.");
         }
         return new CheckedEntry(
-                request.memberId(), categoryId, request.date(), amount, request.currency(),
+                request.type(), request.memberId(), categoryId, request.date(), amount, request.currency(),
                 rate.value(), rate.direction(), baseAmount, note);
     }
 
@@ -144,7 +146,7 @@ class EntryService {
         }
         boolean isOne = rate == null || Money.parseRate(rate).compareTo(BigDecimal.ONE) == 0;
         if (!isOne || direction == RateDirection.FROM_BASE) {
-            throw new InvalidInputException("A spending in " + baseCurrency + " needs no exchange rate.");
+            throw new InvalidInputException("An entry in " + baseCurrency + " needs no exchange rate.");
         }
         return new ExchangeRate(BigDecimal.ONE, RateDirection.TO_BASE);
     }

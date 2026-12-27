@@ -32,7 +32,7 @@ export async function fetchRecentEntries(
   return data;
 }
 
-/** The newest matching entries of a period, newest first, or why the backend refuses the range. Runs on the server only. */
+/** The newest matching spendings and refunds of a period, newest first, or why the backend refuses the range. Runs on the server only. */
 export async function fetchEntries(
   householdId: string,
   period: Period,
@@ -43,7 +43,7 @@ export async function fetchEntries(
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: { ...rangeOf(period), ...filterQuery(filters), limit },
+    query: { ...rangeOf(period), ...filterQuery(filters), kind: "SPENDING", limit },
   });
   // The backend knows the rules for ranges, and its reason is written for people.
   if (response?.status === 400 && error?.detail) {
@@ -57,7 +57,7 @@ export async function fetchEntries(
   return { entries: data };
 }
 
-/** The total of the matching entries of a period and its parts, or why the backend refuses the range. Runs on the server only. */
+/** The totals of the matching entries of a period and their parts, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,

@@ -9,7 +9,7 @@ import {
   type FocusEvent,
   type MouseEvent,
 } from "react";
-import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
+import type { KindTotalsResponse, YearTotalResponse } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -34,7 +34,7 @@ import { useChosenFilters } from "../chosen-filters";
 
 type Props = {
   /** With at least one year. Its categories are in the order of the backend, largest first. */
-  byMonth: ByMonthResponse;
+  spendings: KindTotalsResponse;
   /** By the server's clock, so that the browser shows the same columns. */
   currentYear: number;
 };
@@ -43,13 +43,13 @@ type Props = {
  * One row per category and one column per year, with the months of the open year. Every sum comes from the
  * backend and leads to its entries. Scrolls sideways if it doesn't fit, between the names and the totals.
  */
-export function CategoryTable({ byMonth, currentYear }: Props) {
+export function CategoryTable({ spendings, currentYear }: Props) {
   const t = useTranslations();
   const language = useLocale();
   const { chosen, path, changePath } = useChosenFilters();
   // Can be a year without a column. It stays in the address, because other filters may show it.
   const openYear = openYearIn(path.split("?")[1] ?? "") ?? currentYear;
-  const years = yearsToShow(byMonth.years, currentYear);
+  const years = yearsToShow(spendings.years, currentYear);
   const columns = years.flatMap((year) => [
     yearColumn(year),
     ...(year === openYear ? monthColumns(year) : []),
@@ -133,7 +133,7 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {byMonth.categories.map(({ category, amount, years: totals }) => (
+          {spendings.categories.map(({ category, amount, years: totals }) => (
             <Row
               key={category?.id ?? NO_CATEGORY}
               name={category?.name ?? t("entries.noCategory")}
@@ -152,9 +152,9 @@ export function CategoryTable({ byMonth, currentYear }: Props) {
           <Row
             name={t("analysis.total")}
             columns={columns}
-            totals={byMonth.years}
+            totals={spendings.years}
             allYears={allYears}
-            total={byMonth.total}
+            total={spendings.total}
             filters={chosen}
           />
         </TableFooter>

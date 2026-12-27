@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
  * and the category only if there is a note.
  */
 record EntryRequest(
+        EntryType type,
         LocalDate date,
         String amount,
         String currency,
@@ -20,6 +21,7 @@ record EntryRequest(
         @Nullable String note) {
 
     EntryRequest {
+        Objects.requireNonNull(type, "type");
         Objects.requireNonNull(date, "date");
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(currency, "currency");

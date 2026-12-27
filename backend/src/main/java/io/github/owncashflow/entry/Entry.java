@@ -5,9 +5,10 @@ import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A stored entry, with the current names of its category and of the person who paid. */
+/** A stored entry, with the current names of its category and of its member. */
 record Entry(
         UUID id,
+        EntryType type,
         LocalDate date,
         BigDecimal amount,
         String currency,

@@ -63,9 +63,9 @@ const MEMBERS = [
   { userId: ALEX, displayName: "Alex", username: "alex", role: "MEMBER", active: true },
 ];
 
-/** By the range, filters and interval they are for. */
+/** The spendings, by the range, filters and interval they are for. */
 let summaries: Record<string, unknown>;
-/** The sums of all years, by the filters they are for. */
+/** The spendings of all years, by the filters they are for. */
 let byMonth: Record<string, unknown>;
 /** Why the backend refuses every range, if it does. */
 let refusal: string | undefined;
@@ -99,14 +99,19 @@ beforeEach(async () => {
         : request.url === "/api/v1/households/9/members"
         ? MEMBERS
         : ofTable !== undefined
-        ? byMonth[ofTable]
-        : summaries[range ?? ""];
+        ? withIncome(byMonth[ofTable])
+        : withIncome(summaries[range ?? ""]);
     response.writeHead(answer ? 200 : isSignedIn ? 404 : 401, {
       "Content-Type": answer ? "application/json" : "application/problem+json",
     });
     response.end(JSON.stringify(answer ?? {}));
   });
 });
+
+/** As the backend answers. The app doesn't show the income yet. */
+function withIncome(spendings: unknown) {
+  return spendings && { count: 99, difference: "77.00", income: {}, spendings };
+}
 
 afterEach(async () => {
   cleanup();
@@ -183,6 +188,8 @@ test("a month shows its total and the categories as the backend sorts them", asy
     byCategory: [
       { category: { id: "c1", name: "Housing" }, amount: "999999999000.00", share: "87.5" },
       { amount: "999.99", share: "12.5" },
+      // More refunds than spendings.
+      { category: { id: "c2", name: "Travel" }, amount: "-480.00" },
     ],
     overTime: [
       { start: "2026-12-01", amount: "999999999000.00" },
@@ -197,6 +204,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
   expect(categories()).toEqual([
     "Housing€999,999,999,000.0087.5%",
     "No category€999.9912.5%",
+    "Travel-€480.00",
   ]);
   expect(rows()).toEqual([
     ["Date", "Amount"],
@@ -212,6 +220,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
   expect(categoryTargets()).toEqual([
     "/entries?month=2026-12&category=c1",
     "/entries?month=2026-12&category=none",
+    "/entries?month=2026-12&category=c2",
   ]);
   // January starts later than tomorrow.
   expect(targets()).toEqual({

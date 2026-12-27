@@ -22,8 +22,8 @@ import org.springframework.stereotype.Repository;
 class EntryRepository {
 
     private static final String SELECT = """
-            SELECT e.id, e.entry_date, e.amount, e.currency, e.exchange_rate, e.rate_direction, e.base_amount, e.note,
-                   e.category_id, c.name AS category_name, e.member_id, u.display_name AS member_name
+            SELECT e.id, e.type, e.entry_date, e.amount, e.currency, e.exchange_rate, e.rate_direction, e.base_amount,
+                   e.note, e.category_id, c.name AS category_name, e.member_id, u.display_name AS member_name
             FROM entry e
             JOIN app_user u ON u.id = e.member_id
             LEFT JOIN category c ON c.id = e.category_id
@@ -52,50 +52,61 @@ class EntryRepository {
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
+                .param("kind", filter.kind() == null ? null : filter.kind().name())
                 .param("categoryIds", filter.categoryIds())
                 .param("memberIds", filter.memberIds())
                 .param("limit", limit);
         return statement.query(EntryRepository::entry).list();
     }
 
-    /** What matches the filter, added up in the base currency by day and category. Categories are in creation order. */
+    /**
+     * What matches the filter, added up in the base currency by day, type and category. Refunds are not subtracted.
+     * Categories are in creation order.
+     */
     List<DailyTotal> findDailyTotals(UUID householdId, EntryFilter filter) {
         return jdbcClient.sql("""
-                        SELECT e.entry_date, c.id AS category_id, c.name AS category_name,
+                        SELECT e.entry_date, e.type, c.id AS category_id, c.name AS category_name,
                                sum(e.base_amount) AS amount, count(*) AS count
                         FROM entry e
                         LEFT JOIN category c ON c.id = e.category_id
                         WHERE e.household_id = :householdId
-                        """ + conditions(filter) + "GROUP BY e.entry_date, c.id ORDER BY c.id, e.entry_date")
+                        """ + conditions(filter) + "GROUP BY e.entry_date, e.type, c.id ORDER BY c.id, e.entry_date")
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
+                .param("kind", filter.kind() == null ? null : filter.kind().name())
                 .param("categoryIds", filter.categoryIds())
                 .param("memberIds", filter.memberIds())
                 .query((row, rowNumber) -> new DailyTotal(
                         row.getObject("entry_date", LocalDate.class),
+                        type(row),
                         category(row),
                         row.getBigDecimal("amount"),
                         row.getLong("count")))
                 .list();
     }
 
-    /** What matches the filter, added up in the base currency by month and category. Categories are in creation order. */
+    /**
+     * What matches the filter, added up in the base currency by month, type and category. Refunds are not subtracted.
+     * Categories are in creation order.
+     */
     List<CategoryMonth> findMonthlyTotals(UUID householdId, EntryFilter filter) {
         return jdbcClient.sql("""
-                        SELECT date_trunc('month', e.entry_date::timestamp)::date AS month,
+                        SELECT date_trunc('month', e.entry_date::timestamp)::date AS month, e.type,
                                c.id AS category_id, c.name AS category_name, sum(e.base_amount) AS amount
                         FROM entry e
                         LEFT JOIN category c ON c.id = e.category_id
                         WHERE e.household_id = :householdId
-                        """ + conditions(filter) + "GROUP BY month, c.id ORDER BY c.id, month")
+                        """ + conditions(filter) + "GROUP BY month, e.type, c.id ORDER BY c.id, month")
                 .param("householdId", householdId)
                 .param("from", filter.from())
                 .param("to", filter.to())
+                .param("kind", filter.kind() == null ? null : filter.kind().name())
                 .param("categoryIds", filter.categoryIds())
                 .param("memberIds", filter.memberIds())
                 .query((row, rowNumber) -> new CategoryMonth(
                         YearMonth.from(row.getObject("month", LocalDate.class)),
+                        type(row),
                         category(row),
                         row.getBigDecimal("amount")))
                 .list();
@@ -104,6 +115,9 @@ class EntryRepository {
     /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
     private static String conditions(EntryFilter filter) {
         String conditions = "AND e.entry_date BETWEEN :from AND :to\n";
+        if (filter.kind() != null) {
+            conditions += "AND e.kind = :kind\n";
+        }
         if (!filter.categoryIds().isEmpty()) {
             conditions += filter.withoutCategory()
                     ? "AND (e.category_id IN (:categoryIds) OR e.category_id IS NULL)\n"
@@ -145,12 +159,15 @@ class EntryRepository {
                 .list();
     }
 
-    /** Saves a spending and returns its ID. The database refuses a category or member of another household. */
+    /**
+     * Saves an entry and returns its ID. The database refuses a category or member of another household, and a
+     * category of the wrong kind.
+     */
     UUID create(UUID householdId, CheckedEntry entry) {
         return withValues(jdbcClient.sql("""
                         INSERT INTO entry (household_id, type, member_id, category_id, entry_date, amount, currency,
                                            exchange_rate, rate_direction, base_amount, note)
-                        VALUES (:householdId, 'SPENDING', :memberId, :categoryId, :date, :amount, :currency,
+                        VALUES (:householdId, :type, :memberId, :categoryId, :date, :amount, :currency,
                                 :exchangeRate, :rateDirection, :baseAmount, :note)
                         RETURNING id
                         """), entry)
@@ -163,9 +180,9 @@ class EntryRepository {
     boolean change(UUID householdId, UUID id, CheckedEntry entry) {
         return withValues(jdbcClient.sql("""
                         UPDATE entry
-                        SET member_id = :memberId, category_id = :categoryId, entry_date = :date, amount = :amount,
-                            currency = :currency, exchange_rate = :exchangeRate, rate_direction = :rateDirection,
-                            base_amount = :baseAmount, note = :note
+                        SET type = :type, member_id = :memberId, category_id = :categoryId, entry_date = :date,
+                            amount = :amount, currency = :currency, exchange_rate = :exchangeRate,
+                            rate_direction = :rateDirection, base_amount = :baseAmount, note = :note
                         WHERE household_id = :householdId AND id = :id
                         """), entry)
                 .param("householdId", householdId)
@@ -183,6 +200,7 @@ class EntryRepository {
 
     private static StatementSpec withValues(StatementSpec statement, CheckedEntry entry) {
         return statement
+                .param("type", entry.type().name())
                 .param("memberId", entry.memberId())
                 .param("categoryId", entry.categoryId())
                 .param("date", entry.date())
@@ -219,6 +237,7 @@ class EntryRepository {
     private static Entry entry(ResultSet row, int rowNumber) throws SQLException {
         return new Entry(
                 row.getObject("id", UUID.class),
+                type(row),
                 row.getObject("entry_date", LocalDate.class),
                 row.getBigDecimal("amount"),
                 row.getString("currency"),
@@ -230,6 +249,10 @@ class EntryRepository {
                 row.getString("note"));
     }
 
+    private static EntryType type(ResultSet row) throws SQLException {
+        return EntryType.valueOf(row.getString("type"));
+    }
+
     private static @Nullable EntryCategory category(ResultSet row) throws SQLException {
         UUID id = row.getObject("category_id", UUID.class);
         return id == null ? null : new EntryCategory(id, row.getString("category_name"));
@@ -237,6 +260,7 @@ class EntryRepository {
 
     /** The values of a new or changed entry, which follow all rules. */
     record CheckedEntry(
+            EntryType type,
             UUID memberId,
             @Nullable UUID categoryId,
             LocalDate date,
