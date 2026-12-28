@@ -47,16 +47,11 @@ class EntryRepository {
 
     /** By date, newest first. On the same day, the last one created comes first. Without a limit, all of them. */
     List<Entry> findMatching(UUID householdId, EntryFilter filter, @Nullable Integer limit) {
-        StatementSpec statement = jdbcClient.sql(SELECT + conditions(filter)
-                        + "ORDER BY e.entry_date DESC, e.id DESC" + (limit == null ? "" : " LIMIT :limit"))
-                .param("householdId", householdId)
-                .param("from", filter.from())
-                .param("to", filter.to())
-                .param("kind", filter.kind() == null ? null : filter.kind().name())
-                .param("categoryIds", filter.categoryIds())
-                .param("memberIds", filter.memberIds())
-                .param("limit", limit);
-        return statement.query(EntryRepository::entry).list();
+        String order = "ORDER BY e.entry_date DESC, e.id DESC" + (limit == null ? "" : " LIMIT :limit");
+        return filtered(SELECT, order, householdId, filter)
+                .param("limit", limit)
+                .query(EntryRepository::entry)
+                .list();
     }
 
     /**
@@ -64,19 +59,13 @@ class EntryRepository {
      * Categories are in creation order.
      */
     List<DailyTotal> findDailyTotals(UUID householdId, EntryFilter filter) {
-        return jdbcClient.sql("""
+        return filtered("""
                         SELECT e.entry_date, e.type, c.id AS category_id, c.name AS category_name,
                                sum(e.base_amount) AS amount, count(*) AS count
                         FROM entry e
                         LEFT JOIN category c ON c.id = e.category_id
                         WHERE e.household_id = :householdId
-                        """ + conditions(filter) + "GROUP BY e.entry_date, e.type, c.id ORDER BY c.id, e.entry_date")
-                .param("householdId", householdId)
-                .param("from", filter.from())
-                .param("to", filter.to())
-                .param("kind", filter.kind() == null ? null : filter.kind().name())
-                .param("categoryIds", filter.categoryIds())
-                .param("memberIds", filter.memberIds())
+                        """, "GROUP BY e.entry_date, e.type, c.id ORDER BY c.id, e.entry_date", householdId, filter)
                 .query((row, rowNumber) -> new DailyTotal(
                         row.getObject("entry_date", LocalDate.class),
                         type(row),
@@ -91,25 +80,31 @@ class EntryRepository {
      * Categories are in creation order.
      */
     List<CategoryMonth> findMonthlyTotals(UUID householdId, EntryFilter filter) {
-        return jdbcClient.sql("""
+        return filtered("""
                         SELECT date_trunc('month', e.entry_date::timestamp)::date AS month, e.type,
                                c.id AS category_id, c.name AS category_name, sum(e.base_amount) AS amount
                         FROM entry e
                         LEFT JOIN category c ON c.id = e.category_id
                         WHERE e.household_id = :householdId
-                        """ + conditions(filter) + "GROUP BY month, e.type, c.id ORDER BY c.id, month")
-                .param("householdId", householdId)
-                .param("from", filter.from())
-                .param("to", filter.to())
-                .param("kind", filter.kind() == null ? null : filter.kind().name())
-                .param("categoryIds", filter.categoryIds())
-                .param("memberIds", filter.memberIds())
+                        """, "GROUP BY month, e.type, c.id ORDER BY c.id, month", householdId, filter)
                 .query((row, rowNumber) -> new CategoryMonth(
                         YearMonth.from(row.getObject("month", LocalDate.class)),
                         type(row),
                         category(row),
                         row.getBigDecimal("amount")))
                 .list();
+    }
+
+    /** Puts the conditions of the filter between the two parts, of which the first ends in its WHERE clause. */
+    private StatementSpec filtered(String select, String groupOrOrder, UUID householdId, EntryFilter filter) {
+        return jdbcClient.sql(select + conditions(filter) + groupOrOrder)
+                .param("householdId", householdId)
+                .param("from", filter.from())
+                .param("to", filter.to())
+                .param("kind", filter.kind() == null ? null : filter.kind().name())
+                .param("categoryIds", filter.categoryIds())
+                .param("memberIds", filter.memberIds())
+                .param("note", filter.note());
     }
 
     /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
@@ -128,7 +123,16 @@ class EntryRepository {
         if (!filter.memberIds().isEmpty()) {
             conditions += "AND e.member_id IN (:memberIds)\n";
         }
+        if (filter.note() != null) {
+            // Unlike LIKE, it takes every character as it is.
+            conditions += "AND strpos(" + comparable("e.note") + ", " + comparable(":note") + ") > 0\n";
+        }
         return conditions;
+    }
+
+    /** SQL for a text in lower case, with the same character for every kind of apostrophe that people type. */
+    private static String comparable(String sql) {
+        return "translate(lower(" + sql + "), '’ʼ‘`´', '''''''''''')";
     }
 
     /** The last ones created come first, because the IDs are in creation order. */
