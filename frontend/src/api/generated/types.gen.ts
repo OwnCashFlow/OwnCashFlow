@@ -18,7 +18,7 @@ export type ActionResponse = {
     household?: HouseholdActionResponse | null;
     id: string;
     member?: MemberActionResponse | null;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET';
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
 };
 
 export type ActionsResponse = {
@@ -208,6 +208,7 @@ export type Member = {
 
 export type MemberActionResponse = {
     new: MemberValues;
+    old?: MemberValues | null;
 };
 
 export type MemberValues = {

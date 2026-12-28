@@ -4,9 +4,7 @@ import io.github.owncashflow.account.PasswordService.PasswordRejectedException;
 import io.github.owncashflow.account.PasswordService.SessionEndedException;
 import io.github.owncashflow.account.PasswordService.TooManyAttemptsException;
 import io.github.owncashflow.input.InvalidInputException;
-import io.github.owncashflow.input.Names;
 import io.github.owncashflow.user.CurrentUser;
-import io.github.owncashflow.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Objects;
 import java.util.UUID;
@@ -27,19 +25,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/account")
 class AccountController {
 
+    private final AccountService accountService;
     private final PasswordService passwordService;
-    private final UserRepository userRepository;
 
-    AccountController(PasswordService passwordService, UserRepository userRepository) {
+    AccountController(AccountService accountService, PasswordService passwordService) {
+        this.accountService = accountService;
         this.passwordService = passwordService;
-        this.userRepository = userRepository;
     }
 
     @PatchMapping
     AccountResponse changeAccount(
             @RequestBody ChangeAccountRequest change, @AuthenticationPrincipal CurrentUser user) {
-        String displayName = Names.checkedDisplayName(change.displayName(), "Your name");
-        userRepository.changeDisplayName(user.id(), displayName);
+        String displayName = accountService.changeDisplayName(user, change.displayName());
         return new AccountResponse(user.id(), user.username(), displayName);
     }
 

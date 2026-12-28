@@ -1,5 +1,7 @@
 package io.github.owncashflow.account;
 
+import io.github.owncashflow.action.ActionLogService;
+import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.SessionUser;
 import io.github.owncashflow.session.UserSessions;
@@ -24,6 +26,7 @@ class PasswordService {
     private final UserRepository userRepository;
     private final UserSessions userSessions;
     private final PasswordEncoder passwordEncoder;
+    private final ActionLogService actionLogService;
 
     /**
      * Counted by session, and not together with sign-ins. Otherwise someone at the sign-in page, or with a stolen
@@ -31,10 +34,15 @@ class PasswordService {
      */
     private final PasswordAttempts attempts = new PasswordAttempts();
 
-    PasswordService(UserRepository userRepository, UserSessions userSessions, PasswordEncoder passwordEncoder) {
+    PasswordService(
+            UserRepository userRepository,
+            UserSessions userSessions,
+            PasswordEncoder passwordEncoder,
+            ActionLogService actionLogService) {
         this.userRepository = userRepository;
         this.userSessions = userSessions;
         this.passwordEncoder = passwordEncoder;
+        this.actionLogService = actionLogService;
     }
 
     /** Also ends all sessions of the user, and starts a new one for the request. */
@@ -68,6 +76,11 @@ class PasswordService {
         }
 
         userRepository.changePassword(user.id(), passwordEncoder.encode(newPassword));
+        // The owner replaces the first password before there is a household, and so a log. Read again, because the
+        // household may have been set up while this waited for the lock.
+        userRepository.findActive(user.id()).map(CurrentUser::membership).ifPresent(household ->
+                actionLogService.record(household.householdId(), user.id(), ActionType.PASSWORD_CHANGED,
+                        user.id(), null, null));
         userSessions.endAll(user.id());
         SessionUser.startSession(user.id(), request);
     }

@@ -23,11 +23,12 @@ public class ActionLogService {
     /**
      * Only works in the transaction of the action itself, so that neither exists without the other. The old values
      * must have been read after locking their row, or they may be older than what the action replaced. The subject is
-     * the entry, category or person concerned, and null for the household itself.
+     * the entry, category or person concerned, and null for the household itself. The actor is null for what happens
+     * on the host.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(
-            UUID householdId, UUID actorId, ActionType type, @Nullable UUID subjectId,
+            UUID householdId, @Nullable UUID actorId, ActionType type, @Nullable UUID subjectId,
             @Nullable ActionValues oldValues, @Nullable ActionValues newValues) {
         jdbcClient.sql("""
                         INSERT INTO action (household_id, actor_id, type, subject_id, old_values, new_values)
@@ -41,6 +42,11 @@ public class ActionLogService {
                 .param("oldValues", json(oldValues))
                 .param("newValues", json(newValues))
                 .update();
+    }
+
+    /** Only the command on the host can run after an update, but before the app has added the table. */
+    public boolean hasTable() {
+        return jdbcClient.sql("SELECT to_regclass('action') IS NOT NULL").query(Boolean.class).single();
     }
 
     private @Nullable String json(@Nullable ActionValues values) {

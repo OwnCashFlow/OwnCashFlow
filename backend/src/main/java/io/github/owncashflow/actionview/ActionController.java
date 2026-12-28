@@ -67,7 +67,7 @@ class ActionController {
 
     /**
      * What happened on the host has no actor. The type decides which one of entry, category, member and household is
-     * there.
+     * there. Sign-ins and sign-outs, for example, have none of them.
      */
     record ActionResponse(
             UUID id,
@@ -95,7 +95,9 @@ class ActionController {
                     values instanceof CategoryValues
                             ? new CategoryActionResponse((CategoryValues) before, (CategoryValues) after)
                             : null,
-                    values instanceof MemberValues member ? new MemberActionResponse(member) : null,
+                    values instanceof MemberValues
+                            ? new MemberActionResponse((MemberValues) before, (MemberValues) after)
+                            : null,
                     values instanceof HouseholdValues household ? new HouseholdActionResponse(household) : null);
         }
     }
@@ -114,7 +116,10 @@ class ActionController {
             @JsonProperty("new") CategoryValues newValues) {
     }
 
-    record MemberActionResponse(@JsonProperty("new") MemberValues newValues) {
+    /** Only a changed name has old values. */
+    record MemberActionResponse(
+            @JsonProperty("old") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable MemberValues oldValues,
+            @JsonProperty("new") MemberValues newValues) {
     }
 
     record HouseholdActionResponse(@JsonProperty("new") HouseholdValues newValues) {

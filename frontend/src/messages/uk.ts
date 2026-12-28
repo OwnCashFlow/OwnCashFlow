@@ -249,6 +249,11 @@ export const uk: Messages = {
       MEMBER_DEACTIVATED: "Учасника деактивовано",
       MEMBER_REACTIVATED: "Учасника знову активовано",
       MEMBER_PASSWORD_RESET: "Пароль скинуто",
+      NAME_CHANGED: "Ім’я змінено",
+      PASSWORD_CHANGED: "Пароль змінено",
+      OWNER_PASSWORD_RESET: "Пароль власника скинуто",
+      SIGNED_IN: "Вхід у систему",
+      SIGNED_OUT: "Вихід із системи",
     },
     fields: {
       type: "Тип",

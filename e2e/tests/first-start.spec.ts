@@ -799,12 +799,14 @@ async function deleteGroceries(page: Page) {
 /** The member has a new name since then, but the entry keeps the one it had. */
 async function findDeletedInLog(page: Page, browser: Browser) {
   await openFromMenu(page, "Log");
-  const newest = page.getByRole("listitem").first();
+  const actions = page.getByRole("listitem");
+  await expect(actions.first()).toHaveText(/^Name changed.*Alex → Robin/);
+  const second = actions.nth(1);
   const deleted = /^Spending deleted(\d{2}):(\d{2})RobinGroceries · €43\.10.*· Alex$/;
-  await expect(newest).toHaveText(deleted);
+  await expect(second).toHaveText(deleted);
 
   // Only a real browser proves that the page takes over its time zone. This one is 5 hours and 45 minutes ahead.
-  const [, hours, minutes] = deleted.exec((await newest.textContent())!)!;
+  const [, hours, minutes] = deleted.exec((await second.textContent())!)!;
   const ahead = (Number(hours) * 60 + Number(minutes) + 345) % (24 * 60);
   const time = [Math.floor(ahead / 60), ahead % 60]
     .map((part) => String(part).padStart(2, "0"))
@@ -815,7 +817,7 @@ async function findDeletedInLog(page: Page, browser: Browser) {
   });
   const pageInNepal = await nepal.newPage();
   await pageInNepal.goto("/log");
-  await expect(pageInNepal.getByRole("listitem").first()).toContainText(time);
+  await expect(pageInNepal.getByRole("listitem").nth(1)).toContainText(time);
   await nepal.close();
 }
 

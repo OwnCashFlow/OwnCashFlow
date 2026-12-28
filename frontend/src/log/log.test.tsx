@@ -145,9 +145,10 @@ test("the owner sees all values of added and deleted entries, by day in the time
   ];
   await renderPage(logPage());
 
-  expect(
-    screen.getAllByRole("heading", { level: 2 }).map(textOf),
-  ).toEqual(["Tue, 29 December 2026", "Mon, 28 December 2026"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map(textOf)).toEqual([
+    "Tue, 29 December 2026",
+    "Mon, 28 December 2026",
+  ]);
   const items = screen.getAllByRole("listitem");
   expect(items.map(textOf)).toEqual([
     "Spending added00:30SamNo category · CZK 1,000.00€39.53 · 1 EUR = 25.3 CZK24 Dec 2026 · Alex",
@@ -208,7 +209,7 @@ test("a change shows only the fields that differ", async () => {
   ]);
 });
 
-test("the owner sees what was done to categories, members and the household, in both languages", async () => {
+test("the owner sees what was done to categories, members, the household and accounts, in both languages", async () => {
   const category = { kind: "INCOME", name: "Gifts" } as const;
   const member = { new: { username: "kim", displayName: "Kim" } };
   const common = { ...action("CATEGORY_ADDED"), entry: undefined };
@@ -232,6 +233,17 @@ test("the owner sees what was done to categories, members and the household, in 
         type: "HOUSEHOLD_SET_UP",
         household: { new: { name: "Home", baseCurrency: "EUR" } },
       },
+      {
+        type: "NAME_CHANGED",
+        member: {
+          old: { username: "kim", displayName: "Kimberly" },
+          ...member,
+        },
+      },
+      { type: "PASSWORD_CHANGED" },
+      { type: "OWNER_PASSWORD_RESET", actor: undefined },
+      { type: "SIGNED_IN" },
+      { type: "SIGNED_OUT" },
     ] as const
   ).map((what, index) => ({ ...common, ...what, id: `a${index}` }));
 
@@ -251,12 +263,17 @@ test("the owner sees what was done to categories, members and the household, in 
     "Member reactivated | MemberKimUsernamekim",
     "Password reset | MemberKimUsernamekim",
     "Household set up | HouseholdHomeBase currencyEUR",
+    "Name changed | MemberKimberly → KimUsernamekim",
+    "Password changed | ",
+    "Owner's password reset00:30Server",
+    "Signed in | ",
+    "Signed out | ",
   ]);
   expect(screen.queryByRole("link")).toBeNull();
   cleanup();
 
   await renderPage(logPage(), "uk");
-  expect(shown().map((text) => text.split(" | ")[0])).toEqual([
+  expect(shown().map((text) => text.split(/ \| |00:30/)[0])).toEqual([
     "Категорію додано",
     "Категорію перейменовано",
     "Категорію архівовано",
@@ -266,6 +283,11 @@ test("the owner sees what was done to categories, members and the household, in 
     "Учасника знову активовано",
     "Пароль скинуто",
     "Домогосподарство налаштовано",
+    "Ім’я змінено",
+    "Пароль змінено",
+    "Пароль власника скинуто",
+    "Вхід у систему",
+    "Вихід із системи",
   ]);
 });
 
