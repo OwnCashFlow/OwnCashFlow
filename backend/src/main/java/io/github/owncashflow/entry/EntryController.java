@@ -13,6 +13,7 @@ import io.github.owncashflow.entry.EntrySummary.Interval;
 import io.github.owncashflow.entry.EntrySummary.KindSummary;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser.Membership;
+import io.github.owncashflow.user.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -23,6 +24,7 @@ import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -129,8 +131,11 @@ class EntryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    EntryResponse addEntry(@RequestBody EntryRequest entry, @RequestAttribute Membership household) {
-        return EntryResponse.of(entryService.add(household, entry), household.baseCurrency());
+    EntryResponse addEntry(
+            @RequestBody EntryRequest entry,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        return EntryResponse.of(entryService.add(household, user.id(), entry), household.baseCurrency());
     }
 
     @GetMapping("/{id}")
@@ -143,14 +148,18 @@ class EntryController {
     EntryResponse changeEntry(
             @PathVariable UUID id,
             @RequestBody EntryRequest entry,
+            @AuthenticationPrincipal CurrentUser user,
             @RequestAttribute Membership household) {
-        return EntryResponse.of(entryService.change(household, id, entry), household.baseCurrency());
+        return EntryResponse.of(entryService.change(household, user.id(), id, entry), household.baseCurrency());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteEntry(@PathVariable UUID id, @RequestAttribute Membership household) {
-        entryService.delete(household.householdId(), id);
+    void deleteEntry(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        entryService.delete(household, user.id(), id);
     }
 
     @ExceptionHandler

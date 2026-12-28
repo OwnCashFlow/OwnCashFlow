@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Migration `V1_8`, `ActionLog`, and recording of added, changed and deleted entries, with tests
-- [ ] `GET /actions` for the owner, generated API, with tests
-- [ ] Test over every endpoint that changes something
+- [x] Migration `V1_8`, `ActionLog`, and recording of added, changed and deleted entries, with tests
+- [x] `GET /actions` for the owner, generated API, with tests
+- [x] Test over every endpoint that changes something
 - [ ] Checks, smoke, end-to-end test, code review, PR description
 
 ## Next step
 
-The first step.
+Smoke, end-to-end test, code review, then the PR description. `scripts/check` passed for both modules.
 
 ## Notes for the next session
 

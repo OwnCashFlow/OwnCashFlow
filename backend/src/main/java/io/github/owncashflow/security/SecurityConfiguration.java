@@ -36,6 +36,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, HouseholdAccess.PATH + "/members")
                         .access(HouseholdAccess.member())
                         .requestMatchers(HouseholdAccess.PATH + "/members/**").access(HouseholdAccess.owner())
+                        .requestMatchers(HouseholdAccess.PATH + "/actions/**").access(HouseholdAccess.owner())
                         .requestMatchers(HouseholdAccess.PATH + "/**").access(HouseholdAccess.member())
                         .anyRequest().hasAuthority(CurrentUserFilter.MEMBER))
                 .addFilterAfter(new CurrentUserFilter(userRepository), SecurityContextHolderFilter.class)
