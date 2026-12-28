@@ -3,8 +3,8 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ActionResponse } from "@/api/generated";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import { formatTime } from "@/entries/format";
+import { ActionDetails } from "./action-details";
 import { ActionTitle } from "./action-title";
-import { EntryDetails } from "./entry-details";
 
 type Props = {
   action: ActionResponse;
@@ -12,7 +12,7 @@ type Props = {
   timeZone: string;
 };
 
-/** An action on a phone, below its day. Tapping it opens the entry, if that still exists. */
+/** An action on a phone, below its day. Tapping it opens the entry, if there is one that still exists. */
 export function ActionItem({ action, baseCurrency, timeZone }: Props) {
   const language = useLocale();
   const t = useTranslations("log");
@@ -23,7 +23,7 @@ export function ActionItem({ action, baseCurrency, timeZone }: Props) {
       <Item
         variant="outline"
         render={
-          entry.exists ? (
+          entry?.exists ? (
             <Link href={`/entries/${entry.id}`} prefetch={false} />
           ) : undefined
         }
@@ -41,7 +41,7 @@ export function ActionItem({ action, baseCurrency, timeZone }: Props) {
           <div className="text-muted-foreground wrap-anywhere">
             {actor?.displayName ?? t("server")}
           </div>
-          <EntryDetails entry={entry} baseCurrency={baseCurrency} />
+          <ActionDetails action={action} baseCurrency={baseCurrency} />
         </ItemContent>
       </Item>
     </div>

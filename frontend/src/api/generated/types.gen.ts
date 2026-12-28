@@ -12,10 +12,13 @@ export type AccountResponse = {
 
 export type ActionResponse = {
     actor?: Actor | null;
-    entry: EntryActionResponse;
+    category?: CategoryActionResponse | null;
+    entry?: EntryActionResponse | null;
     happenedAt: string;
+    household?: HouseholdActionResponse | null;
     id: string;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED';
+    member?: MemberActionResponse | null;
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET';
 };
 
 export type ActionsResponse = {
@@ -51,10 +54,20 @@ export type Category = {
     name: string;
 };
 
+export type CategoryActionResponse = {
+    new: CategoryValues;
+    old?: CategoryValues | null;
+};
+
 export type CategoryTotalResponse = {
     amount: string;
     category?: EntryCategory | null;
     share?: string | null;
+};
+
+export type CategoryValues = {
+    kind: 'SPENDING' | 'INCOME';
+    name: string;
 };
 
 export type CategoryYearsResponse = {
@@ -156,11 +169,20 @@ export type Household = {
     role: 'OWNER' | 'MEMBER';
 };
 
+export type HouseholdActionResponse = {
+    new: HouseholdValues;
+};
+
 export type HouseholdResponse = {
     baseCurrency: string;
     id: string;
     name: string;
     role: 'OWNER' | 'MEMBER';
+};
+
+export type HouseholdValues = {
+    baseCurrency: string;
+    name: string;
 };
 
 export type KindSummaryResponse = {
@@ -181,6 +203,15 @@ export type Member = {
     displayName: string;
     role: 'OWNER' | 'MEMBER';
     userId: string;
+    username: string;
+};
+
+export type MemberActionResponse = {
+    new: MemberValues;
+};
+
+export type MemberValues = {
+    displayName: string;
     username: string;
 };
 

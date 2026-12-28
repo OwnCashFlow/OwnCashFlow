@@ -5,12 +5,14 @@ import io.github.owncashflow.household.MemberService.MemberNotFoundException;
 import io.github.owncashflow.household.MemberService.MemberWithPassword;
 import io.github.owncashflow.household.MemberService.UsernameTakenException;
 import io.github.owncashflow.input.InvalidInputException;
+import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -41,21 +43,27 @@ class MemberController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     MemberWithPassword addMember(
-            @RequestBody AddMemberRequest member, @RequestAttribute Membership household) {
-        return memberService.add(household.householdId(), member.username(), member.displayName());
+            @RequestBody AddMemberRequest member,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        return memberService.add(household.householdId(), user.id(), member.username(), member.displayName());
     }
 
     @PatchMapping("/{userId}")
     Member changeMember(
             @PathVariable UUID userId,
             @RequestBody ChangeMemberRequest change,
+            @AuthenticationPrincipal CurrentUser user,
             @RequestAttribute Membership household) {
-        return memberService.setActive(household.householdId(), userId, change.active());
+        return memberService.setActive(household.householdId(), user.id(), userId, change.active());
     }
 
     @PostMapping("/{userId}/password-reset")
-    MemberWithPassword resetPassword(@PathVariable UUID userId, @RequestAttribute Membership household) {
-        return memberService.resetPassword(household.householdId(), userId);
+    MemberWithPassword resetPassword(
+            @PathVariable UUID userId,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        return memberService.resetPassword(household.householdId(), user.id(), userId);
     }
 
     @ExceptionHandler

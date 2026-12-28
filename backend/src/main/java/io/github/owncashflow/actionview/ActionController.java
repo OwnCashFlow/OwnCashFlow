@@ -3,10 +3,14 @@ package io.github.owncashflow.actionview;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.owncashflow.action.ActionType;
+import io.github.owncashflow.action.ActionValues;
 import io.github.owncashflow.actionview.Action.Actor;
+import io.github.owncashflow.category.CategoryValues;
 import io.github.owncashflow.entry.EntryValues;
+import io.github.owncashflow.household.HouseholdValues;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser.Membership;
+import io.github.owncashflow.user.MemberValues;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -61,22 +65,38 @@ class ActionController {
         }
     }
 
-    /** What happened on the host has no actor. */
+    /**
+     * What happened on the host has no actor. The type decides which one of entry, category, member and household is
+     * there.
+     */
     record ActionResponse(
             UUID id,
             Instant happenedAt,
             ActionType type,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Actor actor,
-            EntryActionResponse entry) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryActionResponse entry,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable CategoryActionResponse category,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable MemberActionResponse member,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable HouseholdActionResponse household) {
 
         static ActionResponse of(Action action) {
+            ActionValues before = action.oldValues();
+            ActionValues after = action.newValues();
+            ActionValues values = after != null ? after : before;
             return new ActionResponse(
                     action.id(),
                     action.happenedAt(),
                     action.type(),
                     action.actor(),
-                    new EntryActionResponse(
-                            action.entryId(), action.entryExists(), action.oldValues(), action.newValues()));
+                    values instanceof EntryValues
+                            ? new EntryActionResponse(
+                                    action.subjectId(), action.entryExists(), (EntryValues) before, (EntryValues) after)
+                            : null,
+                    values instanceof CategoryValues
+                            ? new CategoryActionResponse((CategoryValues) before, (CategoryValues) after)
+                            : null,
+                    values instanceof MemberValues member ? new MemberActionResponse(member) : null,
+                    values instanceof HouseholdValues household ? new HouseholdActionResponse(household) : null);
         }
     }
 
@@ -86,5 +106,17 @@ class ActionController {
             boolean exists,
             @JsonProperty("old") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryValues oldValues,
             @JsonProperty("new") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryValues newValues) {
+    }
+
+    /** Only a renamed category has old values. */
+    record CategoryActionResponse(
+            @JsonProperty("old") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable CategoryValues oldValues,
+            @JsonProperty("new") CategoryValues newValues) {
+    }
+
+    record MemberActionResponse(@JsonProperty("new") MemberValues newValues) {
+    }
+
+    record HouseholdActionResponse(@JsonProperty("new") HouseholdValues newValues) {
     }
 }

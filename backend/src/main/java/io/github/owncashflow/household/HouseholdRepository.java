@@ -43,13 +43,17 @@ class HouseholdRepository {
                 .list();
     }
 
-    /** Finds nobody if the user belongs to another household. */
-    Optional<Member> findMember(UUID householdId, UUID userId) {
+    /**
+     * Nobody else can change the account until the end of the transaction. Finds nobody if the user belongs to
+     * another household.
+     */
+    Optional<Member> findLockedMember(UUID householdId, UUID userId) {
         return jdbcClient.sql("""
                         SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active
                         FROM household_member m
                         JOIN app_user u ON u.id = m.user_id
                         WHERE m.household_id = :householdId AND m.user_id = :userId
+                        FOR UPDATE OF u
                         """)
                 .param("householdId", householdId)
                 .param("userId", userId)

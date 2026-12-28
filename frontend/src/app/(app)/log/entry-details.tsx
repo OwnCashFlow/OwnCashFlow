@@ -1,8 +1,8 @@
-import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { EntryActionResponse, EntryValues } from "@/api/generated";
 import { formatDay, formatEntryAmount, formatNumber } from "@/entries/format";
 import { changedFields, type EntryField } from "@/log/changed-fields";
+import { LabelledValues } from "./labelled-values";
 
 type Props = {
   entry: EntryActionResponse;
@@ -60,20 +60,12 @@ export function EntryDetails({ entry, baseCurrency }: Props) {
         {text(values, "amount")}
       </div>
       {before && after ? (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {changedFields(before, after, baseCurrency).map((field) => (
-            <Fragment key={field}>
-              {/* Never breaks inside the word, whatever the values need. */}
-              <dt className="whitespace-nowrap text-muted-foreground">
-                {t(`log.fields.${field}`)}
-              </dt>
-              <dd>
-                {text(before, field) ?? t("log.none")} →{" "}
-                {text(after, field) ?? t("log.none")}
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
+        <LabelledValues
+          rows={changedFields(before, after, baseCurrency).map((field) => [
+            t(`log.fields.${field}`),
+            `${text(before, field) ?? t("log.none")} → ${text(after, field) ?? t("log.none")}`,
+          ])}
+        />
       ) : (
         <>
           {values.currency !== baseCurrency && (

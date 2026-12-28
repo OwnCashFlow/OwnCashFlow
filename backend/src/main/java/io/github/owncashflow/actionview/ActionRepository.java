@@ -1,8 +1,12 @@
 package io.github.owncashflow.actionview;
 
 import io.github.owncashflow.action.ActionType;
+import io.github.owncashflow.action.ActionValues;
 import io.github.owncashflow.actionview.Action.Actor;
+import io.github.owncashflow.category.CategoryValues;
 import io.github.owncashflow.entry.EntryValues;
+import io.github.owncashflow.household.HouseholdValues;
+import io.github.owncashflow.user.MemberValues;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -44,18 +48,28 @@ class ActionRepository {
 
     private Action action(ResultSet row, int rowNumber) throws SQLException {
         UUID actorId = row.getObject("actor_id", UUID.class);
+        ActionType type = ActionType.valueOf(row.getString("type"));
         return new Action(
                 row.getObject("id", UUID.class),
                 row.getObject("happened_at", OffsetDateTime.class).toInstant(),
-                ActionType.valueOf(row.getString("type")),
+                type,
                 actorId == null ? null : new Actor(actorId, row.getString("actor_name")),
                 row.getObject("subject_id", UUID.class),
                 row.getBoolean("entry_exists"),
-                entryValues(row.getString("old_values")),
-                entryValues(row.getString("new_values")));
+                values(type, row.getString("old_values")),
+                values(type, row.getString("new_values")));
     }
 
-    private @Nullable EntryValues entryValues(@Nullable String json) {
-        return json == null ? null : jsonMapper.readValue(json, EntryValues.class);
+    private @Nullable ActionValues values(ActionType type, @Nullable String json) {
+        return json == null ? null : jsonMapper.readValue(json, classOfValues(type));
+    }
+
+    private static Class<? extends ActionValues> classOfValues(ActionType type) {
+        return switch (type) {
+            case ENTRY_ADDED, ENTRY_CHANGED, ENTRY_DELETED -> EntryValues.class;
+            case CATEGORY_ADDED, CATEGORY_RENAMED, CATEGORY_ARCHIVED, CATEGORY_RESTORED -> CategoryValues.class;
+            case HOUSEHOLD_SET_UP -> HouseholdValues.class;
+            case MEMBER_ADDED, MEMBER_DEACTIVATED, MEMBER_REACTIVATED, MEMBER_PASSWORD_RESET -> MemberValues.class;
+        };
     }
 }

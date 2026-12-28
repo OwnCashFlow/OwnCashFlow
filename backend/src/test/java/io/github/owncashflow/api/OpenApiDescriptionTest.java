@@ -3,6 +3,7 @@ package io.github.owncashflow.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -151,8 +152,13 @@ class OpenApiDescriptionTest {
         private static List<String> requiredFields(Class<?> recordType) {
             return Arrays.stream(recordType.getRecordComponents())
                     .filter(component -> !component.getAnnotatedType().isAnnotationPresent(Nullable.class))
-                    .map(RecordComponent::getName)
+                    .map(DescriptionConfiguration::jsonName)
                     .toList();
+        }
+
+        private static String jsonName(RecordComponent component) {
+            JsonProperty renamed = component.getAccessor().getAnnotation(JsonProperty.class);
+            return renamed == null ? component.getName() : renamed.value();
         }
     }
 }

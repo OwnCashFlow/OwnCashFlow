@@ -1,9 +1,12 @@
 package io.github.owncashflow.household;
 
+import io.github.owncashflow.action.ActionLogService;
+import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.input.Names;
 import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.UserSessions;
+import io.github.owncashflow.user.MemberValues;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.TemporaryPassword;
 import io.github.owncashflow.user.UserRepository;
@@ -23,18 +26,21 @@ class MemberService {
     private final UserSessions userSessions;
     private final PasswordAttempts signInAttempts;
     private final PasswordEncoder passwordEncoder;
+    private final ActionLogService actionLogService;
 
     MemberService(
             HouseholdRepository householdRepository,
             UserRepository userRepository,
             UserSessions userSessions,
             PasswordAttempts signInAttempts,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            ActionLogService actionLogService) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
         this.userSessions = userSessions;
         this.signInAttempts = signInAttempts;
         this.passwordEncoder = passwordEncoder;
+        this.actionLogService = actionLogService;
     }
 
     /** The owner comes first, then the others by name. */
@@ -44,7 +50,7 @@ class MemberService {
 
     /** Creates an account in the household, with a password that has to be changed at the first sign-in. */
     @Transactional
-    MemberWithPassword add(UUID householdId, String username, String displayName) {
+    MemberWithPassword add(UUID householdId, UUID actorId, String username, String displayName) {
         String checkedUsername = Username.normalize(username.strip());
         if (!Username.isValid(checkedUsername)) {
             throw new InvalidInputException("The username must have 1 to 32 characters: letters from a to z, digits, "
@@ -60,35 +66,47 @@ class MemberService {
             throw new UsernameTakenException();
         }
         householdRepository.addMember(householdId, userId, Role.MEMBER);
-        return new MemberWithPassword(
-                new Member(userId, checkedUsername, checkedDisplayName, Role.MEMBER, true), password);
+        Member added = new Member(userId, checkedUsername, checkedDisplayName, Role.MEMBER, true);
+        record(householdId, actorId, ActionType.MEMBER_ADDED, added);
+        return new MemberWithPassword(added, password);
     }
 
     /** Replaces a lost password with one that has to be changed at the next sign-in, and ends all sessions. */
     @Transactional
-    MemberWithPassword resetPassword(UUID householdId, UUID userId) {
+    MemberWithPassword resetPassword(UUID householdId, UUID actorId, UUID userId) {
         Member member = findManageable(householdId, userId);
         String password = TemporaryPassword.generate();
         userRepository.resetPassword(userId, passwordEncoder.encode(password));
         userSessions.endAll(userId);
         // Someone who forgot the password has probably tried too often.
         signInAttempts.forget(member.username());
+        record(householdId, actorId, ActionType.MEMBER_PASSWORD_RESET, member);
         return new MemberWithPassword(member, password);
     }
 
-    /** Deactivating also ends all sessions. The password stays the same. */
+    /** Deactivating also ends all sessions. The password stays the same. Only a real change is recorded. */
     @Transactional
-    Member setActive(UUID householdId, UUID userId, boolean active) {
+    Member setActive(UUID householdId, UUID actorId, UUID userId, boolean active) {
         Member member = findManageable(householdId, userId);
         userRepository.setActive(userId, active);
         if (!active) {
             userSessions.endAll(userId);
         }
+        if (active != member.active()) {
+            record(householdId, actorId,
+                    active ? ActionType.MEMBER_REACTIVATED : ActionType.MEMBER_DEACTIVATED, member);
+        }
         return new Member(userId, member.username(), member.displayName(), member.role(), active);
     }
 
+    private void record(UUID householdId, UUID actorId, ActionType type, Member member) {
+        actionLogService.record(householdId, actorId, type, member.userId(),
+                null, new MemberValues(member.username(), member.displayName()));
+    }
+
     private Member findManageable(UUID householdId, UUID userId) {
-        Member member = householdRepository.findMember(householdId, userId).orElseThrow(MemberNotFoundException::new);
+        Member member = householdRepository.findLockedMember(householdId, userId)
+                .orElseThrow(MemberNotFoundException::new);
         if (member.role() == Role.OWNER) {
             throw new IsOwnerException();
         }
