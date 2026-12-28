@@ -164,6 +164,7 @@ async function addRefundAndIncome(page: Page) {
   await page.getByRole("button", { name: "Refund" }).click();
   await page.getByLabel("Amount").fill("3.10");
   await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByLabel("Note").fill("Подарунок сім’ям");
   await page.getByRole("button", { name: "Save and add another" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: Groceries, refund, +€3.10");
 
@@ -181,6 +182,35 @@ async function addRefundAndIncome(page: Page) {
   ]);
   await expect(page.getByRole("definition")).toHaveText(["€1,980.00", "€45.00", "€1,935.00"]);
   await switchKindAndMonth(page);
+  await searchInNotes(page);
+}
+
+/** From the spendings of the current month. Only a real browser proves that Enter searches and what the field shows after Back. */
+async function searchInNotes(page: Page) {
+  const month = page.url();
+  const field = page.getByRole("searchbox", { name: "Search in notes" });
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(page.getByText("No entries in this month.")).toBeVisible();
+  const start = page.url();
+
+  await field.fill("СІМ'Я");
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { name: "“СІМ'Я” · All dates" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries · Refund.*\+€3\.10/]);
+  await expect(page.getByRole("definition")).toHaveText(["-€3.10"]);
+  expect(new URL(page.url()).searchParams.get("search")).toBe("СІМ'Я");
+
+  await field.fill("nothing like this");
+  await page.getByRole("button", { name: "Find" }).click();
+  await expect(page.getByText("No entries found.")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(field).toHaveValue("СІМ'Я");
+  await page.getByRole("link", { name: "End search" }).click();
+  await expect(page).toHaveURL(start);
+  await expect(field).toHaveValue("");
+  await page.goto(month);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
 }
 
 /**

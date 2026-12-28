@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `note` for the list and the summary, dates optional together, regenerated API client
-- [ ] Frontend: search field, heading of the results, `search` in the address
-- [ ] End-to-end test finds the refund by its note
+- [x] Backend: `note` for the list and the summary, dates optional together, regenerated API client
+- [x] Frontend: search field, heading of the results, `search` in the address
+- [x] End-to-end test finds the refund by its note
 - [ ] README and repo map, `/code-review`, screenshots, PR description
 
 ## Next step
 
-Backend.
+`/code-review`, then screenshots at 360 px and the PR description.
 
 ## Notes for the next session
 
