@@ -5,20 +5,14 @@ import { useTranslations } from "next-intl";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { searchIn } from "@/entries/filters";
+import { searchIn, withFilters } from "@/entries/filters";
 import { useChosenFilters } from "../chosen-filters";
 
-type Props = {
-  /** The text in the address. */
-  search?: string;
-  /** The whole address of the page. */
-  address: string;
-};
-
 /** Looks for a part of the notes. The text goes into the address, where the page reads it. */
-export function SearchForm({ search, address }: Props) {
+export function SearchForm() {
   const t = useTranslations("search");
-  const { chosen, choose } = useChosenFilters();
+  const { chosen, path, choose } = useChosenFilters();
+  const [, query] = withFilters(path, { ...chosen, search: undefined }).split("?");
 
   /** Keeps the period, the kind and the filters, also those clicked just before. An empty field ends the search. */
   function find(event: FormEvent<HTMLFormElement>) {
@@ -36,8 +30,9 @@ export function SearchForm({ search, address }: Props) {
       className="flex gap-2"
     >
       <Input
-        // A field someone has changed only follows the address, such as after Back, when it is new itself.
-        key={address}
+        // A field someone has changed only follows the address, such as after Back, when it is new itself. Another
+        // period or kind keeps the same search, so it also keeps what has been typed but not yet sent.
+        key={chosen.search ?? ""}
         name="search"
         type="search"
         enterKeyHint="search"
@@ -45,9 +40,13 @@ export function SearchForm({ search, address }: Props) {
         placeholder={t("label")}
         maxLength={100}
         autoComplete="off"
-        defaultValue={search}
+        defaultValue={chosen.search}
         className="h-9"
       />
+      {/* For a search sent before React runs, which would otherwise start from the current month. */}
+      {[...new URLSearchParams(query)].map(([name, value]) => (
+        <input key={name + value} type="hidden" name={name} value={value} />
+      ))}
       <Button type="submit" variant="outline" size="lg">
         {t("find")}
       </Button>

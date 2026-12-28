@@ -672,6 +672,13 @@ test("a search covers all dates, stays with every link and leads back to its per
 test("the search field changes only the search in the address, and ends the search when it is empty", async () => {
   answerRange("note=kim&kind=INCOME", [SALARY]);
   await renderPage(list({ month: "2026-11", kind: "income", search: "kim" }));
+  // What the browser sends by itself before React runs.
+  const form = screen.getByRole<HTMLFormElement>("search");
+  expect([...new FormData(form)]).toEqual([
+    ["search", "kim"],
+    ["month", "2026-11"],
+    ["kind", "income"],
+  ]);
   for (const [text, address] of [
     [" Pizza ", "/entries?month=2026-11&kind=income&search=Pizza"],
     ["  ", "/entries?month=2026-11&kind=income"],

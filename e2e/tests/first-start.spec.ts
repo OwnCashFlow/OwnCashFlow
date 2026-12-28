@@ -200,14 +200,25 @@ async function searchInNotes(page: Page) {
   await expect(page.getByRole("definition")).toHaveText(["-€3.10"]);
   expect(new URL(page.url()).searchParams.get("search")).toBe("СІМ'Я");
 
+  // Logs of proxies often contain this header, even when they leave out the rest of the address.
+  const opened = page.waitForRequest(/\/entries\/[\w-]{36}/);
+  await page.getByRole("link", { name: /Refund/ }).click();
+  expect((await (await opened).allHeaders()).referer).toBe(new URL("/", start).href);
+  await expect(page.getByLabel("Note")).toHaveValue("Подарунок сім’ям");
+  await page.goBack();
+  await expect(field).toHaveValue("СІМ'Я");
+
+  // What is typed but not yet sent stays when only the kind changes.
   await field.fill("nothing like this");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(page).not.toHaveURL(/kind=/);
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page.getByText("No entries found.")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(field).toHaveValue("СІМ'Я");
   await page.getByRole("link", { name: "End search" }).click();
-  await expect(page).toHaveURL(start);
+  await expect(page).toHaveURL(start.replace("&kind=spending", ""));
   await expect(field).toHaveValue("");
   await page.goto(month);
   await expect(page.getByRole("listitem")).toHaveCount(3);

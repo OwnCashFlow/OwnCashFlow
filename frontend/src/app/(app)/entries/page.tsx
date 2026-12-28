@@ -73,10 +73,7 @@ export default async function EntriesPage({ searchParams }: Props) {
       filters={filters}
     >
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8 lg:max-w-7xl">
-        <SearchForm
-          search={search}
-          address={pathOfPeriod("/entries", period, filters)}
-        />
+        <SearchForm />
         {search ? (
           <SearchHeading search={search} />
         ) : (
