@@ -4,20 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #180
-- **Branch:** feat/180-income-in-table
-- **Updated:** 2026-12-28
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Blocks for income and spendings and the difference, with their links
-- [x] Filters with both groups, and "Overview" with the right kind
-- [ ] End-to-end test, screenshots, review
+None.
 
 ## Next step
 
-The first open step above. The approach is in the PR.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
