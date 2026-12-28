@@ -1,21 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #198 Show the log to the owner
+- **Branch:** `feat/198-show-log`
+- **Updated:** 2026-12-28
 
 ## Steps
 
-None.
+- [ ] "Log" in the menu for the owner, and the time zone of the browser in a cookie
+- [ ] `/log` as a list and a table, with frontend tests
+- [ ] End to end: a member deletes an entry, and the owner finds its values
+- [ ] Review, screenshots, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The menu and the time zone.
 
 ## Notes for the next session
 
