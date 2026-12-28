@@ -2,6 +2,38 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.6 Income (2026-12-28)
+
+**Outcome:** goal met. All 11 issues closed and `0.6.0` published. The maintainer tried a pre-release on a real Android phone and a PC and found nothing to fix. Again not tried on an iPhone. The ten issues with code took about four hours over two days, including reviews.
+
+**Rework**
+
+- No PR has a written review comment on GitHub, and the pre-release led to no changes.
+- `/code-review` led to fixes in five of the ten PRs for issues: #185, #187, #189, #191 and #193. The most serious were entries at the end of a long list that could not be reached, and searched text that browsers sent on in the `Referer` header.
+- Two CI runs failed. In #186, the renamed backend was pushed before the frontend that fits it. In #189, an end-to-end test had a race, which was fixed in the test. Ten CI runs were cancelled because a newer commit replaced them.
+
+**What didn't work**
+
+- Six of the ten PRs, #183, #185, #186, #187, #189 and #190, were marked ready before CI had finished. For #189 it then failed, and the fix dismissed an approval the maintainer had already given.
+- #186 and #188 reset `PROGRESS.md` in a commit of its own, as in every milestone but `v0.2`. `/code-review` had left nothing to fix there, so there was no later commit with work to put it in.
+- The milestone was closed before this retrospective, against the rule.
+
+**Did the v0.5 changes help?** Yes.
+
+- Every PR had all sections filled in, with what was tested and what `/code-review` found.
+- Only #186 and #188 were over 500 changed lines without tests and generated files. Both said why they couldn't be split.
+- The design had a clickable mock-up, and the pre-release led to no changes to the table, unlike in `v0.5`.
+- Lost clicks before the results arrive were fixed in the analysis (#183, #191) and avoided in the list (#190). `/code-review` still found related cases in #187 and #193.
+
+**The maintainer's view:** it went fine. Nothing was tedious or unclear, and nothing had to be explained twice.
+
+**Changes**
+
+- `/task` marks a PR ready only when its checks are green.
+- `/task` no longer forbids a commit of its own for resetting `PROGRESS.md`. The rule was broken in most milestones, and breaking it costs only one more CI run.
+- The milestone is closed after the release, without waiting for the retrospective.
+- `CLAUDE.md` says that `useChosenFilters()` is for the list of entries too.
+
 ## v0.5 PC layout and quick entry (2026-12-26)
 
 **Outcome:** goal met. All 9 issues closed and `0.5.0` published. The maintainer tried a pre-release on a real Android phone and a PC. Again not tried on an iPhone. The seven features were merged in just under two hours.

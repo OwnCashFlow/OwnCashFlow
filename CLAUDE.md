@@ -53,6 +53,6 @@ Dependencies are cached in `.cache/`, which is gitignored and safe to delete.
 - Every page except `/sign-in` and `/status` calls `requireSession()`.
 - The browser talks only to the frontend's server part, never directly to the backend.
 - The address can change while a form or dialog is on the page, such as after Back. Fields filled in from the address must then show its new values, for example with a `key` made from the address.
-- A click must not undo an earlier one whose results are still loading. Build the next address from the choices already clicked, not only from the address of the page shown. In the analysis, `useChosenFilters()` does this.
+- A click must not undo an earlier one whose results are still loading. Build the next address from the choices already clicked, not only from the address of the page shown. In the analysis and the list of entries, `useChosenFilters()` does this.
 - Use an existing shadcn/ui component before writing a custom one.
 - The repo and its issues are public: no real spendings, receipts, names, hostnames or secrets in fixtures, screenshots, logs or issue text.
