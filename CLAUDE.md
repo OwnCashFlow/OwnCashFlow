@@ -50,6 +50,7 @@ Dependencies are cached in `.cache/`, which is gitignored and safe to delete.
 
 - Money is `BigDecimal` in Java, `NUMERIC` in Postgres and a decimal string in JSON. Never floating point, including in TypeScript.
 - Every query for household data is filtered by the caller's household, on the backend.
+- Every change to household data or accounts is recorded with `ActionLogService`, in the same transaction, also when it doesn't come through an endpoint. A new field also goes into the recorded values, such as `EntryValues`. Leaving something out of the log needs the human's approval.
 - Every page except `/sign-in` and `/status` calls `requireSession()`.
 - The browser talks only to the frontend's server part, never directly to the backend.
 - The address can change while a form or dialog is on the page, such as after Back. Fields filled in from the address must then show its new values, for example with a `key` made from the address.
