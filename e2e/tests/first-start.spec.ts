@@ -288,7 +288,42 @@ async function analyseIncome(page: Page) {
   await page.getByRole("link", { name: /Salary/ }).click();
   await expect(page).toHaveURL(/\/entries\?from=.*&kind=income&category=[\w-]{36}$/);
   await expect(page.getByRole("definition")).toHaveText(["€1,980.00"]);
+  await compareIncomeAndSpendings(page);
   await page.setViewportSize(phone);
+}
+
+/** On a PC. Only the whole app proves that the list behind a sum of the table has the same total. */
+async function compareIncomeAndSpendings(page: Page) {
+  await page.goto("/analysis/table?open=none");
+  const rows = page.getByRole("row");
+  await expect(rows).toHaveText([
+    /^Category\d{4}Total$/,
+    "Income",
+    "Salary1,980.001,980.00",
+    "Total1,980.001,980.00",
+    "Spendings",
+    "Groceries45.0045.00",
+    "Total45.0045.00",
+    "Difference1,935.001,935.00",
+  ]);
+  for (const [name, kind, totals] of [
+    [/^Spendings, Total, \d{4}:/, "&kind=spending", ["€45.00"]],
+    [/^Difference, \d{4}:/, "", ["€1,980.00", "€45.00", "€1,935.00"]],
+  ] as const) {
+    await page.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/entries\\?year=\\d{4}${kind}$`));
+    await expect(page.getByRole("definition")).toHaveText([...totals]);
+    await page.goBack();
+    await expect(rows).toHaveCount(8);
+  }
+
+  await page
+    .getByRole("complementary", { name: "Filters" })
+    .getByRole("button", { name: "Salary" })
+    .click();
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}&kind=income&category=[\w-]{36}$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Salary.*€1,980\.00/]);
 }
 
 /**
@@ -504,6 +539,7 @@ async function compareYears(page: Page) {
   answer();
   await expect(page.getByRole("row")).toHaveText([
     /^Category\d{4}Jan.*Dec.*Total$/,
+    "Spendings",
     "Groceries43.1043.1043.10",
     "Total43.1043.1043.10",
   ]);
@@ -512,6 +548,7 @@ async function compareYears(page: Page) {
   await expect(page).toHaveURL(/\/analysis\/table$/);
   await expect(page.getByRole("row")).toHaveText([
     /^Category/,
+    "Spendings",
     "Groceries43.1043.1043.10",
     "Eating out39.5339.5339.53",
     "Total82.6382.6382.63",
@@ -570,11 +607,12 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   );
   await expect(page.getByRole("row")).toHaveText([
     /^Category\d{4}Jan/,
+    "Spendings",
     "Eating out39.5339.5339.53",
     "Total39.5339.5339.53",
   ]);
   await panel.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByRole("row")).toHaveCount(4);
+  await expect(page.getByRole("row")).toHaveCount(5);
   await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
 
   // The same in a small window, with the dialog and the line that names the filters.
@@ -590,26 +628,26 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   await expect(page).toHaveURL(
     /\/analysis\/table\?open=none&category=[\w-]{36}$/,
   );
-  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("row")).toHaveCount(4);
   await clickBeforeAnswer(async () => {
     await page.getByRole("link", { name: "Remove filters" }).click();
     await year.click();
   });
   await expect(page).toHaveURL(/\/analysis\/table\?open=\d{4}$/);
-  await expect(page.getByRole("row")).toHaveCount(4);
+  await expect(page.getByRole("row")).toHaveCount(5);
   await page.setViewportSize(pc);
   const table = page.url();
   await page
-    .getByRole("link", { name: /^Eating out, [A-Z][a-z]+ \d{4}: 39\.53$/ })
+    .getByRole("link", { name: /^Spendings, Eating out, [A-Z][a-z]+ \d{4}: 39\.53$/ })
     .click();
   await expect(page).toHaveURL(
-    /\/entries\?month=\d{4}-\d{2}&category=[\w-]{36}$/,
+    /\/entries\?month=\d{4}-\d{2}&kind=spending&category=[\w-]{36}$/,
   );
   await expect(page.getByText("1 entry", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveText([/^Date/, /Eating out.*€39\.53/]);
   await page.goBack();
   await expect(page).toHaveURL(table);
-  await expect(page.getByRole("row")).toHaveCount(4);
+  await expect(page.getByRole("row")).toHaveCount(5);
   await expect(year).toHaveAttribute("aria-expanded", "true");
   // Loading ahead starts a moment after a change, so only the end shows that no step did it.
   expect(loadedAhead).toEqual([]);
