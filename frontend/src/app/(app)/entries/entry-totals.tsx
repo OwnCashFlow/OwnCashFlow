@@ -3,6 +3,7 @@ import type { SummaryResponse } from "@/api/generated";
 import type { Filters } from "@/entries/filters";
 import { formatAmount } from "@/entries/format";
 import type { Period } from "@/entries/period";
+import { cn } from "@/lib/utils";
 
 type Props = {
   summary: SummaryResponse;
@@ -20,13 +21,18 @@ export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
   if (summary.count === 0) {
     return <p className="text-muted-foreground">{t(`none.${period.unit}`)}</p>;
   }
+  const totals = totalsOf(summary, filters);
   return (
     <div className="flex flex-col gap-1">
       <dl className="flex flex-col gap-1 lg:flex-row lg:gap-12">
-        {totalsOf(summary, filters).map(([label, amount]) => (
+        {totals.map(([label, amount]) => (
           <div
             key={label}
-            className="flex items-baseline justify-between gap-4 last:font-semibold lg:flex-col lg:gap-0"
+            className={cn(
+              "flex items-baseline justify-between gap-4 lg:flex-col lg:gap-0",
+              // Not the last of income and spendings alone, which would look like their sum.
+              (label === "difference" || totals.length === 1) && "font-semibold",
+            )}
           >
             <dt>{t(label)}</dt>
             <dd className="min-w-0 text-right text-lg wrap-anywhere tabular-nums lg:text-2xl">
