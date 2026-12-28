@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -35,13 +36,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class RecordedActionsTest {
 
     private static final String HOUSEHOLD = "/api/v1/households/{householdId}";
-
-    /** Endpoints that change something, but don't record it before #200. */
-    private static final Set<String> NOT_RECORDED_YET = Set.of(
-            "PATCH /api/v1/account",
-            "PUT /api/v1/account/password",
-            "POST /api/v1/session",
-            "DELETE /api/v1/session");
 
     @Autowired
     private MockMvc mockMvc;
@@ -105,9 +99,15 @@ class RecordedActionsTest {
         expect(List.of(ActionType.MEMBER_PASSWORD_RESET), "POST", HOUSEHOLD + "/members/{userId}/password-reset",
                 "", householdId, memberId);
 
-        Set<String> known = new TreeSet<>(NOT_RECORDED_YET);
-        known.addAll(tested);
-        assertEquals(known, changingEndpoints());
+        expect(List.of(ActionType.NAME_CHANGED), "PATCH", "/api/v1/account", "{\"displayName\": \"Robin\"}");
+        String newPassword = "another-invented-password";
+        expect(List.of(ActionType.PASSWORD_CHANGED), "PUT", "/api/v1/account/password",
+                "{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}".formatted(TestUsers.PASSWORD, newPassword));
+        expect(List.of(ActionType.SIGNED_OUT), "DELETE", "/api/v1/session", "");
+        expect(List.of(ActionType.SIGNED_IN), "POST", "/api/v1/session",
+                "{\"username\": \"%s\", \"password\": \"%s\"}".formatted(owner.username(), newPassword));
+
+        assertEquals(tested, changingEndpoints());
     }
 
     @Test
@@ -118,7 +118,7 @@ class RecordedActionsTest {
 
     /**
      * Sends a request that is refused, which must record nothing, and then the given one. Returns its answer. A
-     * request without a body is refused because of an unknown ID.
+     * request without a body is refused because of an unknown ID, or without one because nobody is signed in.
      */
     private String expect(List<ActionType> types, String method, String path, String body, String... ids)
             throws Exception {
@@ -126,23 +126,31 @@ class RecordedActionsTest {
         List<String> expected = new ArrayList<>(recorded());
 
         String[] refusedIds = ids.clone();
-        if (body.isEmpty()) {
+        String refusedToken = token;
+        if (body.isEmpty() && ids.length > 0) {
             refusedIds[ids.length - 1] = UUID.randomUUID().toString();
+        } else if (body.isEmpty()) {
+            refusedToken = "";
         }
-        send(method, path, "{}", refusedIds).andExpect(status().is4xxClientError());
+        send(refusedToken, method, path, "{}", refusedIds).andExpect(status().is4xxClientError());
         assertEquals(expected, recorded());
 
-        String answer = send(method, path, body, ids)
+        MockHttpServletResponse answer = send(token, method, path, body, ids)
                 .andExpect(status().is2xxSuccessful())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn().getResponse();
+        // Changing the password starts a new session.
+        if (answer.getHeader("X-Auth-Token") != null) {
+            token = answer.getHeader("X-Auth-Token");
+        }
         types.forEach(type -> expected.add(type.name()));
         assertEquals(expected, recorded());
-        return answer;
+        return answer.getContentAsString();
     }
 
-    private ResultActions send(String method, String path, String body, String... ids) throws Exception {
+    private ResultActions send(
+            String sessionToken, String method, String path, String body, String... ids) throws Exception {
         return mockMvc.perform(request(HttpMethod.valueOf(method), path, (Object[]) ids)
-                .header("X-Auth-Token", token)
+                .header("X-Auth-Token", sessionToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }

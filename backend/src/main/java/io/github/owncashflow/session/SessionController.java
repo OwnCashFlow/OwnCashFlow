@@ -33,18 +33,18 @@ class SessionController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final PasswordAttempts signInAttempts;
-    private final SessionStarter sessionStarter;
+    private final SessionService sessionService;
     private final String hashForUnknownUsers;
 
     SessionController(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             PasswordAttempts signInAttempts,
-            SessionStarter sessionStarter) {
+            SessionService sessionService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.signInAttempts = signInAttempts;
-        this.sessionStarter = sessionStarter;
+        this.sessionService = sessionService;
         this.hashForUnknownUsers = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -83,7 +83,7 @@ class SessionController {
 
         return credentials
                 .filter(found -> passwordMatches)
-                .flatMap(found -> sessionStarter.start(found.id(), found.passwordHash(), request))
+                .flatMap(found -> sessionService.start(found.id(), found.passwordHash(), request))
                 .orElseThrow(() -> new BadCredentialsException("Wrong username or password."));
     }
 
@@ -94,8 +94,8 @@ class SessionController {
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void signOut(HttpServletRequest request) {
-        request.getSession().invalidate();
+    void signOut(@AuthenticationPrincipal CurrentUser user, HttpServletRequest request) {
+        sessionService.end(user, request);
     }
 
     @ExceptionHandler

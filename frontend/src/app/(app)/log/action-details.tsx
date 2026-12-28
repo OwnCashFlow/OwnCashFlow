@@ -8,7 +8,7 @@ type Props = {
   baseCurrency: string;
 };
 
-/** What an action concerned, with the values from that time. */
+/** What an action concerned, with the values from that time. A sign-in, for example, has none. */
 export function ActionDetails({ action, baseCurrency }: Props) {
   const t = useTranslations();
   const { entry, category, member, household } = action;
@@ -38,11 +38,17 @@ export function ActionDetails({ action, baseCurrency }: Props) {
     );
   }
   if (member) {
+    const { old: before, new: after } = member;
     return (
       <LabelledValues
         rows={[
-          [t("log.fields.member"), member.new.displayName],
-          [t("signIn.username"), member.new.username],
+          [
+            t("log.fields.member"),
+            before
+              ? `${before.displayName} → ${after.displayName}`
+              : after.displayName,
+          ],
+          [t("signIn.username"), after.username],
         ]}
       />
     );

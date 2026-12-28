@@ -69,7 +69,10 @@ class ActionRepository {
             case ENTRY_ADDED, ENTRY_CHANGED, ENTRY_DELETED -> EntryValues.class;
             case CATEGORY_ADDED, CATEGORY_RENAMED, CATEGORY_ARCHIVED, CATEGORY_RESTORED -> CategoryValues.class;
             case HOUSEHOLD_SET_UP -> HouseholdValues.class;
-            case MEMBER_ADDED, MEMBER_DEACTIVATED, MEMBER_REACTIVATED, MEMBER_PASSWORD_RESET -> MemberValues.class;
+            case MEMBER_ADDED, MEMBER_DEACTIVATED, MEMBER_REACTIVATED, MEMBER_PASSWORD_RESET, NAME_CHANGED ->
+                    MemberValues.class;
+            case PASSWORD_CHANGED, OWNER_PASSWORD_RESET, SIGNED_IN, SIGNED_OUT ->
+                    throw new IllegalStateException(type + " has no values.");
         };
     }
 }

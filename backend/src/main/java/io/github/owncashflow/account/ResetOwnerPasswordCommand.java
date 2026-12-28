@@ -1,5 +1,7 @@
 package io.github.owncashflow.account;
 
+import io.github.owncashflow.action.ActionLogService;
+import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.security.PasswordConfiguration;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.TemporaryPassword;
@@ -10,6 +12,7 @@ import org.springframework.boot.Banner;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
@@ -51,22 +54,21 @@ public final class ResetOwnerPasswordCommand {
     private static int resetPassword(ConfigurableApplicationContext context) {
         UserRepository userRepository = context.getBean(UserRepository.class);
         UserSessions userSessions = context.getBean(UserSessions.class);
+        ActionLogService actionLogService = context.getBean(ActionLogService.class);
         String password = TemporaryPassword.generate();
         String passwordHash = context.getBean(PasswordEncoder.class).encode(password);
 
-        Optional<Owner> owner;
+        Optional<Reset> reset;
         try {
-            owner = context.getBean(TransactionTemplate.class).execute(transaction -> {
-                Optional<Owner> found = userRepository.findOwner();
-                found.ifPresent(user -> {
-                    userRepository.resetPassword(user.id(), passwordHash);
-                    userSessions.endAll(user.id());
-                });
-                return found;
-            });
+            reset = context.getBean(TransactionTemplate.class).execute(transaction ->
+                    userRepository.findOwner().map(owner -> {
+                        userRepository.resetPassword(owner.id(), passwordHash);
+                        userSessions.endAll(owner.id());
+                        return new Reset(owner.username(), record(owner, actionLogService));
+                    }));
         } catch (BadSqlGrammarException exception) {
             // The tables are missing.
-            owner = Optional.empty();
+            reset = Optional.empty();
         } catch (DataAccessException | TransactionException exception) {
             System.err.println("The password was not reset, because of a problem with the database. Is it running? "
                     // With the type, because the message of an unknown host is only its name.
@@ -74,7 +76,7 @@ public final class ResetOwnerPasswordCommand {
             return 1;
         }
 
-        if (owner.isEmpty()) {
+        if (reset.isEmpty()) {
             System.err.println("There is no owner yet. Start the app: it creates the owner and logs the password.");
             return 1;
         }
@@ -86,8 +88,32 @@ public final class ResetOwnerPasswordCommand {
 
                 It has to be changed at the next sign-in. After too many failed sign-ins, the app may still refuse it:
                 then wait up to 15 minutes, or restart the backend with "docker compose restart backend".
-                """, owner.get().username(), password);
+                """, reset.get().username(), password);
+        if (!reset.get().logComplete()) {
+            System.out.println("""
+
+                    The log of actions doesn't show this reset, because the app hasn't been started since its update.""");
+        }
         return 0;
+    }
+
+    /**
+     * Returns false if the reset is missing in the log. Asks for the table first, because a failed statement would
+     * undo the reset. Before the household is set up, nothing is missing: its log starts later.
+     */
+    private static boolean record(Owner owner, ActionLogService actionLogService) {
+        if (owner.householdId() == null) {
+            return true;
+        }
+        if (!actionLogService.hasTable()) {
+            return false;
+        }
+        actionLogService.record(
+                owner.householdId(), null, ActionType.OWNER_PASSWORD_RESET, owner.id(), null, null);
+        return true;
+    }
+
+    private record Reset(String username, boolean logComplete) {
     }
 
     /** Without an annotation of its own, so that the app doesn't find it. */
@@ -96,9 +122,11 @@ public final class ResetOwnerPasswordCommand {
         DataSourceTransactionManagerAutoConfiguration.class,
         JdbcTemplateAutoConfiguration.class,
         JdbcClientAutoConfiguration.class,
-        TransactionAutoConfiguration.class
+        TransactionAutoConfiguration.class,
+        // For the values in the log of actions.
+        JacksonAutoConfiguration.class
     })
-    @Import({PasswordConfiguration.class, UserRepository.class, UserSessions.class})
+    @Import({PasswordConfiguration.class, UserRepository.class, UserSessions.class, ActionLogService.class})
     static class Beans {
     }
 }

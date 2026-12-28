@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.time.Duration;
@@ -30,9 +31,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -54,6 +55,9 @@ class ActionEndpointTest {
     private JdbcClient jdbcClient;
 
     @Autowired
+    private UserSessions userSessions;
+
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     /** Two people called Alex, of a household with the base currency EUR. */
@@ -68,6 +72,8 @@ class ActionEndpointTest {
         member = testUsers.addToHouseholdOf(owner);
         ownerToken = tokenOf(owner);
         memberToken = tokenOf(member);
+        // Leaves the log empty, without the two sign-ins.
+        jdbcClient.sql("DELETE FROM action WHERE actor_id IN (?, ?)").params(owner.id(), member.id()).update();
     }
 
     @Test
@@ -166,26 +172,85 @@ class ActionEndpointTest {
                 """.formatted("{\"username\": \"%s\", \"displayName\": \"Kim\"}".formatted(username)),
                 withoutIdsTimesAndActors, true);
 
-        String hash = jdbcClient.sql("SELECT password_hash FROM app_user WHERE id = ?")
-                .param(UUID.fromString(kim)).query(String.class).single();
-        for (String secret : List.<String>of(JsonPath.read(added, "$.temporaryPassword"),
-                JsonPath.read(reset, "$.temporaryPassword"), hash)) {
-            assertEquals(0, jdbcClient.sql("SELECT count(*) FROM action a WHERE strpos(a::text, ?) > 0")
-                    .param(secret).query(Long.class).single());
+        expectNotInTheLog(JsonPath.read(added, "$.temporaryPassword"), JsonPath.read(reset, "$.temporaryPassword"),
+                passwordHash(UUID.fromString(kim)));
+    }
+
+    @Test
+    void keepsWhatPeopleDoToTheirAccountsAndWhenTheySignInAndOutButNoPassword() throws Exception {
+        String newPassword = "another-invented-password";
+        String oldHash = passwordHash(member.id());
+        for (String name : List.of("Robin", " Robin ")) {
+            sendOutsideHousehold(memberToken, "PATCH", "/account", "{\"displayName\": \"%s\"}".formatted(name))
+                    .andExpect(status().isOk());
         }
+        // None of these is recorded: a wrong password, a session ended by the new password, and an expired one.
+        String endedByChange = tokenOf(member);
+        String expired = tokenOf(owner);
+        sendOutsideHousehold("", "POST", "/session", """
+                {"username": "%s", "password": "a-wrong-password"}
+                """.formatted(member.username())).andExpect(status().isUnauthorized());
+        String token = sendOutsideHousehold(memberToken, "PUT", "/account/password", """
+                {"currentPassword": "%s", "newPassword": "%s"}
+                """.formatted(TestUsers.PASSWORD, newPassword))
+                .andExpect(status().isNoContent()).andReturn().getResponse().getHeader("X-Auth-Token");
+        jdbcClient.sql("UPDATE spring_session SET last_access_time = 0 WHERE session_id = ?").param(expired).update();
+        for (String ended : List.of(endedByChange, expired)) {
+            sendOutsideHousehold(ended, "DELETE", "/session", "").andExpect(status().isUnauthorized());
+        }
+        sendOutsideHousehold(token, "DELETE", "/session", "").andExpect(status().isNoContent());
+
+        String answer = actions("").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String withoutIdsAndTimes = JsonPath.parse(answer)
+                .delete("$.actions[*].id").delete("$.actions[*].happenedAt").jsonString();
+        JSONAssert.assertEquals("""
+                {"hasMore": false, "actions": [
+                  {"type": "SIGNED_OUT", "actor": %1$s},
+                  {"type": "PASSWORD_CHANGED", "actor": %1$s},
+                  {"type": "SIGNED_IN", "actor": {"userId": "%2$s", "displayName": "Alex"}},
+                  {"type": "SIGNED_IN", "actor": %1$s},
+                  {"type": "NAME_CHANGED", "actor": %1$s,
+                   "member": {"old": {"username": "%3$s", "displayName": "Alex"},
+                              "new": {"username": "%3$s", "displayName": "Robin"}}}]}
+                """.formatted("{\"userId\": \"%s\", \"displayName\": \"Robin\"}".formatted(member.id()),
+                owner.id(), member.username()), withoutIdsAndTimes, true);
+        expectNotInTheLog(TestUsers.PASSWORD, newPassword, oldHash, passwordHash(member.id()));
+    }
+
+    @Test
+    void aSessionEndedByADeactivationWhileSigningOutIsNoSignOut() throws Exception {
+        afterWaiting(HttpStatus.NO_CONTENT, () -> {
+            jdbcClient.sql("SELECT id FROM app_user WHERE id = ? FOR UPDATE").param(member.id()).query().singleRow();
+            userSessions.endAll(member.id());
+        }, () -> sendOutsideHousehold(memberToken, "DELETE", "/session", ""));
+
+        actions("").andExpect(jsonPath("$.actions", hasSize(0)));
+    }
+
+    /** What the command on the host does is in ResetOwnerPasswordCommandTest. */
+    @Test
+    void whatHappenedOnTheHostHasNoActor() throws Exception {
+        jdbcClient.sql("""
+                        INSERT INTO action (household_id, type, subject_id)
+                        SELECT household_id, 'OWNER_PASSWORD_RESET', user_id FROM household_member WHERE user_id = ?
+                        """).param(owner.id()).update();
+
+        actions("").andExpect(jsonPath("$.actions[0].type").value("OWNER_PASSWORD_RESET"))
+                .andExpect(jsonPath("$.actions[0].actor").doesNotExist());
     }
 
     @Test
     void theLogStartsWithTheHouseholdBeingSetUp() throws Exception {
-        ownerToken = tokenOf(testUsers.add(false));
-        mockMvc.perform(request(HttpMethod.POST, "/api/v1/households")
-                .header("X-Auth-Token", ownerToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"name": "Our home", "baseCurrency": "CHF", "ownerDisplayName": "Sam", "language": "en"}
-                        """)).andExpect(status().isCreated());
+        TestUser first = testUsers.add(true);
+        sendOutsideHousehold(tokenOf(first), "DELETE", "/session", "").andExpect(status().isNoContent());
+        ownerToken = sendOutsideHousehold(tokenOf(first), "PUT", "/account/password", """
+                {"newPassword": "another-invented-password"}
+                """).andExpect(status().isNoContent()).andReturn().getResponse().getHeader("X-Auth-Token");
+        sendOutsideHousehold(ownerToken, "POST", "/households", """
+                {"name": "Our home", "baseCurrency": "CHF", "ownerDisplayName": "Sam", "language": "en"}
+                """).andExpect(status().isCreated());
 
-        // The first categories are not listed.
+        // What came before and the first categories are not listed.
         actions("").andExpect(jsonPath("$.actions", hasSize(1)))
                 .andExpect(jsonPath("$.actions[0].type").value("HOUSEHOLD_SET_UP"))
                 .andExpect(jsonPath("$.actions[0].actor.displayName").value("Sam"))
@@ -203,7 +268,7 @@ class ActionEndpointTest {
                 """;
         String id = add(memberToken, entry.formatted("1", before, member.id()));
 
-        afterWaiting(() -> jdbcClient.sql("""
+        afterWaiting(HttpStatus.OK, () -> jdbcClient.sql("""
                                 UPDATE entry SET amount = 2, base_amount = 2, category_id = ?, member_id = ?
                                 WHERE id = ?
                                 """)
@@ -219,11 +284,11 @@ class ActionEndpointTest {
     @Test
     void whatSomeoneElseHasJustDoneToACategoryOrMemberIsNotRecordedAgain() throws Exception {
         UUID category = addCategory("Groceries");
-        afterWaiting(() -> jdbcClient.sql("UPDATE category SET name = 'Food', archived = TRUE WHERE id = ?")
+        afterWaiting(HttpStatus.OK, () -> jdbcClient.sql("UPDATE category SET name = 'Food', archived = TRUE WHERE id = ?")
                         .param(category).update(),
                 () -> send(ownerToken, "PATCH", "/categories/" + category,
                         "{\"name\": \"Market\", \"archived\": true}"));
-        afterWaiting(() -> testUsers.deactivate(member),
+        afterWaiting(HttpStatus.OK, () -> testUsers.deactivate(member),
                 () -> send(ownerToken, "PATCH", "/members/" + member.id(), "{\"active\": false}"));
 
         actions("").andExpect(jsonPath("$.actions[*].type", contains("CATEGORY_RENAMED")))
@@ -265,17 +330,19 @@ class ActionEndpointTest {
         send(memberToken, "GET", "/actions", "")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("not-allowed"));
-        String otherToken = tokenOf(testUsers.addOwner());
+        TestUser otherOwner = testUsers.addOwner();
+        String otherToken = tokenOf(otherOwner);
         send(otherToken, "GET", "/actions", "")
                 .andExpect(status().isOk())
-                .andExpect(content().json("{\"hasMore\": false, \"actions\": []}", JsonCompareMode.STRICT));
+                .andExpect(jsonPath("$.actions[*].type", contains("SIGNED_IN")))
+                .andExpect(jsonPath("$.actions[0].actor.userId").value(otherOwner.id().toString()));
         mockMvc.perform(request(HttpMethod.GET, TestUsers.householdPath(mockMvc, ownerToken) + "/actions")
                         .header("X-Auth-Token", otherToken))
                 .andExpect(status().isNotFound());
     }
 
-    /** Sends the request while the change is not committed yet, so that it has to wait. It must succeed afterwards. */
-    private void afterWaiting(Runnable change, Callable<ResultActions> request) throws Exception {
+    /** Sends the request while the change is not committed yet, so that it has to wait, and checks its status. */
+    private void afterWaiting(HttpStatus expected, Runnable change, Callable<ResultActions> request) throws Exception {
         CompletableFuture<ResultActions> waiting = new TransactionTemplate(transactionManager).execute(transaction -> {
             change.run();
             CompletableFuture<ResultActions> sent = CompletableFuture.supplyAsync(() -> {
@@ -289,7 +356,7 @@ class ActionEndpointTest {
             assertFalse(sent.isDone());
             return sent;
         });
-        waiting.get(10, TimeUnit.SECONDS).andExpect(status().isOk());
+        waiting.get(10, TimeUnit.SECONDS).andExpect(status().is(expected.value()));
     }
 
     private void waitUntilAQueryWaitsForALock() {
@@ -326,8 +393,30 @@ class ActionEndpointTest {
                 .params(name, owner.id()).query(UUID.class).single();
     }
 
+    private String passwordHash(UUID userId) {
+        return jdbcClient.sql("SELECT password_hash FROM app_user WHERE id = ?")
+                .param(userId).query(String.class).single();
+    }
+
+    /** Searches the actions of all households. */
+    private void expectNotInTheLog(String... secrets) {
+        for (String secret : secrets) {
+            assertEquals(0, jdbcClient.sql("SELECT count(*) FROM action a WHERE strpos(a::text, ?) > 0")
+                    .param(secret).query(Long.class).single());
+        }
+    }
+
     private ResultActions send(String token, String method, String path, String body) throws Exception {
-        return mockMvc.perform(request(HttpMethod.valueOf(method), TestUsers.householdPath(mockMvc, token) + path)
+        return perform(token, method, TestUsers.householdPath(mockMvc, token) + path, body);
+    }
+
+    private ResultActions sendOutsideHousehold(String token, String method, String path, String body)
+            throws Exception {
+        return perform(token, method, "/api/v1" + path, body);
+    }
+
+    private ResultActions perform(String token, String method, String path, String body) throws Exception {
+        return mockMvc.perform(request(HttpMethod.valueOf(method), path)
                 .header("X-Auth-Token", token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));

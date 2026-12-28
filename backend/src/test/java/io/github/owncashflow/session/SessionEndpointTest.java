@@ -3,6 +3,7 @@ package io.github.owncashflow.session;
 import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.clearInvocations;
@@ -18,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import io.github.owncashflow.user.UserRepository;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
@@ -60,7 +62,7 @@ class SessionEndpointTest {
     private UserRepository userRepository;
 
     @Autowired
-    private SessionStarter sessionStarter;
+    private SessionService sessionService;
 
     @Autowired
     private SessionRepositoryFilter<?> sessionFilter;
@@ -246,12 +248,31 @@ class SessionEndpointTest {
         AtomicLong stored = new AtomicLong();
 
         sessionFilter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (request, response) -> {
-            sessionStarter.start(user.id(), hash, (HttpServletRequest) request);
+            sessionService.start(user.id(), hash, (HttpServletRequest) request);
             stored.set(jdbcClient.sql("SELECT count(*) FROM spring_session WHERE principal_name = ?")
                     .param(user.id().toString()).query(Long.class).single());
         });
 
         assertEquals(1, stored.get());
+    }
+
+    /** The log would otherwise miss who signed in. */
+    @Test
+    void nobodyIsSignedInOrOutWithoutARecord() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String token = tokenOf(user);
+
+        jdbcClient.sql("ALTER TABLE action ADD CONSTRAINT refused CHECK (actor_id <> '%s') NOT VALID"
+                .formatted(user.id())).update();
+        try {
+            assertThrows(ServletException.class, () -> signIn(user.username(), TestUsers.PASSWORD));
+            assertThrows(ServletException.class, () -> mockMvc.perform(delete(SESSION).header(TOKEN, token)));
+        } finally {
+            jdbcClient.sql("ALTER TABLE action DROP CONSTRAINT refused").update();
+        }
+
+        assertEquals(List.of(token), jdbcClient.sql("SELECT session_id FROM spring_session WHERE principal_name = ?")
+                .param(user.id().toString()).query(String.class).list());
     }
 
     @Test

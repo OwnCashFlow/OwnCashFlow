@@ -28,7 +28,7 @@ class ResetOwnerPasswordCommandTest {
     private static final Pattern RESULT = Pattern.compile("Username: owner\\s+Temporary password: (\\S+)");
 
     @Test
-    void resetsOnlyTheOwnerBeforeAndAfterSetup(CapturedOutput output) {
+    void resetsOnlyTheOwnerBeforeAndAfterSetupAndRecordsItIfPossible(CapturedOutput output) {
         String url = urlOfSchema("reset_owner");
         Flyway.configure()
                 .dataSource(url, username(), password())
@@ -41,6 +41,7 @@ class ResetOwnerPasswordCommandTest {
 
         assertEquals(0, run(url));
         assertOwnerWasReset(database, owner, output.getOut());
+        assertFalse(output.getOut().contains("log of actions"), output.getOut());
 
         UUID member = addUser(database, "alex");
         UUID household = database.sql("INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id")
@@ -58,6 +59,18 @@ class ResetOwnerPasswordCommandTest {
 
         assertEquals(new Account("unchanged", false), account(database, member));
         assertEquals(1, sessions(database, member));
+        assertEquals(List.of("OWNER_PASSWORD_RESET"),
+                database.sql("SELECT type FROM action WHERE household_id = ? AND actor_id IS NULL AND subject_id = ?")
+                        .params(household, owner).query(String.class).list());
+        assertFalse(output.getOut().contains("log of actions"), output.getOut());
+
+        // As after an update, before the app has been started.
+        database.sql("DROP TABLE action").update();
+        addSession(database, owner);
+        before = output.getOut().length();
+        assertEquals(0, run(url));
+        assertOwnerWasReset(database, owner, output.getOut().substring(before));
+        assertTrue(output.getOut().contains("The log of actions doesn't show this reset"), output.getOut());
     }
 
     @Test

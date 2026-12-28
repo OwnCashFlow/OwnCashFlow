@@ -68,7 +68,7 @@ The first password of the owner is only in the log of the first start, as descri
 docker compose run --rm backend reset-owner-password
 ```
 
-It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. Other members aren't affected; the owner resets their passwords in the app.
+It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. The log in the app shows that it was reset, but not by whom. Other members aren't affected; the owner resets their passwords in the app.
 
 Sign in soon and change it: if Docker on your machine sends the output of containers to the system log, the password is there too.
 

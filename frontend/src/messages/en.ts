@@ -251,6 +251,11 @@ export const en = {
       MEMBER_DEACTIVATED: "Member deactivated",
       MEMBER_REACTIVATED: "Member reactivated",
       MEMBER_PASSWORD_RESET: "Password reset",
+      NAME_CHANGED: "Name changed",
+      PASSWORD_CHANGED: "Password changed",
+      OWNER_PASSWORD_RESET: "Owner's password reset",
+      SIGNED_IN: "Signed in",
+      SIGNED_OUT: "Signed out",
     },
     /** Before a value, or the old and the new one. */
     fields: {
@@ -297,8 +302,7 @@ export const en = {
   },
   temporaryPassword: {
     title: "Password for {name}",
-    description:
-      "Shown only now. {name} has to change it at the next sign-in.",
+    description: "Shown only now. {name} has to change it at the next sign-in.",
     copy: "Copy password",
     copied: "Copied.",
     copyYourself:

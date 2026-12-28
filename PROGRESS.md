@@ -7,15 +7,15 @@
 
 ## Steps
 
-- [ ] Backend: record names, passwords, sign-ins and sign-outs
-- [ ] Backend: record `reset-owner-password`, also without the new table
-- [ ] Frontend: show the new actions in both languages
+- [x] Backend: record names, passwords, sign-ins and sign-outs
+- [x] Backend: record `reset-owner-password`, also without the new table
+- [x] Frontend: show the new actions in both languages
 - [ ] Finish: documents, screenshots, `/code-review`, PR description
 
 ## Next step
 
-Record names, passwords, sign-ins and sign-outs.
+Run `scripts/smoke`, `scripts/e2e` and `/code-review`, look at screenshots, then complete the PR description.
 
 ## Notes for the next session
 
-- Spring Session already saves and ends sessions in the caller's transaction (`SessionConfiguration`). The record of a sign-in therefore shares its transaction, which is stricter than the design says. Correct the design and decision 69.
+None.

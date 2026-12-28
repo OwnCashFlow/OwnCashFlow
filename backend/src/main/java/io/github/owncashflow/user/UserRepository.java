@@ -52,7 +52,7 @@ public class UserRepository {
      */
     public Optional<Owner> findOwner() {
         return jdbcClient.sql("""
-                        SELECT u.id, u.username
+                        SELECT u.id, u.username, m.household_id
                         FROM app_user u
                         LEFT JOIN household_member m ON m.user_id = u.id
                         WHERE m.role = 'OWNER' OR NOT EXISTS (SELECT 1 FROM household_member)
@@ -106,6 +106,14 @@ public class UserRepository {
                 .update();
     }
 
+    /** Makes other changes of this name wait until the caller's transaction ends. */
+    public String lockDisplayName(UUID id) {
+        return jdbcClient.sql("SELECT display_name FROM app_user WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(String.class)
+                .single();
+    }
+
     public void changeDisplayName(UUID id, String displayName) {
         jdbcClient.sql("UPDATE app_user SET display_name = :displayName WHERE id = :id")
                 .param("id", id)
@@ -147,7 +155,8 @@ public class UserRepository {
     public record Credentials(UUID id, String passwordHash) {
     }
 
-    public record Owner(UUID id, String username) {
+    /** The household is null until it is set up. */
+    public record Owner(UUID id, String username, @Nullable UUID householdId) {
     }
 
     public record StoredPassword(String hash, boolean changeRequired) {

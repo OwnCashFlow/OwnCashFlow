@@ -16,5 +16,13 @@ public enum ActionType {
     MEMBER_ADDED,
     MEMBER_DEACTIVATED,
     MEMBER_REACTIVATED,
-    MEMBER_PASSWORD_RESET
+    MEMBER_PASSWORD_RESET,
+
+    NAME_CHANGED,
+    PASSWORD_CHANGED,
+    /** By the command on the host, so without an actor. */
+    OWNER_PASSWORD_RESET,
+
+    SIGNED_IN,
+    SIGNED_OUT
 }
