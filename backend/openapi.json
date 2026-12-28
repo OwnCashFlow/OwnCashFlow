@@ -1493,23 +1493,48 @@
               "type" : "null"
             } ]
           },
+          "category" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryActionResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "entry" : {
-            "$ref" : "#/components/schemas/EntryActionResponse"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/EntryActionResponse"
+            }, {
+              "type" : "null"
+            } ]
           },
           "happenedAt" : {
             "type" : "string",
             "format" : "date-time"
           },
+          "household" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/HouseholdActionResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
           },
+          "member" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MemberActionResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "type" : {
             "type" : "string",
-            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED" ]
+            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET" ]
           }
         },
-        "required" : [ "entry", "happenedAt", "id", "type" ]
+        "required" : [ "happenedAt", "id", "type" ]
       },
       "ActionsResponse" : {
         "type" : "object",
@@ -1599,6 +1624,22 @@
         },
         "required" : [ "archived", "id", "kind", "name" ]
       },
+      "CategoryActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "new" : {
+            "$ref" : "#/components/schemas/CategoryValues"
+          },
+          "old" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryValues"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "new" ]
+      },
       "CategoryTotalResponse" : {
         "type" : "object",
         "properties" : {
@@ -1621,6 +1662,19 @@
           }
         },
         "required" : [ "amount" ]
+      },
+      "CategoryValues" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SPENDING", "INCOME" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "name" ]
       },
       "CategoryYearsResponse" : {
         "type" : "object",
@@ -1955,6 +2009,15 @@
         },
         "required" : [ "baseCurrency", "id", "name", "role" ]
       },
+      "HouseholdActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "new" : {
+            "$ref" : "#/components/schemas/HouseholdValues"
+          }
+        },
+        "required" : [ "new" ]
+      },
       "HouseholdResponse" : {
         "type" : "object",
         "properties" : {
@@ -1974,6 +2037,18 @@
           }
         },
         "required" : [ "baseCurrency", "id", "name", "role" ]
+      },
+      "HouseholdValues" : {
+        "type" : "object",
+        "properties" : {
+          "baseCurrency" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "baseCurrency", "name" ]
       },
       "KindSummaryResponse" : {
         "type" : "object",
@@ -2047,6 +2122,27 @@
           }
         },
         "required" : [ "active", "displayName", "role", "userId", "username" ]
+      },
+      "MemberActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "new" : {
+            "$ref" : "#/components/schemas/MemberValues"
+          }
+        },
+        "required" : [ "new" ]
+      },
+      "MemberValues" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "username" ]
       },
       "MemberWithPassword" : {
         "type" : "object",

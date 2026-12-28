@@ -45,6 +45,23 @@ class CategoryRepository {
                 .optional();
     }
 
+    /**
+     * Nobody else can change the category until the end of the transaction. Finds nothing if it belongs to another
+     * household.
+     */
+    Optional<Category> findLocked(UUID householdId, UUID id) {
+        return jdbcClient.sql("""
+                        SELECT id, kind, name, archived
+                        FROM category
+                        WHERE household_id = :householdId AND id = :id
+                        FOR UPDATE
+                        """)
+                .param("householdId", householdId)
+                .param("id", id)
+                .query(Category.class)
+                .optional();
+    }
+
     /** Finds the category of this kind with this name in any letter case, also an archived one. */
     Optional<Category> findByName(UUID householdId, CategoryKind kind, String name) {
         return jdbcClient.sql("""

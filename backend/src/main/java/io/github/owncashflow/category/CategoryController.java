@@ -3,6 +3,7 @@ package io.github.owncashflow.category;
 import io.github.owncashflow.category.CategoryService.CategoryExistsException;
 import io.github.owncashflow.category.CategoryService.CategoryNotFoundException;
 import io.github.owncashflow.input.InvalidInputException;
+import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import java.util.List;
 import java.util.Objects;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -39,16 +41,20 @@ class CategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Category addCategory(@RequestBody AddCategoryRequest category, @RequestAttribute Membership household) {
-        return categoryService.add(household.householdId(), category.kind(), category.name());
+    Category addCategory(
+            @RequestBody AddCategoryRequest category,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        return categoryService.add(household.householdId(), user.id(), category.kind(), category.name());
     }
 
     @PatchMapping("/{id}")
     Category changeCategory(
             @PathVariable UUID id,
             @RequestBody ChangeCategoryRequest change,
+            @AuthenticationPrincipal CurrentUser user,
             @RequestAttribute Membership household) {
-        return categoryService.change(household.householdId(), id, change.name(), change.archived());
+        return categoryService.change(household.householdId(), user.id(), id, change.name(), change.archived());
     }
 
     @ExceptionHandler

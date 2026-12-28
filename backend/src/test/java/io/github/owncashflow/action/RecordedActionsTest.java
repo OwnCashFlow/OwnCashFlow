@@ -36,16 +36,8 @@ class RecordedActionsTest {
 
     private static final String HOUSEHOLD = "/api/v1/households/{householdId}";
 
-    /** Endpoints that change something, but don't record it before #199 and #200. */
+    /** Endpoints that change something, but don't record it before #200. */
     private static final Set<String> NOT_RECORDED_YET = Set.of(
-            // #199
-            "POST /api/v1/households",
-            "POST " + HOUSEHOLD + "/categories",
-            "PATCH " + HOUSEHOLD + "/categories/{id}",
-            "POST " + HOUSEHOLD + "/members",
-            "PATCH " + HOUSEHOLD + "/members/{userId}",
-            "POST " + HOUSEHOLD + "/members/{userId}/password-reset",
-            // #200
             "PATCH /api/v1/account",
             "PUT /api/v1/account/password",
             "POST /api/v1/session",
@@ -68,29 +60,50 @@ class RecordedActionsTest {
     private ActionLogService actionLogService;
 
     private final Set<String> tested = new TreeSet<>();
-    private TestUser member;
+    private TestUser owner;
     private String token;
-    private String household;
 
     /** Asks Spring for the endpoints, so that a new one fails here until someone decides what it records. */
     @Test
     void everyEndpointThatChangesSomethingRecordsExactlyItsAction() throws Exception {
-        member = testUsers.addMember(false);
+        owner = testUsers.add(false);
         token = mockMvc.perform(request(HttpMethod.POST, "/api/v1/session")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\": \"%s\", \"password\": \"%s\"}"
-                                .formatted(member.username(), TestUsers.PASSWORD)))
+                                .formatted(owner.username(), TestUsers.PASSWORD)))
                 .andReturn().getResponse().getHeader("X-Auth-Token");
-        household = TestUsers.householdPath(mockMvc, token);
+
+        String household = expect(List.of(ActionType.HOUSEHOLD_SET_UP), "POST", "/api/v1/households", """
+                {"name": "Our home", "baseCurrency": "EUR", "ownerDisplayName": "Sam", "language": "en"}
+                """);
+        String householdId = JsonPath.read(household, "$.id");
+
         String entry = """
                 {"type": "SPENDING", "date": "2026-12-20", "amount": "%s", "currency": "EUR", "memberId": "%s",
                  "note": "Market"}
                 """;
+        String addedEntry = expect(List.of(ActionType.ENTRY_ADDED), "POST", HOUSEHOLD + "/entries",
+                entry.formatted("5", owner.id()), householdId);
+        String entryId = JsonPath.read(addedEntry, "$.id");
+        expect(List.of(ActionType.ENTRY_CHANGED), "PUT", HOUSEHOLD + "/entries/{id}",
+                entry.formatted("6", owner.id()), householdId, entryId);
+        expect(List.of(ActionType.ENTRY_DELETED), "DELETE", HOUSEHOLD + "/entries/{id}", "", householdId, entryId);
 
-        String added = expect(ActionType.ENTRY_ADDED, "POST", "/entries", "", entry.formatted("5", member.id()));
-        String id = JsonPath.read(added, "$.id");
-        expect(ActionType.ENTRY_CHANGED, "PUT", "/entries/{id}", id, entry.formatted("6", member.id()));
-        expect(ActionType.ENTRY_DELETED, "DELETE", "/entries/{id}", id, "");
+        String category = expect(List.of(ActionType.CATEGORY_ADDED), "POST", HOUSEHOLD + "/categories",
+                "{\"kind\": \"SPENDING\", \"name\": \"Hobby\"}", householdId);
+        expect(List.of(ActionType.CATEGORY_RENAMED, ActionType.CATEGORY_ARCHIVED), "PATCH",
+                HOUSEHOLD + "/categories/{id}", "{\"name\": \"Hobbies\", \"archived\": true}",
+                householdId, JsonPath.read(category, "$.id"));
+
+        String member = expect(List.of(ActionType.MEMBER_ADDED), "POST", HOUSEHOLD + "/members",
+                "{\"username\": \"user-%s\", \"displayName\": \"Kim\"}"
+                        .formatted(UUID.randomUUID().toString().substring(0, 13)),
+                householdId);
+        String memberId = JsonPath.read(member, "$.member.userId");
+        expect(List.of(ActionType.MEMBER_DEACTIVATED), "PATCH", HOUSEHOLD + "/members/{userId}",
+                "{\"active\": false}", householdId, memberId);
+        expect(List.of(ActionType.MEMBER_PASSWORD_RESET), "POST", HOUSEHOLD + "/members/{userId}/password-reset",
+                "", householdId, memberId);
 
         Set<String> known = new TreeSet<>(NOT_RECORDED_YET);
         known.addAll(tested);
@@ -103,34 +116,41 @@ class RecordedActionsTest {
                 UUID.randomUUID(), UUID.randomUUID(), ActionType.ENTRY_ADDED, UUID.randomUUID(), null, null));
     }
 
-    /** Sends a request that is refused, which must record nothing, and then the given one. Returns its answer. */
-    private String expect(ActionType type, String method, String path, String id, String body) throws Exception {
-        tested.add(method + " " + HOUSEHOLD + path);
+    /**
+     * Sends a request that is refused, which must record nothing, and then the given one. Returns its answer. A
+     * request without a body is refused because of an unknown ID.
+     */
+    private String expect(List<ActionType> types, String method, String path, String body, String... ids)
+            throws Exception {
+        tested.add(method + " " + path);
         List<String> expected = new ArrayList<>(recorded());
 
-        String refusedId = method.equals("DELETE") ? UUID.randomUUID().toString() : id;
-        send(method, path.replace("{id}", refusedId), "{}").andExpect(status().is4xxClientError());
+        String[] refusedIds = ids.clone();
+        if (body.isEmpty()) {
+            refusedIds[ids.length - 1] = UUID.randomUUID().toString();
+        }
+        send(method, path, "{}", refusedIds).andExpect(status().is4xxClientError());
         assertEquals(expected, recorded());
 
-        String answer = send(method, path.replace("{id}", id), body)
+        String answer = send(method, path, body, ids)
                 .andExpect(status().is2xxSuccessful())
                 .andReturn().getResponse().getContentAsString();
-        expected.add(type.name());
+        types.forEach(type -> expected.add(type.name()));
         assertEquals(expected, recorded());
         return answer;
     }
 
-    private ResultActions send(String method, String path, String body) throws Exception {
-        return mockMvc.perform(request(HttpMethod.valueOf(method), household + path)
+    private ResultActions send(String method, String path, String body, String... ids) throws Exception {
+        return mockMvc.perform(request(HttpMethod.valueOf(method), path, (Object[]) ids)
                 .header("X-Auth-Token", token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
 
-    /** The actions of the member, oldest first. */
+    /** The actions of the owner, oldest first. */
     private List<String> recorded() {
         return jdbcClient.sql("SELECT type FROM action WHERE actor_id = ? ORDER BY happened_at, id")
-                .param(member.id()).query(String.class).list();
+                .param(owner.id()).query(String.class).list();
     }
 
     private Set<String> changingEndpoints() {
