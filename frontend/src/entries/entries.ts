@@ -13,7 +13,7 @@ import {
 } from "@/api/generated";
 import { sessionHeaders } from "@/session/session";
 import { filterQuery, isId, type Filters } from "./filters";
-import { intervalOf, rangeOf, type Period } from "./period";
+import { rangeOf, type Interval, type Period } from "./period";
 
 /** Runs on the server only. The last ones the household entered, newest first, whatever their date. */
 export async function fetchRecentEntries(
@@ -57,11 +57,12 @@ export async function fetchEntries(
   return { entries: data };
 }
 
-/** The totals of the matching entries of a period and their parts, or why the backend refuses the range. Runs on the server only. */
+/** The totals of the matching entries of a period and their parts, over time only with an interval, or why the backend refuses the range. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,
   filters: Filters,
+  interval?: Interval,
 ): Promise<{ summary: SummaryResponse } | { refusal: string }> {
   const { data, error, response } = await summary({
     ...backendOptions(),
@@ -70,7 +71,7 @@ export async function fetchSummary(
     query: {
       ...rangeOf(period),
       ...filterQuery(filters),
-      interval: intervalOf(period),
+      interval,
     },
   });
   // The backend knows the rules for ranges, and its reason is written for people.

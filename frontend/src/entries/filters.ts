@@ -1,7 +1,10 @@
 import type { SummaryData } from "@/api/generated";
+import type { CategoryKind, KindParams } from "@/categories/kind";
 
 /** Which entries a page shows. Any value matches within a group, and an empty group matches everything. */
 export type Filters = {
+  /** Spendings include refunds. Undefined for both kinds. */
+  kind?: CategoryKind;
   /** IDs, and NO_CATEGORY for entries without one. */
   categories: string[];
   /** The IDs of members. */
@@ -22,7 +25,7 @@ export function isId(text: string): boolean {
   return UUID.test(text);
 }
 
-/** Leaves out what can't be an ID. An ID the household doesn't have stays, and matches nothing. */
+/** The categories and members in the address. Leaves out what can't be an ID. An ID the household doesn't have stays, and matches nothing. */
 export function filtersIn({ category, member }: FilterParams): Filters {
   return {
     categories: valuesOf(category).filter(
@@ -34,10 +37,12 @@ export function filtersIn({ category, member }: FilterParams): Filters {
 
 /** As names and values for an address. */
 export function filterPairs({
+  kind,
   categories,
   members,
-}: Filters): [keyof FilterParams, string][] {
+}: Filters): [keyof (KindParams & FilterParams), string][] {
   return [
+    ...(kind ? [["kind", kind.toLowerCase()] as ["kind", string]] : []),
     ...categories.map((id): ["category", string] => ["category", id]),
     ...members.map((id): ["member", string] => ["member", id]),
   ];
@@ -57,13 +62,15 @@ export function withFilters(
 
 /** As the backend takes them. */
 export function filterQuery({
+  kind,
   categories,
   members,
 }: Filters): Pick<
   SummaryData["query"],
-  "categoryId" | "withoutCategory" | "memberId"
+  "kind" | "categoryId" | "withoutCategory" | "memberId"
 > {
   return {
+    kind,
     categoryId: categories.filter((id) => id !== NO_CATEGORY),
     withoutCategory: categories.includes(NO_CATEGORY) || undefined,
     memberId: members,

@@ -21,6 +21,8 @@ type ChosenFilters = {
    * instead of undoing each click, or adds a step for Back.
    */
   choose: (chosen: Filters, history?: "replace" | "push") => void;
+  /** Leads to another address of the page and loads its results. Keeps the filters, and adds a step for Back. */
+  openPath: (path: string) => void;
   /** Changes the rest of the address. Loads nothing, so it is only for what the page can show without the server. */
   changePath: (path: string) => void;
 };
@@ -75,6 +77,7 @@ export function ChosenFiltersProvider({ path, filters, children }: Props) {
         path: address.path,
         choose: (chosen, history) =>
           load({ path: address.path, filters: chosen }, history),
+        openPath: (path) => load({ path, filters: address.filters }, "push"),
         changePath,
       }}
     >

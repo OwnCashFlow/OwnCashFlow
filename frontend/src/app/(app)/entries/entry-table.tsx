@@ -31,7 +31,7 @@ export function EntryTable({ entries, baseCurrency }: Props) {
           <TableHead className="w-32">{t("date")}</TableHead>
           <TableHead className="w-1/5">{t("category")}</TableHead>
           <TableHead>{t("note")}</TableHead>
-          <TableHead className="w-[15%]">{t("paidBy")}</TableHead>
+          <TableHead className="w-[15%]">{t("member")}</TableHead>
           <TableHead className="w-36 text-right">{t("original")}</TableHead>
           <TableHead className="w-36 text-right">{t("amount")}</TableHead>
         </TableRow>

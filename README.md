@@ -7,7 +7,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can log spendings, income and refunds, and see totals and charts of spendings by date, category and member. On a PC, a table compares years. Backing up the data is still up to you.
+> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts by date, category and member cover spendings. On a PC, a table compares years. Backing up the data is still up to you.
 
 ## Planned for version 1.0
 

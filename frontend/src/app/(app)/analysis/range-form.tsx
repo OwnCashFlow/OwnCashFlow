@@ -7,7 +7,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { filterPairs, type Filters } from "@/entries/filters";
 import { pathOfPeriod, type CustomPeriod } from "@/entries/period";
-import { useChosenFilters } from "./chosen-filters";
+import { useChosenFilters } from "../chosen-filters";
 
 type Props = {
   period: CustomPeriod;

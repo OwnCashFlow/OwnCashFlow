@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { withFilters } from "@/entries/filters";
 import { pathOfTable } from "@/entries/open-year";
 import { pathOfPeriod, type Period } from "@/entries/period";
-import { useChosenFilters } from "./chosen-filters";
+import { useChosenFilters } from "../chosen-filters";
 
 type Props = {
   view: "overview" | "table";

@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Switch, totals, names and addresses in the list, with frontend tests
-- [ ] End-to-end test: the totals, and clicks on the switch and an arrow in quick succession
+- [x] Switch, totals, names and addresses in the list, with frontend tests
+- [x] End-to-end test: the totals, and clicks on the switch and an arrow in quick succession
 - [ ] Checks, `/code-review`, screenshots, PR description
 
 ## Next step
 
-The first step.
+`/code-review`, screenshots, PR description.
 
 ## Notes for the next session
 

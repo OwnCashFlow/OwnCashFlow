@@ -5,6 +5,7 @@ import { fetchSummary } from "@/entries/entries";
 import { filtersIn, type FilterParams } from "@/entries/filters";
 import {
   currentPeriod,
+  intervalOf,
   pathOfPeriod,
   periodIn,
   toCustom,
@@ -17,11 +18,11 @@ import { PeriodHeading } from "../period-heading";
 import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
-import { ChosenFilterLine } from "./chosen-filter-line";
-import { ChosenFiltersProvider } from "./chosen-filters";
+import { ChosenFilterLine } from "../chosen-filter-line";
+import { ChosenFiltersProvider } from "../chosen-filters";
 import { FilterDialog } from "./filter-dialog";
 import { FilterPanel } from "./filter-panel";
-import { FilteredLink } from "./filtered-link";
+import { FilteredLink } from "../filtered-link";
 import { loadFilters } from "./load-filters";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
@@ -42,7 +43,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
   }
   const language = await getLocale();
   const [result, { choices, names, allOffered }] = await Promise.all([
-    fetchSummary(household.id, period, filters),
+    fetchSummary(household.id, period, filters, intervalOf(period)),
     loadFilters(household.id, filters, language),
   ]);
   const t = await getTranslations("analysis");

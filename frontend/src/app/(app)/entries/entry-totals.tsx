@@ -1,0 +1,69 @@
+import { useLocale, useTranslations } from "next-intl";
+import type { SummaryResponse } from "@/api/generated";
+import type { Filters } from "@/entries/filters";
+import { formatAmount } from "@/entries/format";
+import type { Period } from "@/entries/period";
+
+type Props = {
+  summary: SummaryResponse;
+  /** Those the summary is for. */
+  filters: Filters;
+  period: Period;
+  baseCurrency: string;
+};
+
+/** The income, the spendings, their difference and the number of the entries in the list, or that there are none. */
+export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
+  const language = useLocale();
+  const t = useTranslations("entries");
+
+  if (summary.count === 0) {
+    return <p className="text-muted-foreground">{t(`none.${period.unit}`)}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <dl className="flex flex-col gap-1 lg:flex-row lg:gap-12">
+        {totalsOf(summary, filters).map(([label, amount]) => (
+          <div
+            key={label}
+            className="flex items-baseline justify-between gap-4 last:font-semibold lg:flex-col lg:gap-0"
+          >
+            <dt>{t(label)}</dt>
+            <dd className="min-w-0 text-right text-lg wrap-anywhere tabular-nums lg:text-2xl">
+              {formatAmount(amount, baseCurrency, language)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-muted-foreground">
+        {t("count", { count: summary.count })}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * With a kind or a category chosen, only the totals of what the list shows. A difference between all income and
+ * some spendings would mislead.
+ */
+function totalsOf(
+  { income, spendings, difference }: SummaryResponse,
+  { kind, categories }: Filters,
+): ["income" | "spendings" | "difference", string][] {
+  if (!kind && categories.length === 0) {
+    return [
+      ["income", income.total],
+      ["spendings", spendings.total],
+      ["difference", difference],
+    ];
+  }
+  const totals: ["income" | "spendings", string][] = [];
+  // Entries without a category can be of both kinds.
+  if (income.count > 0) {
+    totals.push(["income", income.total]);
+  }
+  if (spendings.count > 0) {
+    totals.push(["spendings", spendings.total]);
+  }
+  return totals;
+}

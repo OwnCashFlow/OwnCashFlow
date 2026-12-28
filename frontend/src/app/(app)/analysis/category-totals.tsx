@@ -9,7 +9,7 @@ import {
 import { NO_CATEGORY } from "@/entries/filters";
 import { formatAmount, formatPercentage } from "@/entries/format";
 import { pathOfPeriod, type Period } from "@/entries/period";
-import { FilteredLink } from "./filtered-link";
+import { FilteredLink } from "../filtered-link";
 
 type Props = {
   /** In the order of the backend, largest first. */

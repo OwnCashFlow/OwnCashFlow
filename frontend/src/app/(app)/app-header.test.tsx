@@ -23,7 +23,7 @@ test("the logo leads home, and the menu leads to the pages and signs out", async
 
   const home = await screen.findByRole("menuitem", { name: "Home" });
   expect(home.getAttribute("href")).toBe("/");
-  const entries = screen.getByRole("menuitem", { name: "Spendings" });
+  const entries = screen.getByRole("menuitem", { name: "Entries" });
   expect(entries.getAttribute("href")).toBe("/entries");
   const analysis = screen.getByRole("menuitem", { name: "Analysis" });
   expect(analysis.getAttribute("href")).toBe("/analysis");
@@ -45,7 +45,7 @@ test("the menu is in the chosen language and changes it", async () => {
   await screen.findByRole("group", { name: "Мова" });
   expect(
     screen.getAllByRole("menuitem").map((item) => item.textContent),
-  ).toEqual(["Головна", "Витрати", "Аналіз", "Категорії", "Учасники", "Обліковий запис", "Вийти"]);
+  ).toEqual(["Головна", "Записи", "Аналіз", "Категорії", "Учасники", "Обліковий запис", "Вийти"]);
   const current = screen.getByRole("menuitemradio", { name: "Українська" });
   expect(current.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
@@ -70,13 +70,13 @@ test("the links for a PC lead to the pages and mark the one being shown", () => 
 
   expect(linksAt("/")).toEqual([
     ["Home", "/", "page"],
-    ["Spendings", "/entries", null],
+    ["Entries", "/entries", null],
     ["Analysis", "/analysis", null],
     ["Categories", "/categories", null],
     ["Members", "/members", null],
   ]);
   const marked = (path: string) => linksAt(path).filter(([, , mark]) => mark);
-  expect(marked("/entries")).toEqual([["Spendings", "/entries", "page"]]);
-  expect(marked("/entries/new")).toEqual([["Spendings", "/entries", "true"]]);
+  expect(marked("/entries")).toEqual([["Entries", "/entries", "page"]]);
+  expect(marked("/entries/new")).toEqual([["Entries", "/entries", "true"]]);
   expect(marked("/account")).toEqual([]);
 });

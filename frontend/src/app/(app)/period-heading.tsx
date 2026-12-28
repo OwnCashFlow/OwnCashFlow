@@ -1,9 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import type { Filters } from "@/entries/filters";
 import { formatPeriod } from "@/entries/format";
 import {
   nextPeriod,
@@ -18,10 +16,8 @@ type Props = {
   /** Where the arrows lead. */
   page: PeriodPage;
   period: Period;
-  /** The arrows keep them. */
-  filters?: Filters;
-  /** What the arrows are, for a page whose links add the filters themselves. */
-  link?: ArrowLink;
+  /** What the arrows are. It adds the filters to their addresses. */
+  link: ArrowLink;
 };
 
 type ArrowLink = ComponentType<{
@@ -32,7 +28,7 @@ type ArrowLink = ComponentType<{
 }>;
 
 /** The period a page shows, between the arrows to the ones before and after it. A custom range has no arrows. */
-export function PeriodHeading({ page, period, filters, link = Link }: Props) {
+export function PeriodHeading({ page, period, link }: Props) {
   const language = useLocale();
   const t = useTranslations("period");
   const isYear = period.unit === "year";
@@ -45,7 +41,7 @@ export function PeriodHeading({ page, period, filters, link = Link }: Props) {
     // Its two dates need the whole width of a phone.
     return title;
   }
-  const href = (to: Period | undefined) => to && pathOfPeriod(page, to, filters);
+  const href = (to: Period | undefined) => to && pathOfPeriod(page, to);
 
   return (
     <div className="flex items-center justify-between gap-2">

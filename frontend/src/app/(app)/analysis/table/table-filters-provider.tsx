@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Filters } from "@/entries/filters";
 import { openYearIn, pathOfTable } from "@/entries/open-year";
-import { ChosenFiltersProvider } from "../chosen-filters";
+import { ChosenFiltersProvider } from "../../chosen-filters";
 
 type Props = {
   /** Those in the address. */
