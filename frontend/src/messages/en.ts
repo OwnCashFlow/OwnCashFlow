@@ -73,7 +73,7 @@ export const en = {
     table: "Table",
     amountsIn: "Amounts in {currency}",
     total: "Total",
-    noEntries: "No spendings.",
+    noEntries: "No entries.",
     period: "Period",
     month: "Month",
     year: "Year",

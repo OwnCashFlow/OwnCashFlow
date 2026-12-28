@@ -67,7 +67,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
       <main className="mx-auto flex w-full max-w-2xl gap-8 px-4 sm:px-8 lg:max-w-7xl">
         <FilterPanel choices={choices} />
         <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
-          <ViewSwitch view="overview" period={period} />
+          <ViewSwitch view="overview" period={period} choices={choices} />
           <ToggleGroup
             aria-label={t("period")}
             value={[period.unit]}

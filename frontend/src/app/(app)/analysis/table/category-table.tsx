@@ -9,7 +9,7 @@ import {
   type FocusEvent,
   type MouseEvent,
 } from "react";
-import type { KindTotalsResponse, YearTotalResponse } from "@/api/generated";
+import type { ByMonthResponse, YearTotalResponse } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -33,23 +33,32 @@ import { cn } from "@/lib/utils";
 import { useChosenFilters } from "../../chosen-filters";
 
 type Props = {
-  /** With at least one year. Its categories are in the order of the backend, largest first. */
-  spendings: KindTotalsResponse;
+  /** With at least one year. The categories are in the order of the backend, largest first. */
+  sums: ByMonthResponse;
+  /** Not with chosen categories: a difference between all income and some spendings would mislead. */
+  withDifference: boolean;
   /** By the server's clock, so that the browser shows the same columns. */
   currentYear: number;
 };
 
 /**
- * One row per category and one column per year, with the months of the open year. Every sum comes from the
- * backend and leads to its entries. Scrolls sideways if it doesn't fit, between the names and the totals.
+ * The income and the spendings, each with one row per category and a total, and then their difference. One column
+ * per year, with the months of the open year. Every sum comes from the backend and leads to its entries. Scrolls
+ * sideways if it doesn't fit, between the names and the totals.
  */
-export function CategoryTable({ spendings, currentYear }: Props) {
+export function CategoryTable({ sums, withDifference, currentYear }: Props) {
   const t = useTranslations();
   const language = useLocale();
   const { chosen, path, changePath } = useChosenFilters();
   // Can be a year without a column. It stays in the address, because other filters may show it.
   const openYear = openYearIn(path.split("?")[1] ?? "") ?? currentYear;
-  const years = yearsToShow(spendings.years, currentYear);
+  const { income, spendings, difference } = sums;
+  const blocks = [
+    { kind: "INCOME", name: t("entries.income"), totals: income } as const,
+    { kind: "SPENDING", name: t("entries.spendings"), totals: spendings } as const,
+  ].filter(({ totals }) => totals.categories.length > 0);
+  // The difference has every year with entries of either kind.
+  const years = yearsToShow(difference.years, currentYear);
   const columns = years.flatMap((year) => [
     yearColumn(year),
     ...(year === openYear ? monthColumns(year) : []),
@@ -132,32 +141,55 @@ export function CategoryTable({ spendings, currentYear }: Props) {
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {spendings.categories.map(({ category, amount, years: totals }) => (
+        {blocks.map(({ kind, name, totals }) => (
+          <TableBody key={kind} className="border-t">
+            <TableRow className="hover:bg-transparent">
+              <TableHead scope="rowgroup" colSpan={columns.length + 2}>
+                {/* Stays in view like the names below it, which a cell as wide as the table can't. */}
+                <span className="sticky left-2">{name}</span>
+              </TableHead>
+            </TableRow>
+            {totals.categories.map(({ category, amount, years }) => (
+              <Row
+                key={category?.id ?? NO_CATEGORY}
+                block={name}
+                name={category?.name ?? t("entries.noCategory")}
+                columns={columns}
+                totals={years}
+                allYears={allYears}
+                total={amount}
+                filters={{
+                  ...chosen,
+                  kind,
+                  categories: [category?.id ?? NO_CATEGORY],
+                }}
+              />
+            ))}
             <Row
-              key={category?.id ?? NO_CATEGORY}
-              name={category?.name ?? t("entries.noCategory")}
+              block={name}
+              name={t("analysis.total")}
               columns={columns}
-              totals={totals}
+              totals={totals.years}
               allYears={allYears}
-              total={amount}
-              filters={{
-                ...chosen,
-                categories: [category?.id ?? NO_CATEGORY],
-              }}
+              total={totals.total}
+              filters={{ ...chosen, kind }}
+              isTotal
             />
-          ))}
-        </TableBody>
-        <TableFooter className="bg-transparent">
-          <Row
-            name={t("analysis.total")}
-            columns={columns}
-            totals={spendings.years}
-            allYears={allYears}
-            total={spendings.total}
-            filters={chosen}
-          />
-        </TableFooter>
+          </TableBody>
+        ))}
+        {withDifference && blocks.length === 2 && (
+          <TableFooter className="bg-transparent">
+            <Row
+              name={t("entries.difference")}
+              columns={columns}
+              totals={difference.years}
+              allYears={allYears}
+              total={difference.total}
+              filters={chosen}
+              isTotal
+            />
+          </TableFooter>
+        )}
       </Table>
     </div>
   );
@@ -174,7 +206,7 @@ const SCROLLED = "tableScrolled";
  * widest names and totals, keeps it from ending up below them.
  */
 const SCROLL_AREA =
-  "*:data-[slot=table-container]:scrollbar-thick *:data-[slot=table-container]:scroll-pl-36 sm:*:data-[slot=table-container]:scroll-pl-64 lg:*:data-[slot=table-container]:scroll-pr-32";
+  "*:data-[slot=table-container]:scrollbar-thick *:data-[slot=table-container]:scroll-pl-40 sm:*:data-[slot=table-container]:scroll-pl-68 lg:*:data-[slot=table-container]:scroll-pr-32";
 
 /** Stays in view while the years scroll below it, so it can't be transparent. */
 const STICKY = "sticky left-0 z-10 bg-background";
@@ -215,6 +247,8 @@ function YearButton({ year, isOpen, onClick }: YearButtonProps) {
 type Column = { unit: "month" | "year"; value: string };
 
 type RowProps = {
+  /** The name of the block it belongs to, if any. */
+  block?: string;
   name: string;
   columns: Column[];
   /** Only the years and months with entries. */
@@ -224,9 +258,21 @@ type RowProps = {
   total: string;
   /** Of the lists its sums lead to. Also has a filter clicked just before, whose sums are still loading. */
   filters: Filters;
+  /** Of a block, or the difference. */
+  isTotal?: boolean;
 };
 
-function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
+function Row({
+  block,
+  name,
+  columns,
+  totals,
+  allYears,
+  total,
+  filters,
+  isTotal = false,
+}: RowProps) {
+  const fullName = block ? `${block}, ${name}` : name;
   // Years and months never look the same.
   const amounts = new Map(
     totals.flatMap(({ year, amount, months }): [string, string][] => [
@@ -237,8 +283,16 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
 
   return (
     // Without the colour below the pointer, which the name couldn't have.
-    <TableRow className="hover:bg-transparent">
-      <TableHead scope="row" className={`${STICKY} h-auto py-2`}>
+    <TableRow className={cn("hover:bg-transparent", isTotal && "font-medium")}>
+      <TableHead
+        scope="row"
+        className={cn(
+          STICKY,
+          "h-auto py-2",
+          block && "pl-6",
+          !isTotal && "font-normal",
+        )}
+      >
         {/* Long names wrap, so that they leave room for the amounts. */}
         <div className="w-max max-w-32 wrap-break-word whitespace-normal sm:max-w-60">
           {name}
@@ -254,7 +308,7 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
             {/* A year or month without entries stays empty, unlike a sum of 0. */}
             {amount !== undefined && (
               <Sum
-                name={name}
+                name={fullName}
                 period={column}
                 amount={amount}
                 filters={filters}
@@ -264,14 +318,19 @@ function Row({ name, columns, totals, allYears, total, filters }: RowProps) {
         );
       })}
       <TableCell className={cn("p-0 font-medium", STICKY_TOTAL)}>
-        <Sum name={name} period={allYears} amount={total} filters={filters} />
+        <Sum
+          name={fullName}
+          period={allYears}
+          amount={total}
+          filters={filters}
+        />
       </TableCell>
     </TableRow>
   );
 }
 
 type SumProps = {
-  /** Of the row. */
+  /** Of the row, after the one of its block. */
   name: string;
   period: Period;
   amount: string;
