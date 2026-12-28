@@ -217,7 +217,7 @@ class EntryEndpointTest {
     @Test
     void acceptsAnArchivedCategoryAndAnInactiveMember() throws Exception {
         UUID archived = addCategory(member, "Hobbies", true);
-        TestUser inactive = addToHouseholdOf(member);
+        TestUser inactive = testUsers.addToHouseholdOf(member);
         testUsers.deactivate(inactive);
 
         add(token, inEuros("2026-12-20", archived, inactive.id()))
@@ -258,8 +258,8 @@ class EntryEndpointTest {
 
     @Test
     void filtersByAnyOfTheCategoriesAndAnyOfTheMembers() throws Exception {
-        TestUser sam = addToHouseholdOf(member);
-        TestUser kim = addToHouseholdOf(member);
+        TestUser sam = testUsers.addToHouseholdOf(member);
+        TestUser kim = testUsers.addToHouseholdOf(member);
         UUID groceries = addCategory(member, "Groceries", false);
         UUID hobbies = addCategory(member, "Hobbies", true);
         UUID pets = addCategory(member, "Pets", false);
@@ -381,7 +381,7 @@ class EntryEndpointTest {
 
     @Test
     void addsUpTheEntriesOfARange() throws Exception {
-        TestUser sam = addToHouseholdOf(member);
+        TestUser sam = testUsers.addToHouseholdOf(member);
         UUID groceries = addCategory(member, "Groceries", false);
         UUID eatingOut = addCategory(member, "Eating out", true);
         insert(member, groceries, "2025-11-14", "1000");
@@ -457,7 +457,7 @@ class EntryEndpointTest {
                 {"difference": {"total": "0.00", "years": []}, "income": %1$s, "spendings": %1$s}
                 """.formatted(nothing), JsonCompareMode.STRICT));
 
-        TestUser sam = addToHouseholdOf(member);
+        TestUser sam = testUsers.addToHouseholdOf(member);
         UUID groceries = addCategory(member, "Groceries", false);
         UUID travel = addCategory(member, "Travel", true);
         // The first and the last day of a month, and nothing in 2025.
@@ -510,7 +510,7 @@ class EntryEndpointTest {
 
     @Test
     void addsUpIncomeAndSubtractsRefundsFromSpendings() throws Exception {
-        TestUser sam = addToHouseholdOf(member);
+        TestUser sam = testUsers.addToHouseholdOf(member);
         UUID housing = addCategory(member, "Housing", false);
         UUID clothing = addCategory(member, "Clothing", false);
         UUID travel = addCategory(member, "Travel", false);
@@ -728,7 +728,7 @@ class EntryEndpointTest {
 
     @Test
     void changingReplacesEverythingInThatEntryOnly() throws Exception {
-        TestUser other = addToHouseholdOf(member);
+        TestUser other = testUsers.addToHouseholdOf(member);
         UUID category = addCategory(member, "Eating out", false);
         String dinner = """
                 {"type": "SPENDING", "date": "2026-12-20", "amount": "1000", "currency": "CZK", "exchangeRate": "%s",
@@ -1013,17 +1013,6 @@ class EntryEndpointTest {
         insert(payer, null, date, amount);
         jdbcClient.sql("UPDATE entry SET note = ? WHERE member_id = ? AND amount = ?::numeric")
                 .params(note, payer.id(), amount).update();
-    }
-
-    /** Another member of the same household, also called Alex. */
-    private TestUser addToHouseholdOf(TestUser user) {
-        TestUser added = testUsers.add(false);
-        jdbcClient.sql("""
-                        INSERT INTO household_member (household_id, user_id, role)
-                        SELECT household_id, ?, 'MEMBER' FROM household_member WHERE user_id = ?
-                        """)
-                .params(added.id(), user.id()).update();
-        return added;
     }
 
     /** Adds a category to the household of the user. */

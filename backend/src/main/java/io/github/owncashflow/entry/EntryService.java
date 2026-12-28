@@ -1,5 +1,7 @@
 package io.github.owncashflow.entry;
 
+import io.github.owncashflow.action.ActionLogService;
+import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.currency.Currencies;
 import io.github.owncashflow.entry.EntryRepository.CheckedEntry;
@@ -23,9 +25,11 @@ class EntryService {
     private static final int YEARS_OF_LAST_RATES = 2;
 
     private final EntryRepository entryRepository;
+    private final ActionLogService actionLogService;
 
-    EntryService(EntryRepository entryRepository) {
+    EntryService(EntryRepository entryRepository, ActionLogService actionLogService) {
         this.entryRepository = entryRepository;
+        this.actionLogService = actionLogService;
     }
 
     /** Newest date first. Without a limit, all of them. */
@@ -58,30 +62,51 @@ class EntryService {
     }
 
     @Transactional
-    Entry add(Membership household, EntryRequest request) {
+    Entry add(Membership household, UUID actorId, EntryRequest request) {
         UUID id = entryRepository.create(household.householdId(), checked(household, request, null));
-        return entryRepository.find(household.householdId(), id).orElseThrow();
+        Entry added = find(household.householdId(), id);
+        actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_ADDED, id,
+                null, EntryValues.of(added, household.baseCurrency()));
+        return added;
     }
 
     Entry find(UUID householdId, UUID id) {
         return entryRepository.find(householdId, id).orElseThrow(EntryNotFoundException::new);
     }
 
-    /** Replaces everything. The converted amount is calculated again, from the rate in the request. */
+    /**
+     * Replaces everything. The converted amount is calculated again, from the rate in the request. Saving the same
+     * values again is not recorded.
+     */
     @Transactional
-    Entry change(Membership household, UUID id, EntryRequest request) {
-        Entry previous = find(household.householdId(), id);
-        if (!entryRepository.change(household.householdId(), id, checked(household, request, previous))) {
-            // Someone else has just deleted it.
-            throw new EntryNotFoundException();
+    Entry change(Membership household, UUID actorId, UUID id, EntryRequest request) {
+        Entry previous = findLocked(household.householdId(), id);
+        entryRepository.change(household.householdId(), id, checked(household, request, previous));
+        Entry changed = find(household.householdId(), id);
+
+        EntryValues oldValues = EntryValues.of(previous, household.baseCurrency());
+        EntryValues newValues = EntryValues.of(changed, household.baseCurrency()).withUnchangedNamesOf(oldValues);
+        if (!newValues.equals(oldValues)) {
+            actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_CHANGED, id,
+                    oldValues, newValues);
         }
-        return find(household.householdId(), id);
+        return changed;
     }
 
-    void delete(UUID householdId, UUID id) {
-        if (!entryRepository.delete(householdId, id)) {
+    @Transactional
+    void delete(Membership household, UUID actorId, UUID id) {
+        Entry deleted = findLocked(household.householdId(), id);
+        entryRepository.delete(household.householdId(), id);
+        actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_DELETED, id,
+                EntryValues.of(deleted, household.baseCurrency()), null);
+    }
+
+    /** Nobody else can change or delete the entry until the end of the transaction. */
+    private Entry findLocked(UUID householdId, UUID id) {
+        if (!entryRepository.lock(householdId, id)) {
             throw new EntryNotFoundException();
         }
+        return find(householdId, id);
     }
 
     /**

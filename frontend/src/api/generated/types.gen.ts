@@ -10,6 +10,24 @@ export type AccountResponse = {
     username: string;
 };
 
+export type ActionResponse = {
+    actor?: Actor | null;
+    entry: EntryActionResponse;
+    happenedAt: string;
+    id: string;
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED';
+};
+
+export type ActionsResponse = {
+    actions: Array<ActionResponse>;
+    hasMore: boolean;
+};
+
+export type Actor = {
+    displayName: string;
+    userId: string;
+};
+
 export type AddCategoryRequest = {
     kind: 'SPENDING' | 'INCOME';
     name: string;
@@ -68,6 +86,13 @@ export type CurrencyResponse = {
     decimals: number;
 };
 
+export type EntryActionResponse = {
+    exists: boolean;
+    id: string;
+    new?: EntryValues | null;
+    old?: EntryValues | null;
+};
+
 export type EntryCategory = {
     id: string;
     name: string;
@@ -98,6 +123,19 @@ export type EntryResponse = {
     date: string;
     exchangeRate: string;
     id: string;
+    member: EntryMember;
+    note?: string | null;
+    rateDirection: 'TO_BASE' | 'FROM_BASE';
+    type: 'SPENDING' | 'REFUND' | 'INCOME';
+};
+
+export type EntryValues = {
+    amount: string;
+    baseAmount: string;
+    category?: EntryCategory | null;
+    currency: string;
+    date: string;
+    exchangeRate: string;
     member: EntryMember;
     note?: string | null;
     rateDirection: 'TO_BASE' | 'FROM_BASE';
@@ -327,6 +365,35 @@ export type SetUpHouseholdResponses = {
 };
 
 export type SetUpHouseholdResponse = SetUpHouseholdResponses[keyof SetUpHouseholdResponses];
+
+export type ActionsData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: {
+        limit?: number;
+    };
+    url: '/api/v1/households/{householdId}/actions';
+};
+
+export type ActionsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+};
+
+export type ActionsError = ActionsErrors[keyof ActionsErrors];
+
+export type ActionsResponses = {
+    /**
+     * OK
+     */
+    200: ActionsResponse;
+};
+
+export type ActionsResponse2 = ActionsResponses[keyof ActionsResponses];
 
 export type CategoriesData = {
     body?: never;

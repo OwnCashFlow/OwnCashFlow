@@ -50,6 +50,18 @@ class EntryMigrationTest {
                         FROM entry WHERE type = 'SPENDING' AND kind = 'SPENDING' ORDER BY id
                         """)
                 .query().listOfRows());
+
+        List<Map<String, Object>> entries = jdbcClient.sql("SELECT * FROM entry ORDER BY id").query().listOfRows();
+        List<Map<String, Object>> members = jdbcClient.sql("""
+                        SELECT household_id, user_id, role, FALSE AS log_notice_confirmed FROM household_member
+                        """)
+                .query().listOfRows();
+        assertEquals(1, members.size());
+
+        flyway.target("1.8").load().migrate();
+
+        assertEquals(entries, jdbcClient.sql("SELECT * FROM entry ORDER BY id").query().listOfRows());
+        assertEquals(members, jdbcClient.sql("SELECT * FROM household_member").query().listOfRows());
     }
 
     /** In the base currency, and with a rate in each direction. */

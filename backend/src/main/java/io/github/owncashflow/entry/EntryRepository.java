@@ -45,6 +45,20 @@ class EntryRepository {
                 .optional();
     }
 
+    /**
+     * Makes other changes of the entry wait until the end of the transaction. Returns false if the household has no
+     * such entry. Read the entry only afterwards: a query that waits for the lock and joins the names in one go would
+     * look up the category and member from before the wait.
+     */
+    boolean lock(UUID householdId, UUID id) {
+        return jdbcClient.sql("SELECT id FROM entry WHERE household_id = :householdId AND id = :id FOR UPDATE")
+                .param("householdId", householdId)
+                .param("id", id)
+                .query(UUID.class)
+                .optional()
+                .isPresent();
+    }
+
     /** By date, newest first. On the same day, the last one created comes first. Without a limit, all of them. */
     List<Entry> findMatching(UUID householdId, EntryFilter filter, @Nullable Integer limit) {
         String order = "ORDER BY e.entry_date DESC, e.id DESC" + (limit == null ? "" : " LIMIT :limit");
@@ -180,9 +194,9 @@ class EntryRepository {
                 .single();
     }
 
-    /** Replaces everything but the ID. Returns false if the household has no such entry. */
-    boolean change(UUID householdId, UUID id, CheckedEntry entry) {
-        return withValues(jdbcClient.sql("""
+    /** Replaces everything but the ID. */
+    void change(UUID householdId, UUID id, CheckedEntry entry) {
+        withValues(jdbcClient.sql("""
                         UPDATE entry
                         SET type = :type, member_id = :memberId, category_id = :categoryId, entry_date = :date,
                             amount = :amount, currency = :currency, exchange_rate = :exchangeRate,
@@ -191,15 +205,14 @@ class EntryRepository {
                         """), entry)
                 .param("householdId", householdId)
                 .param("id", id)
-                .update() == 1;
+                .update();
     }
 
-    /** Returns false if the household has no such entry. */
-    boolean delete(UUID householdId, UUID id) {
-        return jdbcClient.sql("DELETE FROM entry WHERE household_id = :householdId AND id = :id")
+    void delete(UUID householdId, UUID id) {
+        jdbcClient.sql("DELETE FROM entry WHERE household_id = :householdId AND id = :id")
                 .param("householdId", householdId)
                 .param("id", id)
-                .update() == 1;
+                .update();
     }
 
     private static StatementSpec withValues(StatementSpec statement, CheckedEntry entry) {

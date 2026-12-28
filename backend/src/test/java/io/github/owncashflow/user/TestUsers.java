@@ -49,6 +49,18 @@ public class TestUsers {
         return addToNewHousehold("OWNER", false);
     }
 
+    /** Another member of the same household, who is not the owner. */
+    public TestUser addToHouseholdOf(TestUser user) {
+        TestUser added = add(false);
+        jdbcClient.sql("""
+                        INSERT INTO household_member (household_id, user_id, role)
+                        SELECT household_id, ?, 'MEMBER' FROM household_member WHERE user_id = ?
+                        """)
+                .params(added.id(), user.id())
+                .update();
+        return added;
+    }
+
     private TestUser addToNewHousehold(String role, boolean passwordChangeRequired) {
         TestUser user = add(passwordChangeRequired);
         jdbcClient.sql("""
