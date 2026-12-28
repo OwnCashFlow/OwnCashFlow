@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: `kind`, `memberId`, `from`, `to` and `timeZone` of `GET /actions`, with tests, and the generated API
+- [x] Backend: `kind`, `memberId`, `from`, `to` and `timeZone` of `GET /actions`, with tests, and the generated API
 - [ ] Frontend: filters in the address, beside the table on a PC and in a dialog on a phone, with tests
 - [ ] End-to-end test, screenshots, documents, `/code-review`
 
