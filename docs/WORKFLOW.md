@@ -39,7 +39,7 @@ Correcting a page of design is cheaper than correcting a finished PR. Design hap
 1. **Ready.** The issue has a goal and acceptance criteria, and the human has added the `ready` label.
 2. **Approach.** `/task` creates the branch and a draft PR with the approach, and waits for approval if needed.
 3. **In progress.** The agent works step by step, pushing after each one.
-4. **Review.** The agent runs `/code-review`, fixes what it finds, and marks the PR ready.
+4. **Review.** The agent runs `/code-review`, fixes what it finds, waits for green checks, and marks the PR ready.
 5. **Done.** The human reviews the description and the checks, asks about anything unclear, and squash-merges. For sign-in, permissions, household isolation and money, the human also reads the backend code that "Look closely at" names, and tries the steps it gives for the frontend. The issue closes itself.
 
 A good task fits in one session and gives a PR of up to roughly 500 changed lines, not counting tests, generated files and shadcn/ui components. Prefer vertical slices ("add a spending", from database to UI) over layers ("all entities").
@@ -65,7 +65,7 @@ Plan per milestone, not per day or week:
 
 1. **Design** after the previous release: `/design v0.3`. Review and merge the design PR.
 2. **Plan** once the design is merged: `/plan-milestone v0.3`. Approve the drafts and label the issues `ready`.
-3. **Finish** when the issues are done: manual checks, release, retrospective. Then close the milestone.
+3. **Finish** when the issues are done: manual checks and release. Then close the milestone and hold the retrospective.
 
 If something learned during a milestone changes its design, update the design document in the same PR as the code.
 
@@ -175,6 +175,6 @@ After the release, spend ten minutes on a retrospective:
 - Which rule was ignored or useless? Fix it or delete it.
 - Were the changes from the previous retrospective made, and did they help?
 
-The agent records the result in `docs/RETROSPECTIVES.md`, in one PR with the changes that follow from it. The same PR sets the version in `backend/pom.xml`, `frontend/package.json` and its lock file to the next milestone, such as `0.4.0-SNAPSHOT`. The milestone is closed only after that PR is merged.
+The agent records the result in `docs/RETROSPECTIVES.md`, in one PR with the changes that follow from it. The same PR sets the version in `backend/pom.xml`, `frontend/package.json` and its lock file to the next milestone, such as `0.4.0-SNAPSHOT`.
 
 This record is what answers the project's second goal.
