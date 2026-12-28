@@ -1,22 +1,21 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #200 Record changes to accounts, and sign-ins
+- **Branch:** feat/200-record-accounts-and-sign-ins
+- **Updated:** 2026-12-28
 
 ## Steps
 
-None.
+- [ ] Backend: record names, passwords, sign-ins and sign-outs
+- [ ] Backend: record `reset-owner-password`, also without the new table
+- [ ] Frontend: show the new actions in both languages
+- [ ] Finish: documents, screenshots, `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Record names, passwords, sign-ins and sign-outs.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+- Spring Session already saves and ends sessions in the caller's transaction (`SessionConfiguration`). The record of a sign-in therefore shares its transaction, which is stricter than the design says. Correct the design and decision 69.
