@@ -30,7 +30,7 @@ const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 
 const { connection, router } = vi.hoisted(() => ({
   connection: { lost: false },
-  router: { refresh: vi.fn() },
+  router: { refresh: vi.fn(), push: vi.fn() },
 }));
 
 vi.mock("next/headers", () => ({
@@ -246,7 +246,7 @@ test("home lists the entries as the backend sorts them, in the formats of the la
     screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
   ).toBe("/entries/new");
   expect(
-    screen.getByRole("link", { name: "All spendings" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Entries" }).getAttribute("href"),
   ).toBe("/entries");
   cleanup();
 
@@ -269,7 +269,7 @@ test("home shows the exact amount, and that there are no entries yet", async () 
 
   answers["/api/v1/households/9/entries/recent"] = [];
   await renderPage(home());
-  expect(screen.getByText("No spendings yet.")).toBeDefined();
+  expect(screen.getByText("No entries yet.")).toBeDefined();
 });
 
 test("home confirms an entry from its list once", async () => {
@@ -294,32 +294,33 @@ function list(params: Awaited<Parameters<typeof EntriesPage>[0]["searchParams"]>
   return () => EntriesPage({ searchParams: Promise.resolve(params) });
 }
 
-/** What the backend answers for a range, with the filters if there are any. The total and the number are its own, whatever the entries are. */
+/** What the backend answers for a range, with the filters if there are any. The totals and the numbers are its own, whatever the entries are. */
 function answerRange(
   range: string,
   entries: unknown[],
   {
     limit = 200,
-    interval = "DAY",
     total = "0.00",
     count = entries.length,
-    /** How many of them are spendings or refunds. */
-    spendings = count,
+    income = { total: "0.00", count: 0 },
+    difference = "0.00",
   }: {
     limit?: number;
-    interval?: string;
+    /** Of the spendings. */
     total?: string;
+    /** Of all entries. */
     count?: number;
-    spendings?: number;
+    income?: { total: string; count: number };
+    difference?: string;
   } = {},
 ) {
   const path = "/api/v1/households/9/entries";
   answers[`${path}?${range}&limit=${limit}`] = entries;
-  answers[`${path}/summary?${range}&interval=${interval}`] = {
+  answers[`${path}/summary?${range}`] = {
     count,
-    difference: "0.00",
-    income: {},
-    spendings: { total, count: spendings, byCategory: [], overTime: [] },
+    difference,
+    income: { ...income, byCategory: [] },
+    spendings: { total, count: count - income.count, byCategory: [] },
   };
 }
 
@@ -372,8 +373,7 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ];
   answerRange("from=2026-02-01&to=2026-02-28", ofFebruary, { total: "5367.50" });
   await renderPage(list({ month: "2026-02" }));
-  expect(screen.getByText(/5,367\.50/)).toBeDefined();
-  expect(screen.getByText("3 spendings")).toBeDefined();
+  expect(screen.getByText("3 entries")).toBeDefined();
   expect(screen.queryByRole("link", { name: "Show more" })).toBeNull();
   expect(headings()).toEqual([
     "February 2026",
@@ -387,7 +387,7 @@ test("a month is grouped by day, in the formats of the language", async () => {
   ]);
   // The same entries for a PC. Only foreign currencies have an original amount.
   expect(rows()).toEqual([
-    ["Date", "Category", "Note", "Paid by", "Original", "Amount"],
+    ["Date", "Category", "Note", "Member", "Original", "Amount"],
     ["20 Feb 2026", "Groceries", "", "Sam", "", "UAH 1,234.50"],
     ["20 Feb 2026", "Groceries", "Pizza", "Sam", "$100.00", "UAH 4,125.00"],
     ["1 Feb 2026", "No category", "<b>Parcel</b> to Kim", "Sam", "", "UAH 8.00"],
@@ -429,20 +429,18 @@ test("the arrows follow the clock, without asking the backend for other months",
   // The fake backend has no answer for any other month.
   answerRange("from=2026-12-01&to=2026-12-31", []);
   await renderPage(list({ month: "2026-12" }));
-  expect(screen.getByText("No spendings in this month.")).toBeDefined();
+  expect(screen.getByText("No entries in this month.")).toBeDefined();
   expect(arrows()).toEqual(["/entries?month=2026-11", undefined]);
   cleanup();
 
-  answerRange("from=2025-01-01&to=2025-12-31", [], { interval: "MONTH" });
+  answerRange("from=2025-01-01&to=2025-12-31", []);
   await renderPage(list({ year: "2025" }));
   expect(headings()).toEqual(["2025"]);
   expect(arrows()).toEqual(["/entries?year=2024", "/entries?year=2026"]);
 });
 
 test("a range of several years shows its dates and the years of the days, without arrows", async () => {
-  answerRange("from=2025-02-01&to=2026-12-20", [GROCERIES, PARCEL], {
-    interval: "MONTH",
-  });
+  answerRange("from=2025-02-01&to=2026-12-20", [GROCERIES, PARCEL]);
   const range = { from: "2025-02-01", to: "2026-12-20" };
   await renderPage(list(range));
   expect(headings()).toEqual([
@@ -462,10 +460,13 @@ test("Show more adds 200 entries as long as there are others", async () => {
     screen.queryByRole("link", { name: "Show more" })?.getAttribute("href");
   const month = "from=2026-12-01&to=2026-12-31";
   // One entry stands for all of them, because only the number counts.
-  answerRange(month, [GROCERIES], { count: 201, spendings: 190 });
+  answerRange(month, [GROCERIES], {
+    count: 201,
+    income: { total: "9.00", count: 11 },
+  });
   await renderPage(list({ month: "2026-12" }));
   expect(more()).toBe("/entries?month=2026-12&limit=400");
-  expect(screen.getByText("190 spendings")).toBeDefined();
+  expect(screen.getByText("201 entries")).toBeDefined();
   cleanup();
 
   answerRange(month, [GROCERIES], { limit: 400, count: 400 });
@@ -500,7 +501,7 @@ test("filters are named, and apply to the total and the entries", async () => {
   const category = [food, food.toUpperCase()];
   await renderPage(list({ month: "2026-11", category, member: sam }));
   expect(screen.getByText("Groceries · Sam")).toBeDefined();
-  expect(screen.getByText("201 spendings")).toBeDefined();
+  expect(screen.getByText("201 entries")).toBeDefined();
   expect(entries()).toHaveLength(1);
   const filters = `category=${food}&member=${sam}`;
   expect(arrows()).toEqual([
@@ -509,7 +510,7 @@ test("filters are named, and apply to the total and the entries", async () => {
   ]);
   const href = (name: string) =>
     screen.getByRole("link", { name }).getAttribute("href");
-  expect(href("Show more")).toBe(`/entries?month=2026-11&${filters}&limit=400`);
+  expect(href("Show more")).toBe(`/entries?month=2026-11&limit=400&${filters}`);
   expect(href("Remove filters")).toBe("/entries?month=2026-11");
   cleanup();
 
@@ -523,7 +524,7 @@ test("filters are named, and apply to the total and the entries", async () => {
   answerRange(`${month}&categoryId=${unknown}&memberId=${unknown}`, []);
   await renderPage(list({ month: "2026-11", category: unknown, member: unknown }));
   expect(screen.getByText("Unknown category · Unknown member")).toBeDefined();
-  expect(screen.getByText("No spendings in this month.")).toBeDefined();
+  expect(screen.getByText("No entries in this month.")).toBeDefined();
   cleanup();
 
   // These can't be IDs, so there is no filter.
@@ -533,11 +534,95 @@ test("filters are named, and apply to the total and the entries", async () => {
   expect(entries()).toHaveLength(2);
 });
 
+/** The lines above the list, with ordinary spaces. */
+function totals() {
+  return screen
+    .getAllByRole("term")
+    .map((term) =>
+      [term, term.nextElementSibling].map((part) =>
+        part?.textContent.replace(/\s/g, " "),
+      ),
+    );
+}
+
+/** Where the switch leads, with a mark before the chosen kind. */
+function kinds() {
+  return within(screen.getByRole("group", { name: "Entries to show" }))
+    .getAllByRole("button")
+    .map(
+      (button) =>
+        (button.getAttribute("aria-pressed") === "true" ? "✓ " : "") +
+        button.getAttribute("href"),
+    );
+}
+
+test("income, spendings and their difference are above the list, but one kind or category has only its own total", async () => {
+  const month = "from=2026-11-01&to=2026-11-30";
+  const income = { total: "1000.00", count: 1 };
+  const both = { total: "1234.50", count: 3, income, difference: "-234.50" };
+  answerRange(month, [SALARY, GROCERIES], both);
+  await renderPage(list({ month: "2026-11" }));
+  expect(totals()).toEqual([
+    ["Income", "UAH 1,000.00"],
+    ["Spendings", "UAH 1,234.50"],
+    ["Difference", "-UAH 234.50"],
+  ]);
+  expect(screen.getByText("3 entries")).toBeDefined();
+  const all = ["month=2026-11", "month=2026-11&kind=spending", "month=2026-11&kind=income"];
+  const marked = (chosen: number) =>
+    all.map((query, index) => `${index === chosen ? "✓ " : ""}/entries?${query}`);
+  expect(kinds()).toEqual(marked(0));
+  cleanup();
+
+  // Anything else in the address counts as no kind.
+  for (const kind of ["INCOME", "refund", ["income"]]) {
+    await renderPage(list({ month: "2026-11", kind }), "uk");
+    expect(totals().map(([label]) => label)).toEqual(["Доходи", "Витрати", "Різниця"]);
+    expect(screen.getByText("3 записи")).toBeDefined();
+    cleanup();
+  }
+
+  answerRange(`${month}&kind=SPENDING`, [REFUND, GROCERIES], { total: "-9.00" });
+  await renderPage(list({ month: "2026-11", kind: "spending" }));
+  expect(totals()).toEqual([["Spendings", "-UAH 9.00"]]);
+  expect(kinds()).toEqual(marked(1));
+  cleanup();
+
+  // Entries without a category can be of both kinds.
+  answerRange(`${month}&withoutCategory=true`, [SALARY, GROCERIES], both);
+  await renderPage(list({ month: "2026-11", category: "none" }));
+  expect(totals().map(([label]) => label)).toEqual(["Income", "Spendings"]);
+  cleanup();
+
+  // Every link keeps the kind and the filters, and removing the filters keeps the kind.
+  answerRange(`${month}&kind=INCOME&withoutCategory=true`, [SALARY], {
+    count: 201,
+    income: { total: "1000.00", count: 201 },
+  });
+  await renderPage(list({ month: "2026-11", kind: "income", category: "none" }));
+  expect(totals()).toEqual([["Income", "UAH 1,000.00"]]);
+  expect(kinds()).toEqual([
+    "/entries?month=2026-11&category=none",
+    "/entries?month=2026-11&kind=spending&category=none",
+    "✓ /entries?month=2026-11&kind=income&category=none",
+  ]);
+  expect(arrows()).toEqual([
+    "/entries?month=2026-10&kind=income&category=none",
+    "/entries?month=2026-12&kind=income&category=none",
+  ]);
+  const href = (name: string) =>
+    screen.getByRole("link", { name }).getAttribute("href");
+  expect(href("Show more")).toBe(
+    "/entries?month=2026-11&limit=400&kind=income&category=none",
+  );
+  expect(href("Remove filters")).toBe("/entries?month=2026-11&kind=income");
+});
+
 test("a range the backend refuses shows the reason", async () => {
   refusal = "The end of the range must not be before its start.";
   await renderPage(list({ from: "2026-12-20", to: "2026-12-10" }));
   expect(screen.getByRole("alert").textContent).toBe(refusal);
-  expect(screen.queryByText("No spendings in this period.")).toBeNull();
+  expect(screen.queryByText("No entries in this period.")).toBeNull();
 });
 
 test("without a valid period, the current month opens", async () => {
@@ -546,6 +631,9 @@ test("without a valid period, the current month opens", async () => {
       "Redirect to /entries?month=2026-12",
     );
   }
+  await expect(list({ kind: "income" })()).rejects.toThrow(
+    "Redirect to /entries?month=2026-12&kind=income",
+  );
 });
 
 test("the form is prefilled and offers only active categories and members", async () => {

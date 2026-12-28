@@ -47,18 +47,18 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
     /Groceries/,
   ]);
   // Only the real app proves that the address without a month leads to one with it.
-  await owner.getByRole("link", { name: "All spendings" }).click();
+  await owner.getByRole("link", { name: "Entries" }).click();
   await expect(owner).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
   await expect(owner.getByRole("listitem")).toHaveText([/Eating out/, /Groceries/]);
   await expect(owner.getByText("€82.63", { exact: true })).toBeVisible();
-  await expect(owner.getByText("2 spendings", { exact: true })).toBeVisible();
+  await expect(owner.getByText("2 entries", { exact: true })).toBeVisible();
 
   await openFromTable(owner);
   await openFromMenu(owner, "Analysis");
   await filterAndOpenCategory(owner);
   await filterBesideResults(owner);
   await compareYears(owner);
-  await openFromMenu(owner, "Spendings");
+  await openFromMenu(owner, "Entries");
   await editAndDeleteForeignEntry(owner);
   await analysePeriods(owner);
   await addWithEnter(owner);
@@ -171,14 +171,54 @@ async function addRefundAndIncome(page: Page) {
   await page.getByRole("button", { name: "Salary" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: Salary, income, +€1,980.00");
-  await page.getByRole("link", { name: "All spendings" }).click();
+  await page.getByRole("link", { name: "Entries" }).click();
   await expect(page.getByRole("listitem")).toHaveText([
     /Salary.*Sam.*\+€1,980\.00/,
     /Groceries · Refund.*Sam.*\+€3\.10/,
     /Groceries.*Sam.*€5\.00/,
     /Groceries.*Alex.*€43\.10/,
   ]);
-  await expect(page.getByText("€45.00", { exact: true })).toBeVisible();
+  await expect(page.getByRole("definition")).toHaveText(["€1,980.00", "€45.00", "€1,935.00"]);
+  await switchKindAndMonth(page);
+}
+
+/**
+ * From the entries of the current month. Only a real browser proves that neither of two quick clicks is lost, in
+ * either order, and only the whole app proves that the backend understands the kind.
+ */
+async function switchKindAndMonth(page: Page) {
+  const month = new URL(page.url()).searchParams.get("month")!;
+  /** Holds back the answers for the list until both have been clicked. */
+  async function clickBeforeAnswer(first: Locator, second: Locator) {
+    let answer = () => {};
+    const clicked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/entries\?/, async (route) => {
+      await clicked;
+      await route.continue();
+    });
+    await first.click();
+    await second.click();
+    // The route stays, because removing it could collide with the answer. From now on it holds back nothing.
+    answer();
+  }
+  const income = page.getByRole("button", { name: "Income" });
+  await clickBeforeAnswer(income, page.getByRole("link", { name: "Previous month" }));
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}&kind=income$/);
+  await expect(page.getByText("No entries in this month.")).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("month")).not.toBe(month);
+
+  await clickBeforeAnswer(
+    page.getByRole("link", { name: "Next month" }),
+    page.getByRole("button", { name: "Spendings" }),
+  );
+  await expect(page).toHaveURL(new RegExp(`/entries\\?month=${month}&kind=spending$`));
+  await expect(page.getByRole("listitem")).toHaveText([/Refund/, /€5\.00/, /€43\.10/]);
+  await expect(page.getByRole("definition")).toHaveText(["€45.00"]);
+
+  await income.click();
+  await expect(page.getByRole("listitem")).toHaveText([/Salary/]);
+  await page.goBack();
+  await expect(page.getByRole("definition")).toHaveText(["€45.00"]);
 }
 
 /**
@@ -187,7 +227,7 @@ async function addRefundAndIncome(page: Page) {
  * and that Back leads to a home page with the new entries.
  */
 async function addTwoInARow(page: Page) {
-  await expect(page.getByText("No spendings yet.")).toBeVisible();
+  await expect(page.getByText("No entries yet.")).toBeVisible();
   await page.getByRole("link", { name: "Add spending" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
   await page.keyboard.type("43,10");
@@ -231,7 +271,7 @@ async function openFromTable(page: Page) {
   await expect(page.getByRole("heading", { name: "Last added" })).toBeVisible();
 
   const pages = page.getByRole("navigation");
-  await pages.getByRole("link", { name: "Spendings" }).click();
+  await pages.getByRole("link", { name: "Entries" }).click();
   await expect(page.getByRole("row")).toHaveText([
     /Date/,
     /Eating out.*Alex.*CZK\s1,000\.00.*€39\.53/,
@@ -495,7 +535,7 @@ async function openYearsAndEntries(page: Page, panel: Locator) {
   await expect(page).toHaveURL(
     /\/entries\?month=\d{4}-\d{2}&category=[\w-]{36}$/,
   );
-  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 entry", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveText([/^Date/, /Eating out.*€39\.53/]);
   await page.goBack();
   await expect(page).toHaveURL(table);
@@ -518,7 +558,7 @@ async function returnToScrolledTable(page: Page) {
   // The sum of all years is always in view, so the click itself scrolls nothing.
   const row = page.getByRole("row", { name: /^Eating out/ });
   await row.getByRole("link").last().click();
-  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 entry", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(row).toBeVisible();
   expect(await scrolled()).toBe(before);

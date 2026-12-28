@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { withFilters, type Filters } from "@/entries/filters";
-import { useChosenFilters } from "./chosen-filters";
+import { useChosenFilters } from "../chosen-filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {

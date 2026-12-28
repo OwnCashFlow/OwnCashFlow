@@ -12,6 +12,22 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & {
   category?: string;
 };
 
+/** A link to another address of the same page. A filter clicked just after it applies there. */
+export function FollowedLink({ href, ...props }: Omit<Props, "category">) {
+  const { chosen, openPath } = useChosenFilters();
+
+  return (
+    <Link
+      {...props}
+      href={withFilters(href, chosen)}
+      onNavigate={(event) => {
+        event.preventDefault();
+        openPath(href);
+      }}
+    />
+  );
+}
+
 /** A link that keeps the filters, also one clicked just before, whose results are still loading. */
 export function FilteredLink({ href, category, ...props }: Props) {
   const { chosen } = useChosenFilters();

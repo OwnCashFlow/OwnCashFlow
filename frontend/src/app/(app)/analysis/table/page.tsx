@@ -4,7 +4,7 @@ import { filtersIn, type FilterParams } from "@/entries/filters";
 import { currentMonth } from "@/entries/month";
 import { currentPeriod } from "@/entries/period";
 import { requireSession } from "@/session/session";
-import { ChosenFilterLine } from "../chosen-filter-line";
+import { ChosenFilterLine } from "../../chosen-filter-line";
 import { FilterDialog } from "../filter-dialog";
 import { FilterPanel } from "../filter-panel";
 import { loadFilters } from "../load-filters";

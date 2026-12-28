@@ -30,7 +30,7 @@ import {
 import { openYearIn, pathOfTable } from "@/entries/open-year";
 import { pathOfPeriod, type Period } from "@/entries/period";
 import { cn } from "@/lib/utils";
-import { useChosenFilters } from "../chosen-filters";
+import { useChosenFilters } from "../../chosen-filters";
 
 type Props = {
   /** With at least one year. Its categories are in the order of the backend, largest first. */
