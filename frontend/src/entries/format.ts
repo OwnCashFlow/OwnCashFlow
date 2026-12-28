@@ -76,7 +76,7 @@ export function formatDay(
   });
 }
 
-/** Turns "2026-12-20" into "Sun 20 December", as a heading below the period. The year is only for several of them. */
+/** Turns "2026-12-20" into "Sun, 20 December", as a heading below the period. The year is only for several of them. */
 export function formatWeekday(
   date: string,
   language: Language,
@@ -142,6 +142,41 @@ export function formatColumn(
   );
 }
 
+/** The day of a moment in a time zone, such as "2026-12-28". */
+export function dayOf(moment: string, timeZone: string): string {
+  // Swedish writes dates this way.
+  return new Intl.DateTimeFormat("sv", { timeZone }).format(new Date(moment));
+}
+
+/** The time of a moment in a time zone, such as "19:42". */
+export function formatTime(
+  moment: string,
+  language: Language,
+  timeZone: string,
+): string {
+  return format(moment, language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
+}
+
+/** The day and time of a moment in a time zone, such as "28 Dec 2026, 19:42". */
+export function formatDayAndTime(
+  moment: string,
+  language: Language,
+  timeZone: string,
+): string {
+  return format(moment, language, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
+}
+
 function format(
   date: string,
   language: Language,
@@ -153,8 +188,8 @@ function format(
 function formatter(language: Language, options: Intl.DateTimeFormatOptions) {
   // The day comes first, as in the design. Plain "en" would put the month first.
   return new Intl.DateTimeFormat(language === "en" ? "en-GB" : language, {
-    ...options,
     // A date without a time is read as UTC, so any other time zone could show the day before.
     timeZone: "UTC",
+    ...options,
   });
 }

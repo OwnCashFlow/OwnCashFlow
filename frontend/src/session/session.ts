@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { backendOptions } from "@/api/backend";
@@ -12,8 +13,13 @@ export async function sessionHeaders(): Promise<Record<string, string>> {
   return sessionId ? { [SESSION_HEADER]: sessionId } : {};
 }
 
-/** Returns undefined when nobody is signed in. Throws when the backend gives no usable answer. */
-export async function fetchSession(): Promise<SessionResponse | undefined> {
+/**
+ * Returns undefined when nobody is signed in. Throws when the backend gives no usable answer. The layout and the
+ * page both need it, so it is cached while they are made.
+ */
+export const fetchSession = cache(async (): Promise<
+  SessionResponse | undefined
+> => {
   const headers = await sessionHeaders();
   if (!headers[SESSION_HEADER]) {
     return undefined;
@@ -32,7 +38,7 @@ export async function fetchSession(): Promise<SessionResponse | undefined> {
     });
   }
   return data;
-}
+});
 
 /** Pages for what a person has to do before using the app. */
 type RequiredStep = "/change-password" | "/setup";

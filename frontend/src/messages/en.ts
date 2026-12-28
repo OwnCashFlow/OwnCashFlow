@@ -10,6 +10,7 @@ export const en = {
     analysis: "Analysis",
     categories: "Categories",
     members: "Members",
+    log: "Log",
     account: "Account",
     signOut: "Sign out",
   },
@@ -214,6 +215,48 @@ export const en = {
     owner: "Owner",
     inactive: "Inactive",
     actionsFor: "Actions for {name}",
+  },
+  /** What happened in the app. Only for the owner. */
+  log: {
+    title: "Log",
+    empty: "Nothing recorded yet.",
+    time: "Time",
+    member: "Member",
+    action: "Action",
+    details: "Details",
+    /** In place of the member, for what happened on the host. */
+    server: "Server",
+    actions: {
+      ENTRY_ADDED: {
+        SPENDING: "Spending added",
+        REFUND: "Refund added",
+        INCOME: "Income added",
+      },
+      ENTRY_CHANGED: {
+        SPENDING: "Spending changed",
+        REFUND: "Refund changed",
+        INCOME: "Income changed",
+      },
+      ENTRY_DELETED: {
+        SPENDING: "Spending deleted",
+        REFUND: "Refund deleted",
+        INCOME: "Income deleted",
+      },
+    },
+    /** Before the old and the new value. */
+    fields: {
+      type: "Type",
+      date: "Date",
+      amount: "Amount",
+      rate: "Rate",
+      converted: "Converted",
+      category: "Category",
+      member: "Member",
+      note: "Note",
+    },
+    rate: "1 {from} = {rate} {to}",
+    /** In place of an old or new value that was empty. */
+    none: "none",
   },
   addMember: {
     title: "Add member",

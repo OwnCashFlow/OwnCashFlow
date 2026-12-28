@@ -1,0 +1,260 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { ActionResponse, EntryValues } from "@/api/generated";
+import LogPage from "@/app/(app)/log/page";
+import { rememberTimeZone } from "@/i18n/actions";
+import { startBackend, stopBackend } from "@/test/backend";
+import { renderPage } from "@/test/render";
+
+const { cookieStore } = vi.hoisted(() => ({
+  cookieStore: { values: new Map<string, string>(), set: vi.fn() },
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = cookieStore.values.get(name);
+      return value === undefined ? undefined : { value };
+    },
+    set: cookieStore.set,
+  }),
+  headers: async () => new Headers(),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`Redirect to ${path}`);
+  },
+  notFound: () => {
+    throw new Error("Not found");
+  },
+}));
+
+const LUNCH: EntryValues = {
+  type: "SPENDING",
+  date: "2026-12-24",
+  amount: "48.00",
+  currency: "EUR",
+  exchangeRate: "1",
+  rateDirection: "TO_BASE",
+  baseAmount: "48.00",
+  category: { id: "c1", name: "Eating out" },
+  member: { userId: "2", displayName: "Alex" },
+  note: "<b>Lunch</b>",
+};
+const PIZZA: EntryValues = {
+  ...LUNCH,
+  amount: "1000.00",
+  currency: "CZK",
+  exchangeRate: "25.3",
+  rateDirection: "FROM_BASE",
+  baseAmount: "39.53",
+  category: null,
+  note: null,
+};
+
+let role: string;
+let answer: { actions: ActionResponse[]; hasMore: boolean };
+/** The addresses the backend was asked for. */
+let requests: string[];
+
+beforeEach(async () => {
+  cookieStore.values = new Map([
+    ["owncashflow_session", "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71"],
+    ["owncashflow_time_zone", "Asia/Tokyo"],
+  ]);
+  vi.stubEnv("TZ", "Asia/Tokyo");
+  role = "OWNER";
+  answer = { actions: [], hasMore: false };
+  requests = [];
+  await startBackend((request, response) => {
+    requests.push(request.url ?? "");
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(
+      JSON.stringify(
+        request.url === "/api/v1/session"
+          ? {
+              user: { id: "1", username: "sam", displayName: "Sam" },
+              passwordChangeRequired: false,
+              household: { id: "9", name: "Home", baseCurrency: "EUR", role },
+            }
+          : answer,
+      ),
+    );
+  });
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  await stopBackend();
+});
+
+function logPage(limit?: string) {
+  return () => LogPage({ searchParams: Promise.resolve({ limit }) });
+}
+
+/** By Sam, and the entry still exists unless it was deleted. */
+function action(
+  type: ActionResponse["type"],
+  before?: EntryValues,
+  after?: EntryValues,
+): ActionResponse {
+  return {
+    id: "a1",
+    happenedAt: "2026-12-28T15:30:10Z",
+    type,
+    actor: { userId: "1", displayName: "Sam" },
+    entry: { id: "e1", exists: !!after, old: before, new: after },
+  };
+}
+
+/** With ordinary spaces instead of the ones that don't break. */
+function textOf(element: Element) {
+  return element.textContent.replace(/\s/g, " ");
+}
+
+/** The label and the values of every change on the page of a single action. */
+async function shownChanges(before: EntryValues, after: EntryValues) {
+  answer.actions = [action("ENTRY_CHANGED", before, after)];
+  await renderPage(logPage());
+  const item = within(screen.getByRole("listitem"));
+  const labels = item.queryAllByRole("term").map(textOf);
+  const values = item.queryAllByRole("definition").map(textOf);
+  cleanup();
+  return labels.map((label, index) => `${label}: ${values[index]}`);
+}
+
+test("a member finds no log, and the backend isn't asked for it", async () => {
+  role = "MEMBER";
+
+  await expect(renderPage(logPage())).rejects.toThrow("Not found");
+  expect(requests).toEqual(["/api/v1/session"]);
+});
+
+test("the owner sees all values of added and deleted entries, by day in the time zone of the browser", async () => {
+  answer.actions = [
+    action("ENTRY_ADDED", undefined, PIZZA),
+    {
+      ...action("ENTRY_DELETED", LUNCH),
+      id: "a2",
+      happenedAt: "2026-12-28T10:15:00Z",
+      actor: undefined,
+    },
+  ];
+  await renderPage(logPage());
+
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map(textOf),
+  ).toEqual(["Tue, 29 December 2026", "Mon, 28 December 2026"]);
+  const items = screen.getAllByRole("listitem");
+  expect(items.map(textOf)).toEqual([
+    "Spending added00:30SamNo category · CZK 1,000.00€39.53 · 1 EUR = 25.3 CZK24 Dec 2026 · Alex",
+    "Spending deleted19:15ServerEating out · €48.0024 Dec 2026 · Alex · <b>Lunch</b>",
+  ]);
+  const [, added, deleted] = screen.getAllByRole("row");
+  expect(textOf(added)).toMatch(/^29 Dec 2026, 00:30SamSpending added/);
+  expect(textOf(deleted)).toMatch(/^28 Dec 2026, 19:15ServerSpending deleted/);
+  // One in the list and one in the table, and none for the deleted entry.
+  expect(
+    screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+  ).toEqual(["/entries/e1", "/entries/e1"]);
+});
+
+test("a change shows only the fields that differ", async () => {
+  expect(
+    await shownChanges(LUNCH, {
+      ...LUNCH,
+      amount: "50.00",
+      baseAmount: "50.00",
+      note: null,
+    }),
+  ).toEqual(["Amount: €48.00 → €50.00", "Note: <b>Lunch</b> → none"]);
+
+  expect(
+    await shownChanges(PIZZA, {
+      ...PIZZA,
+      exchangeRate: "0.04",
+      rateDirection: "TO_BASE",
+      baseAmount: "40.00",
+    }),
+  ).toEqual([
+    "Rate: 1 EUR = 25.3 CZK → 1 CZK = 0.04 EUR",
+    "Converted: €39.53 → €40.00",
+  ]);
+
+  expect(await shownChanges(LUNCH, { ...PIZZA, note: LUNCH.note })).toEqual([
+    "Amount: €48.00 → CZK 1,000.00",
+    "Rate: none → 1 EUR = 25.3 CZK",
+    "Converted: €48.00 → €39.53",
+    "Category: Eating out → none",
+  ]);
+
+  // Another category and another member, with the same names.
+  expect(
+    await shownChanges(LUNCH, {
+      ...LUNCH,
+      type: "INCOME",
+      date: "2025-12-24",
+      category: { id: "c2", name: "Eating out" },
+      member: { userId: "3", displayName: "Alex" },
+    }),
+  ).toEqual([
+    "Type: Spending → Income",
+    "Date: 24 Dec 2026 → 24 Dec 2025",
+    "Category: Eating out → Eating out",
+    "Member: Alex → Alex",
+  ]);
+});
+
+test("the log is also in Ukrainian", async () => {
+  answer.actions = [
+    action("ENTRY_CHANGED", PIZZA, { ...PIZZA, type: "REFUND", note: "Ринок" }),
+  ];
+  await renderPage(logPage(), "uk");
+
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Журнал");
+  const text = textOf(screen.getByRole("listitem"));
+  expect(text).toContain("Повернення змінено");
+  expect(text).toContain("Нотатканемає → Ринок");
+});
+
+test("the list grows by 200, up to what the backend sends at once", async () => {
+  answer.hasMore = true;
+  await renderPage(logPage("400"));
+  const more = screen.getByRole("link", { name: "Show more" });
+  expect(more.getAttribute("href")).toBe("/log?limit=600");
+  expect(requests).toContain("/api/v1/households/9/actions?limit=400");
+  cleanup();
+
+  answer.hasMore = false;
+  await renderPage(logPage("200000"));
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByText("Nothing recorded yet.")).toBeDefined();
+  expect(requests).toContain("/api/v1/households/9/actions?limit=100000");
+});
+
+test("the time zone of the browser is kept when the page was made with another one", async () => {
+  await renderPage(logPage());
+  expect(cookieStore.set).not.toHaveBeenCalled();
+  cleanup();
+
+  // Anyone can change the cookie.
+  cookieStore.values.set("owncashflow_time_zone", "Nowhere/Else");
+  answer.actions = [action("ENTRY_ADDED", undefined, LUNCH)];
+  await renderPage(logPage());
+  expect(textOf(screen.getByRole("listitem"))).toContain("15:30");
+  await waitFor(() =>
+    expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith(
+      "owncashflow_time_zone",
+      "Asia/Tokyo",
+      expect.objectContaining({ path: "/" }),
+    ),
+  );
+
+  cookieStore.set.mockClear();
+  await rememberTimeZone("Nowhere/Else");
+  await rememberTimeZone(["UTC"] as unknown as string);
+  expect(cookieStore.set).not.toHaveBeenCalled();
+});

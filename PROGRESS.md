@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] "Log" in the menu for the owner, and the time zone of the browser in a cookie
-- [ ] `/log` as a list and a table, with frontend tests
-- [ ] End to end: a member deletes an entry, and the owner finds its values
+- [x] "Log" in the menu for the owner, and the time zone of the browser in a cookie
+- [x] `/log` as a list and a table, with frontend tests
+- [x] End to end: a member deletes an entry, and the owner finds its values
 - [ ] Review, screenshots, PR description
 
 ## Next step
 
-The menu and the time zone.
+`/code-review`, then the PR description.
 
 ## Notes for the next session
 

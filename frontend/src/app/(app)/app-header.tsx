@@ -31,10 +31,13 @@ const PAGES = [
   { href: "/members", name: "members" },
 ] as const;
 
-export function AppHeader() {
+const OWNER_PAGES = [...PAGES, { href: "/log", name: "log" }] as const;
+
+export function AppHeader({ isOwner }: { isOwner: boolean }) {
   const t = useTranslations();
   const current = useLocale();
   const pathname = usePathname();
+  const pages = isOwner ? OWNER_PAGES : PAGES;
 
   return (
     <header className="border-b">
@@ -46,7 +49,7 @@ export function AppHeader() {
         </Link>
         {/* CSS chooses between these links and the ones in the menu, so that nothing jumps while loading. */}
         <nav className="hidden flex-1 gap-1 lg:flex">
-          {PAGES.map(({ href, name }) => (
+          {pages.map(({ href, name }) => (
             <Link
               key={href}
               href={href}
@@ -73,7 +76,7 @@ export function AppHeader() {
             <MenuIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            {PAGES.map(({ href, name }) => (
+            {pages.map(({ href, name }) => (
               <DropdownMenuItem
                 key={href}
                 className="py-2 text-base lg:hidden"
