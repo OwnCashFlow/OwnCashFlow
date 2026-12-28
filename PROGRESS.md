@@ -4,18 +4,21 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #181 Find entries by their note
+- **Branch:** `feat/181-search-notes`
+- **Updated:** 2026-12-28
 
 ## Steps
 
-None.
+- [ ] Backend: `note` for the list and the summary, dates optional together, regenerated API client
+- [ ] Frontend: search field, heading of the results, `search` in the address
+- [ ] End-to-end test finds the refund by its note
+- [ ] README and repo map, `/code-review`, screenshots, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Backend.
 
 ## Notes for the next session
 
