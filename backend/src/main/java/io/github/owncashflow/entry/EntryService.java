@@ -87,7 +87,8 @@ class EntryService {
         EntryValues oldValues = EntryValues.of(previous, household.baseCurrency());
         EntryValues newValues = EntryValues.of(changed, household.baseCurrency()).withUnchangedNamesOf(oldValues);
         if (!newValues.equals(oldValues)) {
-            actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_CHANGED, id, oldValues, newValues);
+            actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_CHANGED, id,
+                    oldValues, newValues);
         }
         return changed;
     }
