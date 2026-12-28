@@ -1,21 +1,22 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #200 Record changes to accounts, and sign-ins
-- **Branch:** feat/200-record-accounts-and-sign-ins
-- **Updated:** 2026-12-28
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: record names, passwords, sign-ins and sign-outs
-- [x] Backend: record `reset-owner-password`, also without the new table
-- [x] Frontend: show the new actions in both languages
-- [ ] Finish: documents, screenshots, `/code-review`, PR description
+None.
 
 ## Next step
 
-Run `scripts/smoke`, `scripts/e2e` and `/code-review`, look at screenshots, then complete the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
-None.
+None. <!-- Failed attempts, open questions, anything not visible in the diff. -->

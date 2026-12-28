@@ -76,11 +76,11 @@ class PasswordService {
         }
 
         userRepository.changePassword(user.id(), passwordEncoder.encode(newPassword));
-        // The owner replaces the first password before there is a household, and so a log.
-        if (user.membership() != null) {
-            actionLogService.record(user.membership().householdId(), user.id(), ActionType.PASSWORD_CHANGED,
-                    user.id(), null, null);
-        }
+        // The owner replaces the first password before there is a household, and so a log. Read again, because the
+        // household may have been set up while this waited for the lock.
+        userRepository.findActive(user.id()).map(CurrentUser::membership).ifPresent(household ->
+                actionLogService.record(household.householdId(), user.id(), ActionType.PASSWORD_CHANGED,
+                        user.id(), null, null));
         userSessions.endAll(user.id());
         SessionUser.startSession(user.id(), request);
     }

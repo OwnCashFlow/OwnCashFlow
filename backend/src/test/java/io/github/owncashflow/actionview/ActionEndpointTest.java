@@ -227,6 +227,35 @@ class ActionEndpointTest {
         actions("").andExpect(jsonPath("$.actions", hasSize(0)));
     }
 
+    @Test
+    void whatWaitedForTheHouseholdToBeSetUpIsRecorded() throws Exception {
+        TestUser signingOut = testUsers.add(false);
+        TestUser changingPassword = testUsers.add(false);
+        String signingOutToken = tokenOf(signingOut);
+        String changingPasswordToken = tokenOf(changingPassword);
+
+        afterWaiting(HttpStatus.NO_CONTENT, () -> setUpHousehold(signingOut),
+                () -> sendOutsideHousehold(signingOutToken, "DELETE", "/session", ""));
+        afterWaiting(HttpStatus.NO_CONTENT, () -> setUpHousehold(changingPassword),
+                () -> sendOutsideHousehold(changingPasswordToken, "PUT", "/account/password", """
+                        {"currentPassword": "%s", "newPassword": "another-invented-password"}
+                        """.formatted(TestUsers.PASSWORD)));
+
+        assertEquals(List.of("SIGNED_OUT", "PASSWORD_CHANGED"),
+                jdbcClient.sql("SELECT type FROM action WHERE actor_id IN (?, ?) ORDER BY happened_at")
+                        .params(signingOut.id(), changingPassword.id()).query(String.class).list());
+    }
+
+    private void setUpHousehold(TestUser user) {
+        jdbcClient.sql("UPDATE app_user SET display_name = 'Sam' WHERE id = ?").param(user.id()).update();
+        jdbcClient.sql("""
+                        WITH home AS (
+                            INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id
+                        )
+                        INSERT INTO household_member (household_id, user_id, role) SELECT id, ?, 'OWNER' FROM home
+                        """).param(user.id()).update();
+    }
+
     /** What the command on the host does is in ResetOwnerPasswordCommandTest. */
     @Test
     void whatHappenedOnTheHostHasNoActor() throws Exception {

@@ -64,7 +64,9 @@ public final class ResetOwnerPasswordCommand {
                     userRepository.findOwner().map(owner -> {
                         userRepository.resetPassword(owner.id(), passwordHash);
                         userSessions.endAll(owner.id());
-                        return new Reset(owner.username(), record(owner, actionLogService));
+                        // Read again, because the household may have been set up while the reset waited for it.
+                        Owner current = userRepository.findOwner().orElseThrow();
+                        return new Reset(owner.username(), record(current, actionLogService));
                     }));
         } catch (BadSqlGrammarException exception) {
             // The tables are missing.

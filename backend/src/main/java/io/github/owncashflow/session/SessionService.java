@@ -50,7 +50,8 @@ class SessionService {
         userRepository.lockPassword(user.id());
         HttpSession session = request.getSession();
         if (userSessions.exists(session.getId())) {
-            record(user, ActionType.SIGNED_OUT);
+            // Read again, because the household may have been set up while this waited for the lock.
+            userRepository.findActive(user.id()).ifPresent(current -> record(current, ActionType.SIGNED_OUT));
         }
         session.invalidate();
     }
