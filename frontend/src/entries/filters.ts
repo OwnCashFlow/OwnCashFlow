@@ -9,6 +9,8 @@ export type Filters = {
   categories: string[];
   /** The IDs of members. */
   members: string[];
+  /** A part of the note. It is looked for in all dates instead of the period. Only the list of entries has it. */
+  search?: string;
 };
 
 /** What an address may contain. Anyone can type anything there. */
@@ -16,6 +18,9 @@ export type FilterParams = {
   category?: string | string[];
   member?: string | string[];
 };
+
+/** What the address of the list may contain besides. */
+export type SearchParams = { search?: string | string[] };
 
 export const NO_CATEGORY = "none";
 
@@ -35,16 +40,23 @@ export function filtersIn({ category, member }: FilterParams): Filters {
   };
 }
 
+/** The text to search for in the address, if there is one. The backend decides whether it is too long. */
+export function searchIn({ search }: SearchParams): string | undefined {
+  return typeof search === "string" ? search.trim() || undefined : undefined;
+}
+
 /** As names and values for an address. */
 export function filterPairs({
   kind,
   categories,
   members,
-}: Filters): [keyof (KindParams & FilterParams), string][] {
+  search,
+}: Filters): [keyof (KindParams & FilterParams & SearchParams), string][] {
   return [
     ...(kind ? [["kind", kind.toLowerCase()] as ["kind", string]] : []),
     ...categories.map((id): ["category", string] => ["category", id]),
     ...members.map((id): ["member", string] => ["member", id]),
+    ...(search ? [["search", search] as ["search", string]] : []),
   ];
 }
 
@@ -60,13 +72,13 @@ export function withFilters(
   return `${path}${path.includes("?") ? "&" : "?"}${params}`;
 }
 
-/** As the backend takes them. */
+/** As the backend takes them, without the search, which not every endpoint has. */
 export function filterQuery({
   kind,
   categories,
   members,
 }: Filters): Pick<
-  SummaryData["query"],
+  NonNullable<SummaryData["query"]>,
   "kind" | "categoryId" | "withoutCategory" | "memberId"
 > {
   return {

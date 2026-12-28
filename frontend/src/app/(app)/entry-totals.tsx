@@ -19,7 +19,11 @@ export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
   const t = useTranslations("entries");
 
   if (summary.count === 0) {
-    return <p className="text-muted-foreground">{t(`none.${period.unit}`)}</p>;
+    return (
+      <p className="text-muted-foreground">
+        {t(`none.${filters.search ? "search" : period.unit}`)}
+      </p>
+    );
   }
   const totals = totalsOf(summary, filters);
   return (
@@ -49,14 +53,14 @@ export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
 }
 
 /**
- * With a kind or a category chosen, only the totals of what the page shows. A difference between all income and
- * some spendings would mislead.
+ * With a kind or a category chosen or during a search, only the totals of what the page shows. A difference between
+ * all income and some spendings would mislead.
  */
 function totalsOf(
   { income, spendings, difference }: SummaryResponse,
-  { kind, categories }: Filters,
+  { kind, categories, search }: Filters,
 ): ["income" | "spendings" | "difference", string][] {
-  if (!kind && categories.length === 0) {
+  if (!kind && categories.length === 0 && !search) {
     return [
       ["income", income.total],
       ["spendings", spendings.total],
@@ -64,7 +68,7 @@ function totalsOf(
     ];
   }
   const totals: ["income" | "spendings", string][] = [];
-  // Entries without a category can be of both kinds.
+  // Entries without a category and the results of a search can be of both kinds.
   if (income.count > 0) {
     totals.push(["income", income.total]);
   }
