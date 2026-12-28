@@ -67,7 +67,7 @@ class ActionController {
 
     /**
      * What happened on the host has no actor. The type decides which one of entry, category, member and household is
-     * there. Changed passwords, sign-ins and sign-outs have none of them.
+     * there. Sign-ins and sign-outs, for example, have none of them.
      */
     record ActionResponse(
             UUID id,
