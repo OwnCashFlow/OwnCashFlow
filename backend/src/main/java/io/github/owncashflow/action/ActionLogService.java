@@ -10,12 +10,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Records who did what in a household, with the old and new values. Nothing in the app changes or deletes it. */
 @Service
-public class ActionLog {
+public class ActionLogService {
 
     private final JdbcClient jdbcClient;
     private final JsonMapper jsonMapper;
 
-    ActionLog(JdbcClient jdbcClient, JsonMapper jsonMapper) {
+    ActionLogService(JdbcClient jdbcClient, JsonMapper jsonMapper) {
         this.jdbcClient = jdbcClient;
         this.jsonMapper = jsonMapper;
     }

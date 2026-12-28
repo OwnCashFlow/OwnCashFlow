@@ -1,6 +1,6 @@
 package io.github.owncashflow.entry;
 
-import io.github.owncashflow.action.ActionLog;
+import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.category.CategoryKind;
 import io.github.owncashflow.currency.Currencies;
@@ -25,11 +25,11 @@ class EntryService {
     private static final int YEARS_OF_LAST_RATES = 2;
 
     private final EntryRepository entryRepository;
-    private final ActionLog actionLog;
+    private final ActionLogService actionLogService;
 
-    EntryService(EntryRepository entryRepository, ActionLog actionLog) {
+    EntryService(EntryRepository entryRepository, ActionLogService actionLogService) {
         this.entryRepository = entryRepository;
-        this.actionLog = actionLog;
+        this.actionLogService = actionLogService;
     }
 
     /** Newest date first. Without a limit, all of them. */
@@ -65,7 +65,7 @@ class EntryService {
     Entry add(Membership household, UUID actorId, EntryRequest request) {
         UUID id = entryRepository.create(household.householdId(), checked(household, request, null));
         Entry added = find(household.householdId(), id);
-        actionLog.record(household.householdId(), actorId, ActionType.ENTRY_ADDED, id,
+        actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_ADDED, id,
                 null, EntryValues.of(added, household.baseCurrency()));
         return added;
     }
@@ -87,7 +87,7 @@ class EntryService {
         EntryValues oldValues = EntryValues.of(previous, household.baseCurrency());
         EntryValues newValues = EntryValues.of(changed, household.baseCurrency()).withUnchangedNamesOf(oldValues);
         if (!newValues.equals(oldValues)) {
-            actionLog.record(household.householdId(), actorId, ActionType.ENTRY_CHANGED, id, oldValues, newValues);
+            actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_CHANGED, id, oldValues, newValues);
         }
         return changed;
     }
@@ -96,7 +96,7 @@ class EntryService {
     void delete(Membership household, UUID actorId, UUID id) {
         Entry deleted = findLocked(household.householdId(), id);
         entryRepository.delete(household.householdId(), id);
-        actionLog.record(household.householdId(), actorId, ActionType.ENTRY_DELETED, id,
+        actionLogService.record(household.householdId(), actorId, ActionType.ENTRY_DELETED, id,
                 EntryValues.of(deleted, household.baseCurrency()), null);
     }
 

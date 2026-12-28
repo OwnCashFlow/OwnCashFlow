@@ -65,7 +65,7 @@ class RecordedActionsTest {
     private JdbcClient jdbcClient;
 
     @Autowired
-    private ActionLog actionLog;
+    private ActionLogService actionLogService;
 
     private final Set<String> tested = new TreeSet<>();
     private TestUser member;
@@ -99,7 +99,7 @@ class RecordedActionsTest {
 
     @Test
     void refusesToRecordOutsideATransaction() {
-        assertThrows(IllegalTransactionStateException.class, () -> actionLog.record(
+        assertThrows(IllegalTransactionStateException.class, () -> actionLogService.record(
                 UUID.randomUUID(), UUID.randomUUID(), ActionType.ENTRY_ADDED, UUID.randomUUID(), null, null));
     }
 
