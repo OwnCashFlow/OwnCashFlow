@@ -28,8 +28,8 @@ export function ActionTable({ actions, baseCurrency, timeZone }: Props) {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-48">{t("time")}</TableHead>
-          <TableHead className="w-1/5">{t("member")}</TableHead>
+          <TableHead className="w-44">{t("time")}</TableHead>
+          <TableHead className="w-[14%]">{t("member")}</TableHead>
           <TableHead className="w-1/5">{t("action")}</TableHead>
           <TableHead>{t("details")}</TableHead>
         </TableRow>
