@@ -29,6 +29,13 @@ type ChosenFilters = {
 
 const Context = createContext<ChosenFilters | undefined>(undefined);
 
+type Address = {
+  path: string;
+  filters: Filters;
+  /** Whether what is still loading adds a step for Back. */
+  isNewStep?: boolean;
+};
+
 type Props = {
   /** The address of the page without filters. */
   path: string;
@@ -40,16 +47,18 @@ type Props = {
 /** Lets everything that changes the address know about clicks before their results arrive, so that none is lost. */
 export function ChosenFiltersProvider({ path, filters, children }: Props) {
   const router = useRouter();
-  const [address, setAddress] = useOptimistic({ path, filters });
+  const [address, setAddress] = useOptimistic<Address>({ path, filters });
   const [isLoading, startLoading] = useTransition();
 
   function load(
     next: { path: string; filters: Filters },
     history: "replace" | "push" = "replace",
   ) {
+    // A click takes the place of one that is still loading, so it has to add the step of that one.
+    const isNewStep = history === "push" || address.isNewStep;
     startLoading(() => {
-      setAddress(next);
-      router[history](withFilters(next.path, next.filters), { scroll: false });
+      setAddress({ ...next, isNewStep });
+      router[isNewStep ? "push" : "replace"](withFilters(next.path, next.filters), { scroll: false });
     });
   }
 

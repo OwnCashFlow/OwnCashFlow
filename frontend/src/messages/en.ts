@@ -57,12 +57,6 @@ export const en = {
     nextMonth: "Next month",
     previousYear: "Previous year",
     nextYear: "Next year",
-    count: "{count, plural, one {# spending} other {# spendings}}",
-    none: {
-      month: "No spendings in this month.",
-      year: "No spendings in this year.",
-      custom: "No spendings in this period.",
-    },
   },
   /** For the dialog to choose filters and the line that names them. */
   filters: {
@@ -87,6 +81,19 @@ export const en = {
     from: "From",
     to: "To",
     show: "Show",
+    /** While there are entries of the other kind. */
+    none: {
+      SPENDING: {
+        month: "No spendings in this month.",
+        year: "No spendings in this year.",
+        custom: "No spendings in this period.",
+      },
+      INCOME: {
+        month: "No income in this month.",
+        year: "No income in this year.",
+        custom: "No income in this period.",
+      },
+    },
     byCategory: "By category",
     overTime: "Over time",
     date: "Date",

@@ -2,6 +2,7 @@
 
 import Form from "next/form";
 import { useTranslations } from "next-intl";
+import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -18,13 +19,23 @@ type Props = {
 /** The first and last day to analyse. Showing them puts them in the address, where the page reads them. */
 export function RangeForm({ period, filters }: Props) {
   const t = useTranslations("analysis");
-  const { chosen } = useChosenFilters();
+  const { chosen, openPath } = useChosenFilters();
+
+  /** So that a filter clicked just after it applies to the new days. */
+  function show(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const days = new FormData(event.currentTarget);
+    const from = String(days.get("from"));
+    const to = String(days.get("to"));
+    openPath(pathOfPeriod("/analysis", { unit: "custom", from, to }));
+  }
 
   return (
     // Without the dates, the address only leads to the current month, so there is nothing to load ahead.
     <Form
       action="/analysis"
       prefetch={false}
+      onSubmit={show}
       className="grid grid-cols-2 items-end gap-4 sm:grid-cols-[1fr_1fr_auto]"
     >
       {(["from", "to"] as const).map((name) => (

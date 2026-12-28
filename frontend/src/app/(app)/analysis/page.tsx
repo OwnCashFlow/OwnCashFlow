@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { chosenKindIn, type KindParams } from "@/categories/kind";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { fetchSummary } from "@/entries/entries";
 import { filtersIn, type FilterParams } from "@/entries/filters";
@@ -14,36 +15,44 @@ import {
   type PeriodParams,
 } from "@/entries/period";
 import { requireSession } from "@/session/session";
+import { EntryTotals } from "../entry-totals";
+import { KindSwitch } from "../kind-switch";
 import { PeriodHeading } from "../period-heading";
-import { PeriodTotal } from "../period-total";
 import { Refusal } from "../refusal";
 import { CategoryTotals } from "./category-totals";
 import { ChosenFilterLine } from "../chosen-filter-line";
 import { ChosenFiltersProvider } from "../chosen-filters";
 import { FilterDialog } from "./filter-dialog";
 import { FilterPanel } from "./filter-panel";
-import { FilteredLink } from "../filtered-link";
+import { FollowedLink } from "../filtered-link";
 import { loadFilters } from "./load-filters";
 import { OverTime } from "./over-time";
 import { RangeForm } from "./range-form";
 import { ViewSwitch } from "./view-switch";
 
 type Props = {
-  searchParams: Promise<PeriodParams & FilterParams>;
+  searchParams: Promise<PeriodParams & KindParams & FilterParams>;
 };
 
-/** Where the money of the period in the address went, for the entries that match its filters. Without a valid period, it leads to the current month. */
+/** What is left of the income of the period in the address, and where its spendings went or its income came from, for the entries that match its filters. Without a valid period, it leads to the current month. */
 export default async function AnalysisPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const params = await searchParams;
   const period = periodIn(params);
-  const filters = filtersIn(params);
+  const filters = { ...filtersIn(params), kind: chosenKindIn(params) };
   if (!period) {
     redirect(pathOfPeriod("/analysis", currentPeriod(), filters));
   }
+  const kind = filters.kind ?? "SPENDING";
+  const part = kind === "INCOME" ? "income" : "spendings";
+  // The totals on top are of both kinds, except with a chosen category. "No category" can have entries of both.
+  const shown = {
+    ...filters,
+    kind: filters.categories.length > 0 ? kind : undefined,
+  };
   const language = await getLocale();
   const [result, { choices, names, allOffered }] = await Promise.all([
-    fetchSummary(household.id, period, filters, intervalOf(period)),
+    fetchSummary(household.id, period, shown, intervalOf(period)),
     loadFilters(household.id, filters, language),
   ]);
   const t = await getTranslations("analysis");
@@ -73,7 +82,7 @@ export default async function AnalysisPage({ searchParams }: Props) {
                 value={choice.unit}
                 className="flex-1"
                 nativeButton={false}
-                render={<FilteredLink href={pathOfPeriod("/analysis", choice)} />}
+                render={<FollowedLink href={pathOfPeriod("/analysis", choice)} />}
               >
                 {t(choice.unit)}
               </ToggleGroupItem>
@@ -89,33 +98,43 @@ export default async function AnalysisPage({ searchParams }: Props) {
             <PeriodHeading
               page="/analysis"
               period={period}
-              link={FilteredLink}
+              link={FollowedLink}
             />
           )}
-          <FilterDialog filters={filters} choices={choices} />
+          <FilterDialog choices={choices} />
           {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
           {"refusal" in result ? (
             <Refusal reason={result.refusal} />
           ) : (
             <>
-              <PeriodTotal
-                summary={result.summary.spendings}
+              <EntryTotals
+                summary={result.summary}
+                filters={shown}
                 period={period}
                 baseCurrency={household.baseCurrency}
               />
-              {result.summary.spendings.count > 0 && (
+              <KindSwitch />
+              {result.summary[part].count > 0 ? (
                 <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-8">
                   <CategoryTotals
-                    totals={result.summary.spendings.byCategory}
+                    totals={result.summary[part].byCategory}
+                    kind={kind}
                     period={period}
                     baseCurrency={household.baseCurrency}
                   />
                   <OverTime
-                    totals={result.summary.spendings.overTime ?? []}
+                    totals={result.summary[part].overTime ?? []}
                     period={period}
                     baseCurrency={household.baseCurrency}
                   />
                 </div>
+              ) : (
+                // Without any entries, the totals already say so.
+                result.summary.count > 0 && (
+                  <p className="text-muted-foreground">
+                    {t(`none.${kind}.${period.unit}`)}
+                  </p>
+                )
               )}
             </>
           )}

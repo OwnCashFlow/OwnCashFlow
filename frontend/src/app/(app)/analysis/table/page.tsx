@@ -35,7 +35,7 @@ export default async function TablePage({ searchParams }: Props) {
         <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
           <h1 className="sr-only">{t("menu.analysis")}</h1>
           <ViewSwitch view="table" period={currentPeriod()} />
-          <FilterDialog filters={filters} choices={choices} />
+          <FilterDialog choices={choices} />
           {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
           {spendings.categories.length === 0 ? (
             <p className="text-muted-foreground">{t("analysis.noEntries")}</p>

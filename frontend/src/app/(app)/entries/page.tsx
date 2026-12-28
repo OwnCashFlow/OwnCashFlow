@@ -22,9 +22,9 @@ import { FollowedLink } from "../filtered-link";
 import { PeriodHeading } from "../period-heading";
 import { Refusal } from "../refusal";
 import { EntryItem } from "../entry-item";
+import { EntryTotals } from "../entry-totals";
+import { KindSwitch } from "../kind-switch";
 import { EntryTable } from "./entry-table";
-import { EntryTotals } from "./entry-totals";
-import { KindSwitch } from "./kind-switch";
 import { ShowMore } from "./show-more";
 
 type Props = {
@@ -59,7 +59,7 @@ export default async function EntriesPage({ searchParams }: Props) {
     >
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8 lg:max-w-7xl">
         <PeriodHeading page="/entries" period={period} link={FollowedLink} />
-        <KindSwitch />
+        <KindSwitch withAll />
         {filterNames && <ChosenFilterLine names={filterNames} />}
         {"refusal" in total ? (
           <Refusal reason={total.refusal} />

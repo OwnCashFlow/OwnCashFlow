@@ -18,6 +18,12 @@ type Props = {
 export function ViewSwitch({ view, period }: Props) {
   const t = useTranslations("analysis");
   const { chosen, path } = useChosenFilters();
+  // The table shows only spendings, so categories for income would leave it empty.
+  const ofTable = {
+    ...chosen,
+    kind: undefined,
+    categories: chosen.kind === "INCOME" ? [] : chosen.categories,
+  };
 
   return (
     <ToggleGroup
@@ -41,7 +47,7 @@ export function ViewSwitch({ view, period }: Props) {
         render={
           <Link
             // The table that is already open keeps its open year.
-            href={withFilters(view === "table" ? path : pathOfTable(), chosen)}
+            href={withFilters(view === "table" ? path : pathOfTable(), ofTable)}
             // Otherwise, each opened year would load the table again.
             prefetch={view === "table" ? false : undefined}
           />

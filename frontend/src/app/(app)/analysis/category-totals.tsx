@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { CategoryTotalResponse } from "@/api/generated";
+import type { CategoryKind } from "@/categories/kind";
 import {
   Item,
   ItemContent,
@@ -9,11 +10,13 @@ import {
 import { NO_CATEGORY } from "@/entries/filters";
 import { formatAmount, formatPercentage } from "@/entries/format";
 import { pathOfPeriod, type Period } from "@/entries/period";
-import { FilteredLink } from "../filtered-link";
+import { CategoryLink } from "../filtered-link";
 
 type Props = {
   /** In the order of the backend, largest first. */
   totals: CategoryTotalResponse[];
+  /** Of all these categories. */
+  kind: CategoryKind;
   period: Period;
   baseCurrency: string;
 };
@@ -22,7 +25,7 @@ type Props = {
  * Each category with its amount, and with its percentage and a bar of that width if the backend sent one: refunds can
  * make a category negative. Tapping it opens its entries.
  */
-export function CategoryTotals({ totals, period, baseCurrency }: Props) {
+export function CategoryTotals({ totals, kind, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations();
 
@@ -37,9 +40,10 @@ export function CategoryTotals({ totals, period, baseCurrency }: Props) {
             <Item
               className="px-0"
               render={
-                <FilteredLink
+                <CategoryLink
                   href={pathOfPeriod("/entries", period)}
                   category={category?.id ?? NO_CATEGORY}
+                  kind={kind}
                   // Most categories are never opened, so nothing is loaded ahead.
                   prefetch={false}
                 />

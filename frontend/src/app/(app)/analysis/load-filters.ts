@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { fetchCategories } from "@/categories/categories";
+import type { CategoryKind } from "@/categories/kind";
 import { filterPairs, NO_CATEGORY, type Filters } from "@/entries/filters";
 import { fetchMembers } from "@/household/members";
 import type { Language } from "@/i18n/language";
@@ -25,14 +26,20 @@ export async function loadFilters(
     fetchMembers(householdId, language),
     getTranslations("entries"),
   ]);
-  const offered = categories.filter(({ kind }) => kind === "SPENDING");
   // Old entries can have archived categories and inactive members.
-  const choices = {
-    categories: [
+  function categoriesOf(kind: CategoryKind) {
+    const offered = categories.filter((category) => category.kind === kind);
+    return [
       ...offered.filter(({ archived }) => !archived),
       { id: NO_CATEGORY, name: t("noCategory") },
       ...offered.filter(({ archived }) => archived),
-    ].map(({ id, name }) => ({ id, name })),
+    ].map(({ id, name }) => ({ id, name }));
+  }
+  const choices = {
+    categories: {
+      SPENDING: categoriesOf("SPENDING"),
+      INCOME: categoriesOf("INCOME"),
+    },
     members: [
       ...members.filter(({ active }) => active),
       ...members.filter(({ active }) => !active),

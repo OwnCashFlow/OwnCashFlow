@@ -63,6 +63,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await analysePeriods(owner);
   await addWithEnter(owner);
   await addRefundAndIncome(owner);
+  await analyseIncome(owner);
 
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Alex/]);
@@ -222,6 +223,75 @@ async function switchKindAndMonth(page: Page) {
 }
 
 /**
+ * On a PC, where the filters are beside the results. Only a real browser proves that quick clicks on the switch, the
+ * filters and the period all count, in any order, and that Back then leads to the period before.
+ */
+async function analyseIncome(page: Page) {
+  await openFromMenu(page, "Analysis");
+  await expect(page.getByRole("definition")).toHaveText(["€1,980.00", "€45.00", "€1,935.00"]);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries.*€45\.00.*100\.0%/]);
+  const phone = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const start = page.url();
+  const panel = page.getByRole("complementary", { name: "Filters" });
+  const income = page.getByRole("button", { name: "Income" });
+  const sam = panel.getByRole("button", { name: "Sam" });
+  /** Holds back the answers for the page until everything has been clicked. */
+  async function clickBeforeAnswer(...clicks: Locator[]) {
+    const before = page.url();
+    let answer = () => {};
+    const clicked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/analysis\?/, async (route) => {
+      await clicked;
+      await route.continue();
+    });
+    for (const click of clicks) {
+      await click.click();
+    }
+    expect(page.url()).toBe(before);
+    // The route stays, because removing it could collide with the answer. From now on it holds back nothing.
+    answer();
+  }
+
+  // The panel offers the categories of the income before their results arrive.
+  await clickBeforeAnswer(
+    income,
+    panel.getByRole("button", { name: "Salary" }),
+    page.getByRole("link", { name: "Previous month" }),
+  );
+  await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}&kind=income&category=[\w-]{36}$/);
+  expect(new URL(page.url()).searchParams.get("month")).not.toBe(
+    new URL(start).searchParams.get("month"),
+  );
+  await expect(page.getByText("No entries in this month.")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(start);
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
+
+  // The filters replace the address, but must not replace the step of the year.
+  await clickBeforeAnswer(page.getByRole("button", { name: "Year" }), income, sam);
+  await expect(page).toHaveURL(/\/analysis\?year=\d{4}&kind=income&member=[\w-]{36}$/);
+  await expect(page.getByRole("listitem")).toHaveText([/Salary.*€1,980\.00/]);
+  await page.goBack();
+  await expect(page).toHaveURL(start);
+
+  await page.getByRole("button", { name: "Custom" }).click();
+  await expect(page.getByLabel("From")).toBeVisible();
+  const custom = page.url();
+  await page.getByLabel("From").fill("2020-01-01");
+  await clickBeforeAnswer(page.getByRole("button", { name: "Show" }), sam);
+  await expect(page).toHaveURL(/\/analysis\?from=2020-01-01&to=[\d-]{10}&member=[\w-]{36}$/);
+  await page.goBack();
+  await expect(page).toHaveURL(custom);
+
+  await income.click();
+  await page.getByRole("link", { name: /Salary/ }).click();
+  await expect(page).toHaveURL(/\/entries\?from=.*&kind=income&category=[\w-]{36}$/);
+  await expect(page.getByRole("definition")).toHaveText(["€1,980.00"]);
+  await page.setViewportSize(phone);
+}
+
+/**
  * The bank shows the rate the other way round. The backend has to agree with the preview.
  * Only a real browser proves the focus, that the list, opened by touch, doesn't bring up the keyboard,
  * and that Back leads to a home page with the new entries.
@@ -320,7 +390,7 @@ async function filterAndOpenCategory(page: Page) {
   const analysis = page.url();
   await page.reload();
   await page.getByRole("link", { name: /Groceries/ }).click();
-  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}&category=[\w-]{36}$/);
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}&kind=spending&category=[\w-]{36}$/);
   // The filter and the entry. The table for a PC, which is hidden, has the name too.
   await expect(
     page.getByText("Groceries", { exact: true }).filter({ visible: true }),
@@ -582,7 +652,7 @@ async function returnToScrolledTable(page: Page) {
 async function analysePeriods(page: Page) {
   await openFromMenu(page, "Analysis");
   await expect(page).toHaveURL(/\/analysis\?month=\d{4}-\d{2}$/);
-  await expect(page.getByText("1 spending", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 entry", { exact: true })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries.*€43\.10.*100\.0%/]);
   // Only a real browser draws the chart. Days with nothing spent have no column.
   const column = page.locator(".recharts-bar-rectangle path");
@@ -628,7 +698,7 @@ async function analysePeriods(page: Page) {
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
   // Removing the filters has to undo it too.
   await page.goto(`${page.url()}&category=none`);
-  await expect(page.getByText("No spendings in this period.")).toBeVisible();
+  await expect(page.getByText("No entries in this period.")).toBeVisible();
   await page.getByLabel("From").fill("2000-06-15");
   await page.getByRole("link", { name: "Remove filters" }).click();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
