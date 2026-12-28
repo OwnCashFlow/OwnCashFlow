@@ -28,12 +28,10 @@ class ActionRepository {
     List<Action> findNewest(UUID householdId, int limit) {
         return jdbcClient.sql("""
                         SELECT a.id, a.happened_at, a.type, a.actor_id, u.display_name AS actor_name, a.subject_id,
-                               a.old_values, a.new_values,
-                               EXISTS (
-                                   SELECT 1 FROM entry e WHERE e.household_id = a.household_id AND e.id = a.subject_id
-                               ) AS entry_exists
+                               a.old_values, a.new_values, e.id IS NOT NULL AS entry_exists
                         FROM action a
                         LEFT JOIN app_user u ON u.id = a.actor_id
+                        LEFT JOIN entry e ON e.household_id = a.household_id AND e.id = a.subject_id
                         WHERE a.household_id = :householdId
                         ORDER BY a.happened_at DESC, a.id DESC
                         LIMIT :limit

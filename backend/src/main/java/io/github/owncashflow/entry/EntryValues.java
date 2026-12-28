@@ -37,6 +37,21 @@ public record EntryValues(
                 entry.note());
     }
 
+    /**
+     * The same values, with the names from the previous ones where the category or member is still the same. Otherwise
+     * a rename while the entry is being saved would look like a change of the entry.
+     */
+    EntryValues withUnchangedNamesOf(EntryValues previous) {
+        boolean sameCategory = category != null && previous.category != null
+                && category.id().equals(previous.category.id());
+        boolean sameMember = member.userId().equals(previous.member.userId());
+        return new EntryValues(
+                type, date, amount, currency, exchangeRate, rateDirection, baseAmount,
+                sameCategory ? previous.category : category,
+                sameMember ? previous.member : member,
+                note);
+    }
+
     /** Spring logs response bodies at debug level, so the private content is left out. */
     @Override
     public String toString() {
