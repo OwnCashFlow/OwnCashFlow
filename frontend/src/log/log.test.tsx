@@ -208,6 +208,67 @@ test("a change shows only the fields that differ", async () => {
   ]);
 });
 
+test("the owner sees what was done to categories, members and the household, in both languages", async () => {
+  const category = { kind: "INCOME", name: "Gifts" } as const;
+  const member = { new: { username: "kim", displayName: "Kim" } };
+  const common = { ...action("CATEGORY_ADDED"), entry: undefined };
+  answer.actions = (
+    [
+      { type: "CATEGORY_ADDED", category: { new: category } },
+      {
+        type: "CATEGORY_RENAMED",
+        category: {
+          old: { kind: "SPENDING", name: "Gifts" },
+          new: { kind: "SPENDING", name: "Presents" },
+        },
+      },
+      { type: "CATEGORY_ARCHIVED", category: { new: category } },
+      { type: "CATEGORY_RESTORED", category: { new: category } },
+      { type: "MEMBER_ADDED", member },
+      { type: "MEMBER_DEACTIVATED", member },
+      { type: "MEMBER_REACTIVATED", member },
+      { type: "MEMBER_PASSWORD_RESET", member },
+      {
+        type: "HOUSEHOLD_SET_UP",
+        household: { new: { name: "Home", baseCurrency: "EUR" } },
+      },
+    ] as const
+  ).map((what, index) => ({ ...common, ...what, id: `a${index}` }));
+
+  await renderPage(logPage());
+  // Without the time and the member who acted, which are the same everywhere.
+  const shown = () =>
+    screen
+      .getAllByRole("listitem")
+      .map((item) => textOf(item).replace("00:30Sam", " | "));
+  expect(shown()).toEqual([
+    "Category added | CategoryGiftsTypeIncome",
+    "Category renamed | CategoryGifts → PresentsTypeSpendings",
+    "Category archived | CategoryGiftsTypeIncome",
+    "Category restored | CategoryGiftsTypeIncome",
+    "Member added | MemberKimUsernamekim",
+    "Member deactivated | MemberKimUsernamekim",
+    "Member reactivated | MemberKimUsernamekim",
+    "Password reset | MemberKimUsernamekim",
+    "Household set up | HouseholdHomeBase currencyEUR",
+  ]);
+  expect(screen.queryByRole("link")).toBeNull();
+  cleanup();
+
+  await renderPage(logPage(), "uk");
+  expect(shown().map((text) => text.split(" | ")[0])).toEqual([
+    "Категорію додано",
+    "Категорію перейменовано",
+    "Категорію архівовано",
+    "Категорію відновлено",
+    "Учасника додано",
+    "Учасника деактивовано",
+    "Учасника знову активовано",
+    "Пароль скинуто",
+    "Домогосподарство налаштовано",
+  ]);
+});
+
 test("the log is also in Ukrainian", async () => {
   answer.actions = [
     action("ENTRY_CHANGED", PIZZA, { ...PIZZA, type: "REFUND", note: "Ринок" }),

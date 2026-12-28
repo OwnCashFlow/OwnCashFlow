@@ -242,8 +242,17 @@ export const en = {
         REFUND: "Refund deleted",
         INCOME: "Income deleted",
       },
+      CATEGORY_ADDED: "Category added",
+      CATEGORY_RENAMED: "Category renamed",
+      CATEGORY_ARCHIVED: "Category archived",
+      CATEGORY_RESTORED: "Category restored",
+      HOUSEHOLD_SET_UP: "Household set up",
+      MEMBER_ADDED: "Member added",
+      MEMBER_DEACTIVATED: "Member deactivated",
+      MEMBER_REACTIVATED: "Member reactivated",
+      MEMBER_PASSWORD_RESET: "Password reset",
     },
-    /** Before the old and the new value. */
+    /** Before a value, or the old and the new one. */
     fields: {
       type: "Type",
       date: "Date",
@@ -253,6 +262,7 @@ export const en = {
       category: "Category",
       member: "Member",
       note: "Note",
+      household: "Household",
     },
     rate: "1 {from} = {rate} {to}",
     /** In place of an old or new value that was empty. */

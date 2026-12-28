@@ -12,12 +12,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: record the actions and give them in `GET /actions`, with tests and the generated client
-- [ ] Frontend: show them in both languages, with tests
+- [x] Frontend: show them in both languages, with tests
 - [ ] Review, screenshots, PR description
 
 ## Next step
 
-The frontend: `action-title.tsx` and the details in `src/app/(app)/log/`, and the texts.
+Review with `/code-review`, then the PR description.
 
 ## Notes for the next session
 

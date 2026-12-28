@@ -10,8 +10,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDayAndTime } from "@/entries/format";
+import { ActionDetails } from "./action-details";
 import { ActionTitle } from "./action-title";
-import { EntryDetails } from "./entry-details";
 
 type Props = {
   actions: ActionResponse[];
@@ -19,7 +19,7 @@ type Props = {
   timeZone: string;
 };
 
-/** The actions on a PC. A click anywhere in a row opens the entry, if that still exists. */
+/** The actions on a PC. A click anywhere in a row opens the entry, if there is one that still exists. */
 export function ActionTable({ actions, baseCurrency, timeZone }: Props) {
   const language = useLocale();
   const t = useTranslations("log");
@@ -41,10 +41,10 @@ export function ActionTable({ actions, baseCurrency, timeZone }: Props) {
           return (
             <TableRow
               key={id}
-              className={entry.exists ? "relative" : "hover:bg-transparent"}
+              className={entry?.exists ? "relative" : "hover:bg-transparent"}
             >
               <TableCell className="tabular-nums">
-                {entry.exists ? (
+                {entry?.exists ? (
                   // Stretched over the whole row.
                   <Link
                     href={`/entries/${entry.id}`}
@@ -64,7 +64,7 @@ export function ActionTable({ actions, baseCurrency, timeZone }: Props) {
                 <ActionTitle action={action} />
               </TableCell>
               <TableCell>
-                <EntryDetails entry={entry} baseCurrency={baseCurrency} />
+                <ActionDetails action={action} baseCurrency={baseCurrency} />
               </TableCell>
             </TableRow>
           );
