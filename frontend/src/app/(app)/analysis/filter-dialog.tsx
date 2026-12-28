@@ -11,20 +11,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { withFilters, type Filters } from "@/entries/filters";
+import { withFilters } from "@/entries/filters";
 import { useChosenFilters } from "../chosen-filters";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
-  /** Those in the address. */
-  filters: Filters;
   choices: FilterChoices;
 };
 
 /** Below the width of a PC: a button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
-export function FilterDialog({ filters, choices }: Props) {
+export function FilterDialog({ choices }: Props) {
   const t = useTranslations();
-  const { path, choose } = useChosenFilters();
+  const { chosen: filters, path, choose } = useChosenFilters();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(filters);
   const address = withFilters(path, filters);
@@ -73,7 +71,7 @@ export function FilterDialog({ filters, choices }: Props) {
           <Button
             variant="outline"
             size="lg"
-            onClick={() => setChosen({ categories: [], members: [] })}
+            onClick={() => setChosen({ ...chosen, categories: [], members: [] })}
           >
             {t("filters.clear")}
           </Button>

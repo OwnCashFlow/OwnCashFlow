@@ -31,7 +31,7 @@ export function FilterPanel({ choices }: Props) {
         variant="outline"
         size="lg"
         className="self-start"
-        onClick={() => apply({ categories: [], members: [] })}
+        onClick={() => apply({ ...chosen, categories: [], members: [] })}
       >
         {t("clear")}
       </Button>

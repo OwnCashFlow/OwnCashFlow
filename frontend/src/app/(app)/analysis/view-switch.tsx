@@ -18,6 +18,8 @@ type Props = {
 export function ViewSwitch({ view, period }: Props) {
   const t = useTranslations("analysis");
   const { chosen, path } = useChosenFilters();
+  // The table has no choice of the kind.
+  const ofTable = { ...chosen, kind: undefined };
 
   return (
     <ToggleGroup
@@ -41,7 +43,7 @@ export function ViewSwitch({ view, period }: Props) {
         render={
           <Link
             // The table that is already open keeps its open year.
-            href={withFilters(view === "table" ? path : pathOfTable(), chosen)}
+            href={withFilters(view === "table" ? path : pathOfTable(), ofTable)}
             // Otherwise, each opened year would load the table again.
             prefetch={view === "table" ? false : undefined}
           />

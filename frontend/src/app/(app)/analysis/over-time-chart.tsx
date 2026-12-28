@@ -15,16 +15,25 @@ export type Column = {
   /** For the axis. */
   shortDate: string;
   amount: string;
-  /** From 0 to 1000. */
+  /** From -1000 to 1000. */
   height: number;
 };
 
 /** The texts come from the columns, so there is nothing to configure. */
 const CONFIG = {} satisfies ChartConfig;
 
-/** Draws the columns. Screen readers get a table instead, so they skip this. */
-export function OverTimeChart({ columns }: { columns: Column[] }) {
-  const highest = columns.find(({ height }) => height === HIGHEST_COLUMN);
+type Props = {
+  columns: Column[];
+  /** The one with the largest amount, if any is above 0. */
+  highest?: Column;
+};
+
+/** Draws the columns, those of negative amounts below the line. Screen readers get a table instead, so they skip this. */
+export function OverTimeChart({ columns, highest }: Props) {
+  const heights = columns.map(({ height }) => height);
+  const bottom = Math.min(0, ...heights);
+  // Without any columns, the line is at the bottom.
+  const top = Math.max(0, ...heights) || (bottom ? 0 : HIGHEST_COLUMN);
   const shortDates = new Map(
     columns.map(({ start, shortDate }) => [start, shortDate]),
   );
@@ -49,11 +58,11 @@ export function OverTimeChart({ columns }: { columns: Column[] }) {
           dataKey="start"
           tickFormatter={(start: string) => shortDates.get(start) ?? ""}
           tickLine={false}
-          axisLine={{ stroke: "var(--color-border)" }}
+          axisLine={false}
           interval="equidistantPreserveStart"
           minTickGap={12}
         />
-        <YAxis hide domain={[0, HIGHEST_COLUMN]} />
+        <YAxis hide domain={[bottom, top]} />
         <ChartTooltip isAnimationActive={false} content={ColumnTooltip} />
         <Bar
           dataKey="height"
@@ -64,9 +73,10 @@ export function OverTimeChart({ columns }: { columns: Column[] }) {
           minPointSize={(height) => (height ? 2 : 0)}
           isAnimationActive={false}
         />
+        <ReferenceLine y={0} stroke="var(--color-border)" />
         {highest && (
           <ReferenceLine
-            y={HIGHEST_COLUMN}
+            y={highest.height}
             stroke="var(--color-muted-foreground)"
             strokeDasharray="4 4"
             label={{

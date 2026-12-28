@@ -13,7 +13,7 @@ type Props = {
   baseCurrency: string;
 };
 
-/** The income, the spendings, their difference and the number of the entries in the list, or that there are none. */
+/** The income, the spendings, their difference and the number of the entries, or that there are none. */
 export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
   const language = useLocale();
   const t = useTranslations("entries");
@@ -49,7 +49,7 @@ export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
 }
 
 /**
- * With a kind or a category chosen, only the totals of what the list shows. A difference between all income and
+ * With a kind or a category chosen, only the totals of what the page shows. A difference between all income and
  * some spendings would mislead.
  */
 function totalsOf(

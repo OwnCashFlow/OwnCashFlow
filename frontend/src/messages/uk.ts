@@ -62,13 +62,6 @@ export const uk: Messages = {
     nextMonth: "Наступний місяць",
     previousYear: "Попередній рік",
     nextYear: "Наступний рік",
-    count:
-      "{count, plural, one {# витрата} few {# витрати} many {# витрат} other {# витрати}}",
-    none: {
-      month: "У цьому місяці витрат немає.",
-      year: "У цьому році витрат немає.",
-      custom: "За цей період витрат немає.",
-    },
   },
   filters: {
     title: "Фільтри",
@@ -92,6 +85,18 @@ export const uk: Messages = {
     from: "Від",
     to: "До",
     show: "Показати",
+    none: {
+      SPENDING: {
+        month: "У цьому місяці витрат немає.",
+        year: "У цьому році витрат немає.",
+        custom: "За цей період витрат немає.",
+      },
+      INCOME: {
+        month: "У цьому місяці доходів немає.",
+        year: "У цьому році доходів немає.",
+        custom: "За цей період доходів немає.",
+      },
+    },
     byCategory: "За категоріями",
     overTime: "За часом",
     date: "Дата",

@@ -11,9 +11,10 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Switch, totals, filters by kind, and quick clicks
-- [ ] Columns below the line for negative days
-- [ ] End-to-end test, screenshots, review
+- [x] Switch, totals, filters by kind, and quick clicks
+- [x] Columns below the line for negative days
+- [x] End-to-end test
+- [ ] Screenshots and `/code-review`
 
 ## Next step
 

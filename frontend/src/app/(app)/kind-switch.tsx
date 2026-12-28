@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { withFilters } from "@/entries/filters";
-import { useChosenFilters } from "../chosen-filters";
+import { useChosenFilters } from "./chosen-filters";
 
 const CHOICES = [
   { kind: undefined, label: "all" },
@@ -12,21 +12,41 @@ const CHOICES = [
   { kind: "INCOME", label: "income" },
 ] as const;
 
-/** Limits the list to spendings with their refunds, or to income. Keeps the period and the other filters. */
-export function KindSwitch() {
+type Props = {
+  /** Offers both kinds together too. Without it, the page starts with the spendings. */
+  withAll?: boolean;
+};
+
+/**
+ * Chooses between spendings with their refunds and income. Keeps the period and the members. Without "All", the
+ * filters offer only the categories of one kind, so another kind removes the chosen ones.
+ */
+export function KindSwitch({ withAll = false }: Props) {
   const t = useTranslations("entries");
   const { chosen, path, choose } = useChosenFilters();
+  const shown = chosen.kind ?? (withAll ? undefined : "SPENDING");
+  const choices = CHOICES.filter(({ kind }) => withAll || kind).map(
+    ({ kind, label }) => ({
+      kind,
+      label,
+      filters: {
+        ...chosen,
+        kind,
+        categories: withAll || kind === shown ? chosen.categories : [],
+      },
+    }),
+  );
 
   return (
     <ToggleGroup
       aria-label={t("kind")}
-      value={[chosen.kind ?? "ALL"]}
+      value={[shown ?? "ALL"]}
       variant="outline"
       size="lg"
       spacing={0}
       className="w-full"
     >
-      {CHOICES.map(({ kind, label }) => (
+      {choices.map(({ kind, label, filters }) => (
         <ToggleGroupItem
           key={label}
           value={kind ?? "ALL"}
@@ -34,10 +54,10 @@ export function KindSwitch() {
           nativeButton={false}
           render={
             <Link
-              href={withFilters(path, { ...chosen, kind })}
+              href={withFilters(path, filters)}
               onNavigate={(event) => {
                 event.preventDefault();
-                choose({ ...chosen, kind }, "push");
+                choose(filters, "push");
               }}
             />
           }
