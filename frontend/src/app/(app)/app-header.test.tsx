@@ -14,7 +14,7 @@ vi.mock("@/session/actions", () => ({ signOut: vi.fn() }));
 afterEach(cleanup);
 
 test("the logo leads home, and the menu leads to the pages and signs out", async () => {
-  renderWithTexts(<AppHeader />);
+  renderWithTexts(<AppHeader isOwner />);
 
   const logo = screen.getByRole("link", { name: "OwnCashFlow" });
   expect(logo.getAttribute("href")).toBe("/");
@@ -31,14 +31,16 @@ test("the logo leads home, and the menu leads to the pages and signs out", async
   expect(categories.getAttribute("href")).toBe("/categories");
   const members = screen.getByRole("menuitem", { name: "Members" });
   expect(members.getAttribute("href")).toBe("/members");
+  const log = screen.getByRole("menuitem", { name: "Log" });
+  expect(log.getAttribute("href")).toBe("/log");
   const account = screen.getByRole("menuitem", { name: "Account" });
   expect(account.getAttribute("href")).toBe("/account");
   fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   expect(signOut).toHaveBeenCalledOnce();
 });
 
-test("the menu is in the chosen language and changes it", async () => {
-  renderWithTexts(<AppHeader />, "uk");
+test("the menu of a member has no log, is in the chosen language and changes it", async () => {
+  renderWithTexts(<AppHeader isOwner={false} />, "uk");
 
   fireEvent.click(screen.getByRole("button", { name: "Меню" }));
 
@@ -54,9 +56,9 @@ test("the menu is in the chosen language and changes it", async () => {
 
 test("the links for a PC lead to the pages and mark the one being shown", () => {
   /** The name, address and mark of every link after the logo. */
-  const linksAt = (path: string) => {
+  const linksAt = (path: string, isOwner = false) => {
     address.path = path;
-    renderWithTexts(<AppHeader />);
+    renderWithTexts(<AppHeader isOwner={isOwner} />);
     const links = within(screen.getByRole("navigation"))
       .getAllByRole("link")
       .map((link) => [
@@ -75,6 +77,7 @@ test("the links for a PC lead to the pages and mark the one being shown", () => 
     ["Categories", "/categories", null],
     ["Members", "/members", null],
   ]);
+  expect(linksAt("/log", true).at(-1)).toEqual(["Log", "/log", "page"]);
   const marked = (path: string) => linksAt(path).filter(([, , mark]) => mark);
   expect(marked("/entries")).toEqual([["Entries", "/entries", "page"]]);
   expect(marked("/entries/new")).toEqual([["Entries", "/entries", "true"]]);

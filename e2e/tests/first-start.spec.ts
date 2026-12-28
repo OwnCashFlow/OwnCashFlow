@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 test("the owner sets up the app and adds a member, who sees no owner actions", async ({
   page: owner,
@@ -84,6 +84,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await member.getByRole("menuitemradio", { name: "English" }).click();
   await expect(member.getByRole("button", { name: "Menu" })).toBeVisible();
 
+  await deleteGroceries(member);
   // The list was open before, so this also proves that the browser doesn't show an old copy of it.
   await openFromMenu(member, "Account");
   await member.getByLabel("Your name").fill("Robin");
@@ -91,6 +92,9 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await expect(member.getByRole("status")).toBeVisible();
   await openMembers(member);
   await expect(member.getByRole("listitem")).toHaveText([/Sam/, /Robin/]);
+
+  expect((await member.goto("/log"))?.status()).toBe(404);
+  await findDeletedInLog(owner, browser);
 });
 
 /** The backend logs it once, at the first start. scripts/e2e reads it there. */
@@ -782,6 +786,37 @@ async function analysePeriods(page: Page) {
   await page.getByRole("link", { name: "Remove filters" }).click();
   await expect(page.getByRole("listitem")).toHaveText([/Groceries/]);
   await expect(page.getByLabel("From")).toHaveValue(/^\d{4}-\d{2}-01$/);
+}
+
+async function deleteGroceries(page: Page) {
+  await openFromMenu(page, "Entries");
+  await page.getByRole("link", { name: /Groceries.*Alex.*€43\.10/ }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/entries\?month=\d{4}-\d{2}$/);
+}
+
+/** The member has a new name since then, but the entry keeps the one it had. */
+async function findDeletedInLog(page: Page, browser: Browser) {
+  await openFromMenu(page, "Log");
+  const newest = page.getByRole("listitem").first();
+  const deleted = /^Spending deleted(\d{2}):(\d{2})RobinGroceries · €43\.10.*· Alex$/;
+  await expect(newest).toHaveText(deleted);
+
+  // Only a real browser proves that the page takes over its time zone. This one is 5 hours and 45 minutes ahead.
+  const [, hours, minutes] = deleted.exec((await newest.textContent())!)!;
+  const ahead = (Number(hours) * 60 + Number(minutes) + 345) % (24 * 60);
+  const time = [Math.floor(ahead / 60), ahead % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  const nepal = await browser.newContext({
+    timezoneId: "Asia/Kathmandu",
+    storageState: await page.context().storageState(),
+  });
+  const pageInNepal = await nepal.newPage();
+  await pageInNepal.goto("/log");
+  await expect(pageInNepal.getByRole("listitem").first()).toContainText(time);
+  await nepal.close();
 }
 
 async function openFromMenu(page: Page, name: string) {

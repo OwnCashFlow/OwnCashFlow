@@ -1,0 +1,10 @@
+import { useTranslations } from "next-intl";
+import type { ActionResponse } from "@/api/generated";
+
+/** What was done, such as "Spending changed". An entry that became another type has the new one. */
+export function ActionTitle({ action }: { action: ActionResponse }) {
+  const t = useTranslations("log");
+  const values = action.entry.new ?? action.entry.old;
+
+  return values && t(`actions.${action.type}.${values.type}`);
+}
