@@ -15,11 +15,15 @@ type LoadedFilters = {
   allOffered: boolean;
 };
 
-/** Runs on the server only. What a page needs to show its filters and to offer others. */
+/**
+ * Runs on the server only. What a page needs to show its filters and to offer others, with the categories of the
+ * chosen kind or of both.
+ */
 export async function loadFilters(
   householdId: string,
   filters: Filters,
   language: Language,
+  withBothKinds = false,
 ): Promise<LoadedFilters> {
   const [categories, members, t] = await Promise.all([
     fetchCategories(householdId, language),
@@ -36,6 +40,7 @@ export async function loadFilters(
     ].map(({ id, name }) => ({ id, name }));
   }
   const choices = {
+    withBothKinds,
     categories: {
       SPENDING: categoriesOf("SPENDING"),
       INCOME: categoriesOf("INCOME"),

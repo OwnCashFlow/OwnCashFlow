@@ -16,14 +16,14 @@ type Props = {
   searchParams: Promise<FilterParams>;
 };
 
-/** What each category cost in each year and month, for the entries that match the filters in the address. */
+/** The income, the spendings and their difference in each year and month, by category, for the entries that match the filters in the address. */
 export default async function TablePage({ searchParams }: Props) {
   const { household } = await requireSession();
   const filters = filtersIn(await searchParams);
   const language = await getLocale();
-  const [{ spendings }, { choices, names, allOffered }] = await Promise.all([
+  const [sums, { choices, names, allOffered }] = await Promise.all([
     fetchByMonth(household.id, filters),
-    loadFilters(household.id, filters, language),
+    loadFilters(household.id, filters, language, true),
   ]);
   const t = await getTranslations();
 
@@ -34,10 +34,14 @@ export default async function TablePage({ searchParams }: Props) {
         <FilterPanel choices={choices} />
         <div className="flex min-w-0 flex-1 flex-col gap-6 py-4 sm:py-8">
           <h1 className="sr-only">{t("menu.analysis")}</h1>
-          <ViewSwitch view="table" period={currentPeriod()} />
+          <ViewSwitch
+            view="table"
+            period={currentPeriod()}
+            choices={choices}
+          />
           <FilterDialog choices={choices} />
           {names && <ChosenFilterLine names={names} allOffered={allOffered} />}
-          {spendings.categories.length === 0 ? (
+          {sums.difference.years.length === 0 ? (
             <p className="text-muted-foreground">{t("analysis.noEntries")}</p>
           ) : (
             <div className="flex flex-col gap-2">
@@ -45,7 +49,8 @@ export default async function TablePage({ searchParams }: Props) {
                 {t("analysis.amountsIn", { currency: household.baseCurrency })}
               </p>
               <CategoryTable
-                spendings={spendings}
+                sums={sums}
+                withDifference={filters.categories.length === 0}
                 currentYear={Number(currentMonth().slice(0, 4))}
               />
             </div>

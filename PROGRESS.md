@@ -11,8 +11,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Blocks for income and spendings and the difference, with their links
-- [ ] Filters with both groups, and "Overview" with the right kind
+- [x] Blocks for income and spendings and the difference, with their links
+- [x] Filters with both groups, and "Overview" with the right kind
 - [ ] End-to-end test, screenshots, review
 
 ## Next step

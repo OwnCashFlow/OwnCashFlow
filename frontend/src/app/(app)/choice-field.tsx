@@ -6,6 +6,8 @@ export type Choice = { id: string; name: string };
 
 type Props = {
   label: string;
+  /** Whether only screen readers get the label. */
+  isLabelHidden?: boolean;
   /** In the order to offer them. */
   choices: Choice[];
   /** The IDs of those chosen. */
@@ -18,6 +20,7 @@ type Props = {
 /** Offers all choices as buttons, so that each takes one tap. */
 export function ChoiceField({
   label,
+  isLabelHidden = false,
   choices,
   chosen,
   onChange,
@@ -27,7 +30,9 @@ export function ChoiceField({
 
   return (
     <Field>
-      <FieldTitle id={labelId}>{label}</FieldTitle>
+      <FieldTitle id={labelId} className={isLabelHidden ? "sr-only" : undefined}>
+        {label}
+      </FieldTitle>
       <ToggleGroup
         aria-labelledby={labelId}
         className="flex-wrap"

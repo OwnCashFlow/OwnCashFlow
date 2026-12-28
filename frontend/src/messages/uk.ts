@@ -77,7 +77,7 @@ export const uk: Messages = {
     table: "Таблиця",
     amountsIn: "Суми в {currency}",
     total: "Усього",
-    noEntries: "Витрат немає.",
+    noEntries: "Записів немає.",
     period: "Період",
     month: "Місяць",
     year: "Рік",
