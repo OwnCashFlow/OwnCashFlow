@@ -72,5 +72,10 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 66 | Amounts are stored and entered above zero for every type. The type decides whether an amount is added or subtracted | Accepted | No form or check has to handle a sign |
 | 67 | A category is for spendings or for income and can't change that. A generated column and a foreign key let the database refuse an entry with the wrong one | Accepted | The same protection as for categories of other households |
 | 68 | Percentages of categories refer to the sum of the positive ones. A category that refunds make negative has none | Accepted | They would otherwise add up to more than 100 |
+| 69 | The log of actions is one table, written by the services in the same transaction as the action. It has no foreign key to what an action concerned | Proposed | An action and its record can't exist without each other, except for sign-ins, whose sessions Spring Session saves on its own. Entries can still be deleted |
+| 70 | Old and new values in the log are copies as JSON, with amounts as decimal strings and names as they were | Proposed | One table fits every kind of action. They are only shown and never added up, so amounts that count stay `NUMERIC` |
+| 71 | The log is on by default. `ACTION_LOG=off` in `.env` turns it off, and the backend records at its start when the setting has changed | Proposed | Gaps can be seen, and nobody can turn it off from inside the app |
+| 72 | Sign-ins are recorded without device, browser or IP address | Accepted | Collects the least about people, and an address is only right behind a correctly configured proxy |
+| 73 | Times are shown in the time zone of the browser, which it keeps in a cookie. Requests that filter by day name the time zone | Proposed | No setting to forget, and pages can still be made on the server |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
