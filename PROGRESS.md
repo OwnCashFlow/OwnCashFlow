@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #199 Record changes to categories, the household and members
+- **Branch:** `feat/199-record-household-actions`
+- **Updated:** 2026-12-28
 
 ## Steps
 
-None.
+- [ ] Backend: record the actions and give them in `GET /actions`, with tests and the generated client
+- [ ] Frontend: show them in both languages, with tests
+- [ ] Review, screenshots, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The backend.
 
 ## Notes for the next session
 
