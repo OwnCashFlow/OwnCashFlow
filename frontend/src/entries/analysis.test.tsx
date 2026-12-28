@@ -249,7 +249,7 @@ test("a month shows its total and the categories as the backend sorts them", asy
     Year: "/analysis?year=2026",
     Custom: "/analysis?from=2026-12-01&to=2026-12-31",
     "Previous month": "/analysis?month=2026-11",
-    Spendings: "/analysis?month=2026-12&kind=spending",
+    Spendings: "/analysis?month=2026-12",
     Income: "/analysis?month=2026-12&kind=income",
   });
   cleanup();
@@ -277,7 +277,7 @@ test("a year without entries says so and can still be changed", async () => {
     Custom: "/analysis?from=2025-01-01&to=2025-12-31",
     "Previous year": "/analysis?year=2024",
     "Next year": "/analysis?year=2026",
-    Spendings: "/analysis?year=2025&kind=spending",
+    Spendings: "/analysis?year=2025",
     Income: "/analysis?year=2025&kind=income",
   });
 });
@@ -312,7 +312,7 @@ test("a range of any length shows its total below the two dates", async () => {
     Month: "/analysis?month=2026-03",
     Year: "/analysis?year=2026",
     Custom: "/analysis?from=2016-05-20&to=2026-03-10",
-    Spendings: "/analysis?from=2016-05-20&to=2026-03-10&kind=spending",
+    Spendings: "/analysis?from=2016-05-20&to=2026-03-10",
     Income: "/analysis?from=2016-05-20&to=2026-03-10&kind=income",
   });
   cleanup();
@@ -355,7 +355,7 @@ test("filters in the address apply to the total, and stay with every link and ot
     Year: `/analysis?year=2026&${filters}`,
     Custom: `/analysis?from=2026-03-01&to=2026-03-10&${filters}`,
     "Remove filters": "/analysis?from=2026-03-01&to=2026-03-10",
-    Spendings: `/analysis?from=2026-03-01&to=2026-03-10&kind=spending&${filters}`,
+    Spendings: `/analysis?from=2026-03-01&to=2026-03-10&${filters}`,
     // Its categories are others.
     Income: `/analysis?from=2026-03-01&to=2026-03-10&kind=income&member=${SAM}`,
   });
@@ -416,6 +416,8 @@ test("income shows its own categories and filters, and keeps the kind in every a
   };
   await renderPage(analysis({ month: "2026-12", kind: "income", category: "none" }));
   expect(totals()).toEqual(["Income €5.00"]);
+  // The table shows only spendings.
+  expect(targets()).toMatchObject({ Table: "/analysis/table" });
 });
 
 test("a period with entries of only the other kind says so, and the kind can still be changed", async () => {
@@ -509,7 +511,7 @@ test("a filter whose results are still loading stays with every link and other d
     Year: `/analysis?year=2026&member=${SAM}`,
     Custom: `/analysis?from=2026-12-01&to=2026-12-31&member=${SAM}`,
     "Previous month": `/analysis?month=2026-11&member=${SAM}`,
-    Spendings: `/analysis?month=2026-12&kind=spending&member=${SAM}`,
+    Spendings: `/analysis?month=2026-12&member=${SAM}`,
     Income: `/analysis?month=2026-12&kind=income&member=${SAM}`,
   });
   expect(categoryTargets()).toEqual([

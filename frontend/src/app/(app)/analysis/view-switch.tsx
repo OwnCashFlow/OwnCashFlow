@@ -18,8 +18,12 @@ type Props = {
 export function ViewSwitch({ view, period }: Props) {
   const t = useTranslations("analysis");
   const { chosen, path } = useChosenFilters();
-  // The table has no choice of the kind.
-  const ofTable = { ...chosen, kind: undefined };
+  // The table shows only spendings, so categories for income would leave it empty.
+  const ofTable = {
+    ...chosen,
+    kind: undefined,
+    categories: chosen.kind === "INCOME" ? [] : chosen.categories,
+  };
 
   return (
     <ToggleGroup

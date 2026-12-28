@@ -29,11 +29,15 @@ export function KindSwitch({ withAll = false }: Props) {
     ({ kind, label }) => ({
       kind,
       label,
-      filters: {
-        ...chosen,
-        kind,
-        categories: withAll || kind === shown ? chosen.categories : [],
-      },
+      // The kind already shown leads to the same address, so that Back has no step that changes nothing.
+      filters:
+        kind === shown
+          ? chosen
+          : {
+              ...chosen,
+              kind,
+              categories: withAll ? chosen.categories : [],
+            },
     }),
   );
 
