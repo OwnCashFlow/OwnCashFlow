@@ -164,6 +164,7 @@ async function addRefundAndIncome(page: Page) {
   await page.getByRole("button", { name: "Refund" }).click();
   await page.getByLabel("Amount").fill("3.10");
   await page.getByRole("button", { name: "Groceries" }).click();
+  await page.getByLabel("Note").fill("Подарунок сім’ям");
   await page.getByRole("button", { name: "Save and add another" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved: Groceries, refund, +€3.10");
 
@@ -181,6 +182,46 @@ async function addRefundAndIncome(page: Page) {
   ]);
   await expect(page.getByRole("definition")).toHaveText(["€1,980.00", "€45.00", "€1,935.00"]);
   await switchKindAndMonth(page);
+  await searchInNotes(page);
+}
+
+/** From the spendings of the current month. Only a real browser proves that Enter searches and what the field shows after Back. */
+async function searchInNotes(page: Page) {
+  const month = page.url();
+  const field = page.getByRole("searchbox", { name: "Search in notes" });
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(page.getByText("No entries in this month.")).toBeVisible();
+  const start = page.url();
+
+  await field.fill("СІМ'Я");
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { name: "“СІМ'Я” · All dates" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText([/Groceries · Refund.*\+€3\.10/]);
+  await expect(page.getByRole("definition")).toHaveText(["-€3.10"]);
+  expect(new URL(page.url()).searchParams.get("search")).toBe("СІМ'Я");
+
+  // Logs of proxies often contain this header, even when they leave out the rest of the address.
+  const opened = page.waitForRequest(/\/entries\/[\w-]{36}/);
+  await page.getByRole("link", { name: /Refund/ }).click();
+  expect((await (await opened).allHeaders()).referer).toBe(new URL("/", start).href);
+  await expect(page.getByLabel("Note")).toHaveValue("Подарунок сім’ям");
+  await page.goBack();
+  await expect(field).toHaveValue("СІМ'Я");
+
+  // What is typed but not yet sent stays when only the kind changes.
+  await field.fill("nothing like this");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(page).not.toHaveURL(/kind=/);
+  await page.getByRole("button", { name: "Find" }).click();
+  await expect(page.getByText("No entries found.")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(field).toHaveValue("СІМ'Я");
+  await page.getByRole("link", { name: "End search" }).click();
+  await expect(page).toHaveURL(start.replace("&kind=spending", ""));
+  await expect(field).toHaveValue("");
+  await page.goto(month);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
 }
 
 /**

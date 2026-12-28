@@ -198,7 +198,7 @@ beforeEach(async () => {
           body: body ? JSON.parse(body) : undefined,
         });
         answer = changeAnswer;
-      } else if (refusal && request.url?.includes("?from=")) {
+      } else if (refusal && /\?(from|note)=/.test(request.url ?? "")) {
         answer = [400, { detail: refusal }];
       } else if (!answer[1]) {
         answer = [404, {}];
@@ -618,6 +618,79 @@ test("income, spendings and their difference are above the list, but one kind or
   expect(href("Remove filters")).toBe("/entries?month=2026-11&kind=income");
 });
 
+test("a search covers all dates, stays with every link and leads back to its period", async () => {
+  const href = (name: string) =>
+    screen.getByRole("link", { name }).getAttribute("href");
+  const field = (name = "Search in notes") =>
+    screen.getByRole<HTMLInputElement>("searchbox", { name });
+  const both = { total: "8.00", count: 201, income: { total: "9.00", count: 1 } };
+  answerRange("note=kim%20%26%20co", [GROCERIES, PARCEL], both);
+  const view = await renderPage(list({ month: "2026-11", search: " kim & co " }));
+  expect(headings()).toEqual([
+    "“kim & co” · All dates",
+    "Sun, 20 December 2026",
+    "Mon, 3 February 2025",
+  ]);
+  expect(field().value).toBe("kim & co");
+  // No difference, because these are only some of the entries.
+  expect(totals()).toEqual([
+    ["Income", "UAH 9.00"],
+    ["Spendings", "UAH 8.00"],
+  ]);
+  expect(screen.queryByRole("link", { name: "Previous month" })).toBeNull();
+  expect(href("Show more")).toBe("/entries?month=2026-11&limit=400&search=kim+%26+co");
+  expect(kinds()[2]).toBe("/entries?month=2026-11&kind=income&search=kim+%26+co");
+  expect(href("End search")).toBe("/entries?month=2026-11");
+
+  // After Back, the field shows the text of the address, also after someone has changed it.
+  fireEvent.change(field(), { target: { value: "bread" } });
+  answerRange("from=2026-11-01&to=2026-11-30", []);
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await list({ month: "2026-11" })()}
+    </NextIntlClientProvider>,
+  );
+  expect(field().value).toBe("");
+  cleanup();
+
+  answerRange("note=kim&kind=INCOME&withoutCategory=true", []);
+  await renderPage(
+    list({ year: "2025", kind: "income", category: "none", search: "kim" }),
+    "uk",
+  );
+  expect(screen.getByRole("heading", { name: "«kim» · Усі дати" })).toBeDefined();
+  expect(screen.getByText("Записів не знайдено.")).toBeDefined();
+  expect(href("Прибрати фільтри")).toBe("/entries?year=2025&kind=income&search=kim");
+  expect(href("Завершити пошук")).toBe("/entries?year=2025&kind=income&category=none");
+  cleanup();
+
+  refusal = "The text to search for must have 1 to 100 characters.";
+  await renderPage(list({ month: "2026-11", search: "x".repeat(101) }));
+  expect(screen.getByRole("alert").textContent).toBe(refusal);
+});
+
+test("the search field changes only the search in the address, and ends the search when it is empty", async () => {
+  answerRange("note=kim&kind=INCOME", [SALARY]);
+  await renderPage(list({ month: "2026-11", kind: "income", search: "kim" }));
+  // What the browser sends by itself before React runs.
+  const form = screen.getByRole<HTMLFormElement>("search");
+  expect([...new FormData(form)]).toEqual([
+    ["search", "kim"],
+    ["month", "2026-11"],
+    ["kind", "income"],
+  ]);
+  for (const [text, address] of [
+    [" Pizza ", "/entries?month=2026-11&kind=income&search=Pizza"],
+    ["  ", "/entries?month=2026-11&kind=income"],
+  ]) {
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Find" })),
+    );
+    expect(router.push).toHaveBeenLastCalledWith(address, { scroll: false });
+  }
+});
+
 test("a range the backend refuses shows the reason", async () => {
   refusal = "The end of the range must not be before its start.";
   await renderPage(list({ from: "2026-12-20", to: "2026-12-10" }));
@@ -631,8 +704,8 @@ test("without a valid period, the current month opens", async () => {
       "Redirect to /entries?month=2026-12",
     );
   }
-  await expect(list({ kind: "income" })()).rejects.toThrow(
-    "Redirect to /entries?month=2026-12&kind=income",
+  await expect(list({ kind: "income", search: "kim" })()).rejects.toThrow(
+    "Redirect to /entries?month=2026-12&kind=income&search=kim",
   );
 });
 

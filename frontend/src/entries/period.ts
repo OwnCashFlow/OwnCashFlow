@@ -11,7 +11,7 @@ export type Period =
 export type CustomPeriod = { unit: "custom"; from: string; to: string };
 
 /** What one column of the totals over time stands for. */
-export type Interval = NonNullable<SummaryData["query"]["interval"]>;
+export type Interval = NonNullable<NonNullable<SummaryData["query"]>["interval"]>;
 
 /** What an address may contain. Anyone can type anything there. */
 export type PeriodParams = {

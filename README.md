@@ -90,6 +90,8 @@ Any other proxy works too if it passes on the original `Host` header and sends `
 | The original `Host` | Pages open, but every form fails, including signing in. `docker compose logs frontend` shows an error about the `origin` header |
 | `X-Forwarded-Proto: https` | Everything seems to work, but the session cookie isn't marked `Secure`, so the browser would also send it without encryption. The browser's developer tools show the mark next to the cookie `owncashflow_session` |
 
+What someone searches for in the notes is part of the address of the page. The app doesn't log it, but it can appear in the access log of the proxy and stays in the history of the browser. If others can read that log, turn it off or leave out the part of the address after the `?`. Amounts, names and the notes themselves are never in an address.
+
 ### Updating
 
 1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:

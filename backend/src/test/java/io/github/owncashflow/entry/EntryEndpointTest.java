@@ -297,6 +297,56 @@ class EntryEndpointTest {
         expectAmounts("&kind=SPENDING&limit=2", "7.00", "6.00");
     }
 
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', value = {
+            "здоров'я, 1",
+            "ЗДОРОВ’Я, 1",
+            "'ЯМ, 2",
+            "їжа, 3",
+            "50%, 4",
+            "%, 4",
+            "a_b, 5",
+            "_, 5",
+            "\\, 6",
+            "' OR 1=1, 7",
+    })
+    void findsAPartOfANoteAsPlainText(String text, String amount) throws Exception {
+        List<String> notes = List.of(
+                "Ліки, Здоров’я", "Подарунок сім'ям", "ЇЖА", "Знижка 50%", "a_b", "a\\b", "' or 1=1", "axb 50");
+        for (int i = 0; i < notes.size(); i++) {
+            insertWithNote(member, "2026-12-20", String.valueOf(i + 1), notes.get(i));
+        }
+
+        search(token, "", text).andExpect(status().isOk()).andExpect(jsonPath("$[*].amount", contains(amount + ".00")));
+    }
+
+    @Test
+    void searchesAllDatesNewestFirstTogetherWithTheOtherFilters() throws Exception {
+        insertWithNote(member, "2001-02-03", "1", "Pizza");
+        insertWithNote(member, "2026-12-20", "2", "Two pizzas");
+        insertWithNote(member, "2026-12-20", "4", "Bread");
+        insert(member, "INCOME", null, "2010-01-01", "8");
+        insert(member, addCategory(member, "Groceries", false), "2026-12-20", "16");
+
+        search(token, "", " pizza ").andExpect(jsonPath("$[*].amount", contains("2.00", "1.00")));
+        search(token, "?from=2001-01-01&to=2001-12-31", "pizza").andExpect(jsonPath("$[*].amount", contains("1.00")));
+        search(token, "?limit=1", "pizza").andExpect(jsonPath("$[*].amount", contains("2.00")));
+        search(token, "?kind=INCOME", "pizza").andExpect(jsonPath("$", hasSize(0)));
+        search(token, "/summary", "pizza")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.spendings.total").value("3.00"))
+                .andExpect(jsonPath("$.spendings.overTime").doesNotExist());
+        summary(token, "").andExpect(jsonPath("$.count").value(5));
+
+        search(token, "", "я".repeat(100)).andExpect(status().isOk());
+        // PostgreSQL can't read it.
+        search(token, "", "pizza\0").andExpect(status().isBadRequest());
+        search(token, "", "я".repeat(101))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The text to search for must have 1 to 100 characters."));
+    }
+
     /** The amounts of December 2026, in the order of the list. */
     private void expectAmounts(String filters, String... amounts) throws Exception {
         filtered(token, filters)
@@ -318,6 +368,8 @@ class EntryEndpointTest {
             "from=2026-12-01&to=2026-12-31&limit=, 400",
             "from=2026-12-01&to=2026-12-31&kind=, 400",
             "from=2026-12-01&to=2026-12-31&kind=REFUND, 400",
+            "note=, 400",
+            "note=pizza&from=2026-12-01, 400",
     })
     void refusesInvalidRangesLimitsAndFilters(String query, int expected) throws Exception {
         ResultActions answer = mockMvc.perform(get(entriesOf(token) + "?" + query).header(TOKEN, token))
@@ -584,6 +636,9 @@ class EntryEndpointTest {
     @CsvSource({
             "from=2026-12-01&to=2026-12-31&interval=WEEK",
             "from=2026-12-01&to=2026-12-31&interval=DAY&categoryId=",
+            "interval=YEAR",
+            "note=pizza&interval=YEAR",
+            "note=pizza&to=2026-12-31",
     })
     void refusesInvalidSummaries(String query) throws Exception {
         summary(token, query)
@@ -664,6 +719,11 @@ class EntryEndpointTest {
         byMonth(otherToken, "")
                 .andExpect(jsonPath("$.difference.total").value("1936.90"))
                 .andExpect(jsonPath("$.spendings.categories[*].category.id", contains(otherCategory.toString())));
+
+        insertWithNote(other, "2026-12-20", "7", "Pizza");
+        search(otherToken, "", "pizza").andExpect(jsonPath("$", hasSize(1)));
+        search(token, "", "pizza").andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        search(token, "/summary", "pizza").andExpect(status().isOk()).andExpect(jsonPath("$.count").value(0));
     }
 
     @Test
@@ -814,6 +874,9 @@ class EntryEndpointTest {
         add(token, body.formatted("0", member.id(), "\"" + secret + "\"")).andExpect(status().isBadRequest());
         // Jackson's message about this contains the note.
         add(token, body.formatted("5", member.id(), secret)).andExpect(status().isBadRequest());
+        search(token, "", secret).andExpect(jsonPath("$", hasSize(1)));
+        search(token, "/summary", secret).andExpect(jsonPath("$.count").value(1));
+        search(token, "", secret.repeat(3)).andExpect(status().isBadRequest());
         // An unexpected error of the database would be logged with its message.
         Exception exception = assertThrows(DataIntegrityViolationException.class, () -> jdbcClient.sql("""
                         INSERT INTO entry (household_id, type, member_id, entry_date, amount, currency, exchange_rate,
@@ -910,6 +973,11 @@ class EntryEndpointTest {
                 .header(TOKEN, token));
     }
 
+    /** The path starts after "/entries", such as "/summary" or "?limit=1". */
+    private ResultActions search(String token, String path, String text) throws Exception {
+        return mockMvc.perform(get(entriesOf(token) + path).param("note", text).header(TOKEN, token));
+    }
+
     private ResultActions summary(String token, String query) throws Exception {
         return mockMvc.perform(get(entriesOf(token) + "/summary?" + query).header(TOKEN, token));
     }
@@ -938,6 +1006,13 @@ class EntryEndpointTest {
                 .param("amount", amount)
                 .param("payer", payer.id())
                 .update();
+    }
+
+    /** A spending without a category. */
+    private void insertWithNote(TestUser payer, String date, String amount, String note) {
+        insert(payer, null, date, amount);
+        jdbcClient.sql("UPDATE entry SET note = ? WHERE member_id = ? AND amount = ?::numeric")
+                .params(note, payer.id(), amount).update();
     }
 
     /** Another member of the same household, also called Alex. */

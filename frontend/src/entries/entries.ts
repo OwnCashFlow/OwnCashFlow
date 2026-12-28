@@ -32,7 +32,15 @@ export async function fetchRecentEntries(
   return data;
 }
 
-/** The newest matching entries of a period, of all types, newest first, or why the backend refuses the range. Runs on the server only. */
+/** A search covers all dates, so the period doesn't count for it. */
+function entryQuery(period: Period, filters: Filters) {
+  return {
+    ...(filters.search ? { note: filters.search } : rangeOf(period)),
+    ...filterQuery(filters),
+  };
+}
+
+/** The matching entries of a period, or of all dates during a search, of all types, newest first, or why the backend refuses the range or the search. Runs on the server only. */
 export async function fetchEntries(
   householdId: string,
   period: Period,
@@ -43,7 +51,7 @@ export async function fetchEntries(
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: { ...rangeOf(period), ...filterQuery(filters), limit },
+    query: { ...entryQuery(period, filters), limit },
   });
   // The backend knows the rules for ranges, and its reason is written for people.
   if (response?.status === 400 && error?.detail) {
@@ -57,7 +65,7 @@ export async function fetchEntries(
   return { entries: data };
 }
 
-/** The totals of the matching entries of a period and their parts, over time only with an interval, or why the backend refuses the range. Runs on the server only. */
+/** The totals of the matching entries of a period, or of all dates during a search, and their parts, over time only with an interval, or why the backend refuses the range or the search. Runs on the server only. */
 export async function fetchSummary(
   householdId: string,
   period: Period,
@@ -68,11 +76,7 @@ export async function fetchSummary(
     ...backendOptions(),
     headers: await sessionHeaders(),
     path: { householdId },
-    query: {
-      ...rangeOf(period),
-      ...filterQuery(filters),
-      interval,
-    },
+    query: { ...entryQuery(period, filters), interval },
   });
   // The backend knows the rules for ranges, and its reason is written for people.
   if (response?.status === 400 && error?.detail) {

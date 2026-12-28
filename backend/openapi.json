@@ -401,17 +401,17 @@
         }, {
           "in" : "query",
           "name" : "from",
-          "required" : true,
+          "required" : false,
           "schema" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date"
           }
         }, {
           "in" : "query",
           "name" : "to",
-          "required" : true,
+          "required" : false,
           "schema" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date"
           }
         }, {
@@ -453,6 +453,13 @@
               "type" : "string",
               "format" : "uuid"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "note",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         }, {
           "in" : "query",
@@ -707,17 +714,17 @@
         }, {
           "in" : "query",
           "name" : "from",
-          "required" : true,
+          "required" : false,
           "schema" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date"
           }
         }, {
           "in" : "query",
           "name" : "to",
-          "required" : true,
+          "required" : false,
           "schema" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date"
           }
         }, {
@@ -767,6 +774,13 @@
               "type" : "string",
               "format" : "uuid"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "note",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         } ],
         "responses" : {

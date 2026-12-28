@@ -439,13 +439,14 @@ export type EntriesData = {
     path: {
         householdId: string;
     };
-    query: {
-        from: string;
-        to: string;
+    query?: {
+        from?: string | null;
+        to?: string | null;
         kind?: 'SPENDING' | 'INCOME';
         categoryId?: Array<string>;
         withoutCategory?: boolean;
         memberId?: Array<string>;
+        note?: string | null;
         limit?: number | null;
     };
     url: '/api/v1/households/{householdId}/entries';
@@ -576,14 +577,15 @@ export type SummaryData = {
     path: {
         householdId: string;
     };
-    query: {
-        from: string;
-        to: string;
+    query?: {
+        from?: string | null;
+        to?: string | null;
         interval?: 'DAY' | 'MONTH' | 'YEAR';
         kind?: 'SPENDING' | 'INCOME';
         categoryId?: Array<string>;
         withoutCategory?: boolean;
         memberId?: Array<string>;
+        note?: string | null;
     };
     url: '/api/v1/households/{householdId}/entries/summary';
 };

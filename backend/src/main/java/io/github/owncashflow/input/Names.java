@@ -3,10 +3,11 @@ package io.github.owncashflow.input;
 /** The rules for the names of households, people and categories. */
 public final class Names {
 
-    /** The same limits as in the tables household, app_user and category. */
+    /** The first three are the same limits as in the tables household, app_user and category. */
     private static final int MAX_HOUSEHOLD_NAME_LENGTH = 100;
     private static final int MAX_DISPLAY_NAME_LENGTH = 50;
     private static final int MAX_CATEGORY_NAME_LENGTH = 50;
+    private static final int MAX_SEARCH_TEXT_LENGTH = 100;
 
     private Names() {
     }
@@ -39,6 +40,11 @@ public final class Names {
     /** Notes on entries follow the same rules, with the limit of the table entry. */
     public static String checkedNote(String note) {
         return checked(note, "The note", 500);
+    }
+
+    /** What people search for in the notes. */
+    public static String checkedSearchText(String text) {
+        return checked(text, "The text to search for", MAX_SEARCH_TEXT_LENGTH);
     }
 
     /** Line breaks and the like. PostgreSQL can't store some of them, nor halves of surrogate pairs. */

@@ -48,42 +48,52 @@ class EntryController {
     }
 
     /**
-     * Newest date first. Both dates are included. An entry must match the kind, the categories and the members, and
-     * any value matches within each of them. The kind of the spendings includes refunds. With a limit, only the
-     * newest ones.
+     * Newest date first. Both dates are included, and leaving out both means all dates. An entry must match the kind,
+     * the categories and the members, and any value matches within each of them. The kind of the spendings includes
+     * refunds. With a note, only entries whose note contains that text, ignoring case and the kind of apostrophe.
+     * With a limit, only the newest ones.
      */
     @GetMapping
     List<EntryResponse> entries(
-            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate to,
             @RequestParam(required = false) @Nullable CategoryKind kind,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> memberId,
+            @RequestParam(required = false) @Nullable String note,
             @RequestParam(required = false) @Nullable Integer limit,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = new EntryFilter(from, to, kind, categoryId, withoutCategory, memberId);
+        EntryFilter filter = EntryFilter.of(from, to, kind, categoryId, withoutCategory, memberId, note);
         return entryService.matching(household.householdId(), filter, limit).stream()
                 .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
                 .toList();
     }
 
-    /** The same choice of entries as in the list, added up in the base currency. Without an interval, not over time. */
+    /**
+     * The same choice of entries as in the list, added up in the base currency. Without an interval, not over time.
+     * An interval needs both dates.
+     */
     @GetMapping("/summary")
     SummaryResponse summary(
-            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate to,
             @RequestParam(required = false) @Nullable Interval interval,
             @RequestParam(required = false) @Nullable CategoryKind kind,
             @RequestParam(defaultValue = "") List<UUID> categoryId,
             @RequestParam(defaultValue = "false") boolean withoutCategory,
             @RequestParam(defaultValue = "") List<UUID> memberId,
+            @RequestParam(required = false) @Nullable String note,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = new EntryFilter(from, to, kind, categoryId, withoutCategory, memberId);
+        if (interval != null && from == null && to == null) {
+            // The answer would have a hundred years of periods.
+            throw new InvalidInputException("An interval needs both dates.");
+        }
+        EntryFilter filter = EntryFilter.of(from, to, kind, categoryId, withoutCategory, memberId, note);
         return SummaryResponse.of(
                 entryService.summary(household.householdId(), filter, interval), household.baseCurrency());
     }
@@ -98,7 +108,7 @@ class EntryController {
             HttpServletRequest request,
             @RequestAttribute Membership household) {
         refuseEmptyParameters(request);
-        EntryFilter filter = EntryFilter.ofAnyDate(kind, categoryId, withoutCategory, memberId);
+        EntryFilter filter = EntryFilter.of(null, null, kind, categoryId, withoutCategory, memberId, null);
         return ByMonthResponse.of(
                 entryService.byMonth(household.householdId(), filter), household.baseCurrency());
     }

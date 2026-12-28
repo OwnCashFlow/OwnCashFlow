@@ -48,6 +48,7 @@ export const uk: Messages = {
       month: "У цьому місяці записів немає.",
       year: "У цьому році записів немає.",
       custom: "За цей період записів немає.",
+      search: "Записів не знайдено.",
     },
     date: "Дата",
     category: "Категорія",
@@ -55,6 +56,12 @@ export const uk: Messages = {
     member: "Учасник",
     original: "Оригінал",
     amount: "Сума",
+  },
+  search: {
+    label: "Пошук у нотатках",
+    find: "Знайти",
+    heading: "«{text}» · Усі дати",
+    remove: "Завершити пошук",
   },
   /** For the pages that show a period. */
   period: {

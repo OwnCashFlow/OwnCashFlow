@@ -4,7 +4,12 @@ import type { EntryResponse } from "@/api/generated";
 import { chosenKindIn, type KindParams } from "@/categories/kind";
 import { ItemGroup } from "@/components/ui/item";
 import { fetchEntries, fetchSummary } from "@/entries/entries";
-import { filtersIn, type FilterParams } from "@/entries/filters";
+import {
+  filtersIn,
+  searchIn,
+  type FilterParams,
+  type SearchParams,
+} from "@/entries/filters";
 import { formatWeekday } from "@/entries/format";
 import { limitIn, nextLimit } from "@/entries/limit";
 import {
@@ -25,20 +30,30 @@ import { EntryItem } from "../entry-item";
 import { EntryTotals } from "../entry-totals";
 import { KindSwitch } from "../kind-switch";
 import { EntryTable } from "./entry-table";
+import { SearchForm } from "./search-form";
+import { SearchHeading } from "./search-heading";
 import { ShowMore } from "./show-more";
 
 type Props = {
   searchParams: Promise<
-    PeriodParams & KindParams & FilterParams & { limit?: string | string[] }
+    PeriodParams &
+      KindParams &
+      FilterParams &
+      SearchParams & { limit?: string | string[] }
   >;
 };
 
-/** The newest entries that match the period, the kind and the filters in the address, and their totals. Without a valid period, it leads to the current month. */
+/** The newest entries that match the period, the kind and the filters in the address, and their totals. A search covers all dates, and the period is where it leads back to. Without a valid period, it leads to the current month. */
 export default async function EntriesPage({ searchParams }: Props) {
   const { household } = await requireSession();
   const params = await searchParams;
   const period = periodIn(params);
-  const filters = { ...filtersIn(params), kind: chosenKindIn(params) };
+  const search = searchIn(params);
+  const filters = {
+    ...filtersIn(params),
+    kind: chosenKindIn(params),
+    search,
+  };
   if (!period) {
     redirect(pathOfPeriod("/entries", currentPeriod(), filters));
   }
@@ -50,7 +65,7 @@ export default async function EntriesPage({ searchParams }: Props) {
     loadFilterNames(household.id, filters, language),
   ]);
   const { from, to } = rangeOf(period);
-  const isSeveralYears = from.slice(0, 4) !== to.slice(0, 4);
+  const isSeveralYears = !!search || from.slice(0, 4) !== to.slice(0, 4);
 
   return (
     <ChosenFiltersProvider
@@ -58,7 +73,12 @@ export default async function EntriesPage({ searchParams }: Props) {
       filters={filters}
     >
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-8 lg:max-w-7xl">
-        <PeriodHeading page="/entries" period={period} link={FollowedLink} />
+        <SearchForm />
+        {search ? (
+          <SearchHeading search={search} />
+        ) : (
+          <PeriodHeading page="/entries" period={period} link={FollowedLink} />
+        )}
         <KindSwitch withAll />
         {filterNames && <ChosenFilterLine names={filterNames} />}
         {"refusal" in total ? (

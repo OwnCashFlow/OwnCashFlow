@@ -43,6 +43,7 @@ export const en = {
       month: "No entries in this month.",
       year: "No entries in this year.",
       custom: "No entries in this period.",
+      search: "No entries found.",
     },
     date: "Date",
     category: "Category",
@@ -50,6 +51,13 @@ export const en = {
     member: "Member",
     original: "Original",
     amount: "Amount",
+  },
+  /** For the search in the list of entries. */
+  search: {
+    label: "Search in notes",
+    find: "Find",
+    heading: "“{text}” · All dates",
+    remove: "End search",
   },
   /** For the pages that show a period. */
   period: {
