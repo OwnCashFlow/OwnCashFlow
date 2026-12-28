@@ -220,6 +220,21 @@ export const en = {
   log: {
     title: "Log",
     empty: "Nothing recorded yet.",
+    noMatches: "No actions match the filters.",
+    clearFilters: "Clear filters",
+    /** Names the filter by days if only one is chosen. */
+    from: "from {day}",
+    until: "until {day}",
+    /** What the owner can filter by. */
+    kinds: {
+      ENTRIES_ADDED: "Entries added",
+      ENTRIES_CHANGED: "Entries changed",
+      ENTRIES_DELETED: "Entries deleted",
+      CATEGORIES: "Categories",
+      HOUSEHOLD: "Household and members",
+      ACCOUNTS: "Accounts",
+      SIGN_INS: "Sign-ins",
+    },
     time: "Time",
     member: "Member",
     action: "Action",
