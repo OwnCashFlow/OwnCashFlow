@@ -3,6 +3,50 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.6.0 (2026-12-28)
+
+Income: everyone in the household also records income and refunds, sees what is left of the income in a month or year, and finds an old entry by its note.
+
+**Back up the database before this update.** It changes the database, and 0.5.0 can't run on the changed one.
+
+### Added
+
+- Income and refunds, entered in the same form as spendings. "Spending, Refund, Income" is on top and starts with Spending. A refund lowers the spendings of its category
+- Categories for income. There are six to start with, such as Salary, and every member can manage them like the others
+- Income, spendings and their difference above the list of entries and in the analysis
+- A choice between spendings and income in the analysis, for the categories and the chart. The list of entries can show all, only spendings or only income
+- Income and the difference in the table of years
+- A search in the notes, on the page "Entries". It covers all dates and ignores upper and lower case
+
+### Changed
+
+- The page "Spendings" is now called "Entries" and has a new address, `/entries`. Bookmarks to `/spendings` no longer work
+- "Last added" on the start page also shows income and refunds, with a plus sign
+- Totals of spendings are now spendings minus refunds, so a category with more refunds than spendings has a negative amount
+- In the API, `/spendings` is now `/entries`, and requests and responses have changed. This matters only if you call the API yourself
+
+### Fixed
+
+- In the analysis, a filter and a period clicked quickly one after the other both count
+- The table of years keeps its sideways scroll when you open a sum and go back
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone. There, the keyboard may stay closed after "Save and add another" until you tap the amount
+- The difference is not the balance of an account. It ignores savings and money from before the first entry
+- The kind of a category can't be changed. If you add one for income by mistake, archive it and add it again for spendings
+- The text you search for is part of the page's address, so it stays in the history of the browser and can appear in the log of a [reverse proxy](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.6.0/README.md#behind-a-reverse-proxy)
+- After you correct an entry, the list shows the whole month of that entry, without the search, the filters or the range you came from
+- There are no backup instructions yet. If you enter data you want to keep, back up the database yourself
+
+### Upgrading
+
+- **From 0.5.0:** back up the database first, because going back to 0.5.0 is possible only with a backup from before the update. There is no new `compose.yaml` and there are no new settings. If you set `APP_VERSION` in `.env`, change it to `0.6.0`. Then run `docker compose pull` and `docker compose up --detach --wait`. The database is updated at the start, and all entries are kept. Reload pages that were open during the update.
+- **From 0.4.0 or 0.3.0:** the same steps.
+- **From 0.2.0:** the same steps. Also read the upgrade notes of 0.3.0 below about the categories.
+- **From 0.1.0:** also download `compose.yaml` again, and read the upgrade notes of 0.2.0 below about the first sign-in and HTTPS.
+- **Categories for income:** an existing household gets them in Ukrainian if one of its categories has a Ukrainian letter in its name, otherwise in English. You can rename them.
+
 ## 0.5.0 (2026-12-26)
 
 PC layout and quick entry: the analysis uses a wide screen and compares years in a table, and several spendings in a row are quick to add.
