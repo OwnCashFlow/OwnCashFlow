@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #202 Turn the log off with a setting
-- **Branch:** `feat/202-log-setting`
-- **Updated:** 2026-12-29
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: read `ACTION_LOG`, record nothing while off, 404 `log-off`, `logEnabled` in the session, record a change of the setting at the start
-- [x] Frontend: hide "Log" and `/log` while off, texts for the two new actions
-- [x] `compose.yaml`, `.env.example`, README, `scripts/smoke`
-- [ ] Review and finish the PR
+None.
 
 ## Next step
 
-The first open step.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
