@@ -144,7 +144,9 @@ class SessionController {
         record User(UUID id, String username, String displayName) {
         }
 
-        record Household(UUID id, String name, String baseCurrency, Role role, boolean logEnabled) {
+        /** The notice about the log is required until the user has confirmed it, but never while the log is off. */
+        record Household(
+                UUID id, String name, String baseCurrency, Role role, boolean logEnabled, boolean logNoticeRequired) {
         }
 
         static SessionResponse of(CurrentUser user, boolean logEnabled) {
@@ -160,7 +162,8 @@ class SessionController {
                     membership.householdName(),
                     membership.baseCurrency(),
                     membership.role(),
-                    logEnabled);
+                    logEnabled,
+                    logEnabled && !membership.logNoticeConfirmed());
         }
     }
 }

@@ -50,6 +50,7 @@ class ActionLogSettingTest {
             app.getBean(ActionLogStart.class).afterSingletonsInstantiated();
             HttpResponse<String> session = signIn(app);
             assertEquals(true, JsonPath.read(session.body(), "$.household.logEnabled"));
+            assertEquals(true, JsonPath.read(session.body(), "$.household.logNoticeRequired"));
             assertEquals(List.of("LOG_TURNED_ON", "LOG_TURNED_ON", "SIGNED_IN"), recorded());
         }
 
@@ -57,6 +58,7 @@ class ActionLogSettingTest {
             app.getBean(ActionLogStart.class).afterSingletonsInstantiated();
             HttpResponse<String> session = signIn(app);
             assertEquals(false, JsonPath.read(session.body(), "$.household.logEnabled"));
+            assertEquals(false, JsonPath.read(session.body(), "$.household.logNoticeRequired"));
             HttpResponse<String> log = readLog(app, session);
             assertEquals(404, log.statusCode());
             assertEquals("log-off", JsonPath.read(log.body(), "$.code"));

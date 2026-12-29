@@ -290,6 +290,30 @@ export const en = {
     /** In place of an old or new value that was empty. */
     none: "none",
   },
+  /** Shown once to everyone, before they use the app. */
+  logNotice: {
+    title: "This app keeps a log",
+    forMember: {
+      intro:
+        "{owner}, who owns this household in the app, can see what you do here and when:",
+      entries:
+        "Entries and categories you add, change or delete, with the old and new values",
+      accounts:
+        "Changes to your name and password, but never a password itself",
+      signIns: "When you sign in and out",
+    },
+    forOwner: {
+      intro:
+        "You own this household in the app. On the page “Log”, only you can see what every member does here and when:",
+      entries:
+        "Changes to entries, categories and members, also deleted entries, with the old and new values",
+      accounts: "Changes to names and passwords, but never a password itself",
+      signIns: "When someone signs in and out",
+      others:
+        "The other members are told so too. Whoever runs the server can turn the log off.",
+    },
+    confirm: "Got it",
+  },
   addMember: {
     title: "Add member",
     description: "You get a temporary password to pass on.",

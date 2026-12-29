@@ -72,6 +72,9 @@ class RecordedActionsTest {
                 """);
         String householdId = JsonPath.read(household, "$.id");
 
+        // The design leaves it out of the log: it changes nothing that the owner has to know.
+        expect(List.of(), "PUT", HOUSEHOLD + "/log-notice", "", householdId);
+
         String entry = """
                 {"type": "SPENDING", "date": "2026-12-20", "amount": "%s", "currency": "EUR", "memberId": "%s",
                  "note": "Market"}

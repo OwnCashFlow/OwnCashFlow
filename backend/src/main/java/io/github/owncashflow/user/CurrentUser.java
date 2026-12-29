@@ -12,7 +12,9 @@ public record CurrentUser(
         /* Null until the household is set up. */
         @Nullable Membership membership) {
 
-    public record Membership(UUID householdId, String householdName, String baseCurrency, Role role) {
+    /** The last one tells whether the user has confirmed knowing about the log of actions. */
+    public record Membership(
+            UUID householdId, String householdName, String baseCurrency, Role role, boolean logNoticeConfirmed) {
     }
 
     /** Whether nothing is left to do before using the app: changing the password or setting up the household. */
