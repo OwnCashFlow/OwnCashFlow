@@ -18,8 +18,11 @@ Agents work as a GitHub App, `owncashflow-agent[bot]`, without admin rights, and
 The app belongs to the `OwnCashFlow` organisation and is installed only on this repo. `git` and `gh` use it by themselves in the maintainer's clone.
 
 - **Permissions:** read and write for contents, issues and pull requests; read-only for actions, checks, commit statuses and metadata. It gets no access to workflows or administration, and is on no bypass list of a ruleset.
-- **Files:** `~/.config/owncashflow-agent/` on the machine of the agents holds the App ID, the private key and the scripts that get a token from GitHub, which expires after an hour. The key never enters the repo, a log or a conversation.
-- **When the key may have leaked:** delete it on the app's page on GitHub, generate a new one and replace `key.pem`.
+- **Files:** the App ID, the private key and the scripts that get a token from GitHub, which expires after an hour. The key never enters the repo, a log or a conversation. The agents work on two machines, which keep the files in different places:
+  - One has everything in `~/.config/owncashflow-agent/`.
+  - The other has the App ID and the key in `/etc/gh-app/`, and the scripts `gh-app-token`, `gh` and `git-credential-ghapp` in `/usr/local/bin/`.
+- **When GitHub answers "Bad credentials":** compare the machine's clock with the real time first. With a wrong clock, an expired token looks valid and a new one can't be requested.
+- **When the key may have leaked:** delete it on the app's page on GitHub, generate a new one and replace the old one on both machines: `key.pem` on the first, `private-key.pem` on the second.
 
 ## Design first
 
