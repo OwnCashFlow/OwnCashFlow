@@ -6,10 +6,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { confirmLogNotice } from "@/log/actions";
 
-export function ConfirmForm({ householdId }: { householdId: string }) {
+export function ConfirmForm({ userId }: { userId: string }) {
   const t = useTranslations("logNotice");
   const [state, action, pending] = useActionState(
-    confirmLogNotice.bind(null, householdId),
+    confirmLogNotice.bind(null, userId),
     {},
   );
 

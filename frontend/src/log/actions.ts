@@ -3,24 +3,40 @@
 import { redirect, RedirectType } from "next/navigation";
 import { backendOptions } from "@/api/backend";
 import * as api from "@/api/generated";
-import { sessionHeaders } from "@/session/session";
+import { fetchSession, sessionHeaders } from "@/session/session";
 
 export type ConfirmLogNoticeState = { error?: string };
 
-/** Remembers that the person signed in has read the notice about the log. */
+const UNAVAILABLE = "The server is unavailable. Try again in a moment.";
+
+/** Remembers that the person whom the page was made for has read the notice about the log. */
 export async function confirmLogNotice(
-  householdId: string,
+  userId: string,
 ): Promise<ConfirmLogNoticeState> {
+  let session;
+  try {
+    session = await fetchSession();
+  } catch (error) {
+    console.error("Confirming the notice failed:", error);
+    return { error: UNAVAILABLE };
+  }
+  if (!session) {
+    redirect("/sign-in");
+  }
+  // Someone else may have signed in since, and must see the notice too. Home leads there.
+  if (session.user.id !== userId || !session.household) {
+    redirect("/", RedirectType.replace);
+  }
+
   const { error, response } = await api.confirmLogNotice({
     ...backendOptions(),
     headers: await sessionHeaders(),
-    path: { householdId },
+    path: { householdId: session.household.id },
   });
   if (response?.status === 401) {
     redirect("/sign-in");
   }
-  // 404: someone from another household has signed in since the page was opened. Home leads to the right page.
-  if (response?.ok || response?.status === 404) {
+  if (response?.ok) {
     // Replaces the notice, so that Back doesn't show it again.
     redirect("/", RedirectType.replace);
   }
@@ -29,5 +45,5 @@ export async function confirmLogNotice(
     response?.status,
     error,
   );
-  return { error: "The server is unavailable. Try again in a moment." };
+  return { error: UNAVAILABLE };
 }

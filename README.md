@@ -76,7 +76,7 @@ After too many failed sign-ins, the app also refuses the new password for a whil
 
 ### Log of actions
 
-On the page "Log", the owner of the household sees who did what in the app and when: changes to entries, categories, members and accounts, with the old and new values, and sign-ins. Deleted entries stay readable there. The log is on by default.
+On the page "Log", the owner of the household sees who did what in the app and when: changes to entries, categories, members and accounts, with the old and new values, and sign-ins. Deleted entries stay readable there. The app tells every member so once, before they go on using it. The log is on by default.
 
 To turn it off, set `ACTION_LOG=off` in `.env` and run this in the folder with `compose.yaml`:
 

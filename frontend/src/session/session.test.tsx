@@ -210,7 +210,11 @@ test("the notice about the log comes after the other steps and before every othe
   passwordChangeRequired = false;
   await expect(openHome()).rejects.toThrow("Redirect to /log-notice");
 
-  await expect(confirmLogNotice("2")).rejects.toThrow(/^Redirect to \/$/);
+  // The page was made for someone else, who has signed out since.
+  await expect(confirmLogNotice("3")).rejects.toThrow(/^Redirect to \/$/);
+  expect(logNoticeRequired).toBe(true);
+
+  await expect(confirmLogNotice("1")).rejects.toThrow(/^Redirect to \/$/);
 
   expect(requests.at(-1)).toBe(
     `PUT /api/v1/households/2/log-notice ${SESSION_ID}`,
@@ -242,10 +246,10 @@ test.each([
 test("confirming the notice explains why it failed", async () => {
   await startBackend(answer);
   haveCookie("ended");
-  await expect(confirmLogNotice("2")).rejects.toThrow("Redirect to /sign-in");
+  await expect(confirmLogNotice("1")).rejects.toThrow("Redirect to /sign-in");
 
   await stopBackend();
-  expect(await confirmLogNotice("2")).toEqual({
+  expect(await confirmLogNotice("1")).toEqual({
     error: "The server is unavailable. Try again in a moment.",
   });
 });

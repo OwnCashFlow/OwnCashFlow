@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #203
-- **Branch:** `feat/203-log-notice`
-- **Updated:** 2026-12-29
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: `logNoticeRequired` in the session, `PUT /log-notice`, tests, API client
-- [x] Frontend: `/log-notice` with both texts, `requireSession()`, tests
-- [x] End to end: owner and member confirm the notice
-- [ ] Documents, `/code-review`, screenshots at 360 px in both languages
+None.
 
 ## Next step
 
-The first open step.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

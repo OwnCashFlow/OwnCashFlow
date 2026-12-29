@@ -7,7 +7,7 @@ import { ConfirmForm } from "./confirm-form";
 
 /** Tells everyone once what the owner sees in the log, before they use the app. */
 export default async function LogNoticePage() {
-  const { household } = await requireSession("/log-notice");
+  const { user, household } = await requireSession("/log-notice");
   const t = await getTranslations("logNotice");
   const menu = await getTranslations("menu");
   const isOwner = household.role === "OWNER";
@@ -34,7 +34,7 @@ export default async function LogNoticePage() {
         {isOwner && <p>{t("forOwner.others")}</p>}
       </div>
       <div className="flex flex-col gap-3">
-        <ConfirmForm householdId={household.id} />
+        <ConfirmForm userId={user.id} />
         <form action={signOut}>
           <Button type="submit" variant="outline" size="lg" className="w-full">
             {menu("signOut")}
