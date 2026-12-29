@@ -48,6 +48,14 @@ type MemberSession = SessionResponse & {
   household: NonNullable<SessionResponse["household"]>;
 };
 
+/** Only the owner, and only while the log is turned on on the server. The backend enforces both. */
+export function canSeeLog({
+  role,
+  logEnabled,
+}: MemberSession["household"]): boolean {
+  return role === "OWNER" && logEnabled;
+}
+
 /**
  * For every page that isn't public: leads to /sign-in when nobody is signed in, and to the step that the
  * person still has to do. The page of such a step passes its own path, and is shown only while it is needed.

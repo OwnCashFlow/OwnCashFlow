@@ -262,6 +262,8 @@ export const uk: Messages = {
       MEMBER_DEACTIVATED: "Учасника деактивовано",
       MEMBER_REACTIVATED: "Учасника знову активовано",
       MEMBER_PASSWORD_RESET: "Пароль скинуто",
+      LOG_TURNED_ON: "Журнал увімкнено",
+      LOG_TURNED_OFF: "Журнал вимкнено",
       NAME_CHANGED: "Ім’я змінено",
       PASSWORD_CHANGED: "Пароль змінено",
       OWNER_PASSWORD_RESET: "Пароль власника скинуто",

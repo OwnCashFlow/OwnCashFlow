@@ -14,7 +14,7 @@ vi.mock("@/session/actions", () => ({ signOut: vi.fn() }));
 afterEach(cleanup);
 
 test("the logo leads home, and the menu leads to the pages and signs out", async () => {
-  renderWithTexts(<AppHeader isOwner />);
+  renderWithTexts(<AppHeader hasLog />);
 
   const logo = screen.getByRole("link", { name: "OwnCashFlow" });
   expect(logo.getAttribute("href")).toBe("/");
@@ -39,8 +39,8 @@ test("the logo leads home, and the menu leads to the pages and signs out", async
   expect(signOut).toHaveBeenCalledOnce();
 });
 
-test("the menu of a member has no log, is in the chosen language and changes it", async () => {
-  renderWithTexts(<AppHeader isOwner={false} />, "uk");
+test("the menu has no log if there is none to see, is in the chosen language and changes it", async () => {
+  renderWithTexts(<AppHeader hasLog={false} />, "uk");
 
   fireEvent.click(screen.getByRole("button", { name: "Меню" }));
 
@@ -56,9 +56,9 @@ test("the menu of a member has no log, is in the chosen language and changes it"
 
 test("the links for a PC lead to the pages and mark the one being shown", () => {
   /** The name, address and mark of every link after the logo. */
-  const linksAt = (path: string, isOwner = false) => {
+  const linksAt = (path: string, hasLog = false) => {
     address.path = path;
-    renderWithTexts(<AppHeader isOwner={isOwner} />);
+    renderWithTexts(<AppHeader hasLog={hasLog} />);
     const links = within(screen.getByRole("navigation"))
       .getAllByRole("link")
       .map((link) => [

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fetchSession } from "@/session/session";
+import { canSeeLog, fetchSession } from "@/session/session";
 import { AppHeader } from "./app-header";
 
 /** Around the pages for members of a household. Each page still calls requireSession() itself. */
@@ -12,7 +12,9 @@ export default async function AppLayout({
 
   return (
     <>
-      <AppHeader isOwner={session?.household?.role === "OWNER"} />
+      <AppHeader
+        hasLog={!!session?.household && canSeeLog(session.household)}
+      />
       {children}
     </>
   );

@@ -266,6 +266,8 @@ export const en = {
       MEMBER_DEACTIVATED: "Member deactivated",
       MEMBER_REACTIVATED: "Member reactivated",
       MEMBER_PASSWORD_RESET: "Password reset",
+      LOG_TURNED_ON: "Log turned on",
+      LOG_TURNED_OFF: "Log turned off",
       NAME_CHANGED: "Name changed",
       PASSWORD_CHANGED: "Password changed",
       OWNER_PASSWORD_RESET: "Owner's password reset",
