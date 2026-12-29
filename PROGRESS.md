@@ -11,9 +11,9 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: read `ACTION_LOG`, record nothing while off, 404 `log-off`, `logEnabled` in the session, record a change of the setting at the start
-- [ ] Frontend: hide "Log" and `/log` while off, texts for the two new actions
-- [ ] `compose.yaml`, `.env.example`, README, `scripts/smoke`
+- [x] Backend: read `ACTION_LOG`, record nothing while off, 404 `log-off`, `logEnabled` in the session, record a change of the setting at the start
+- [x] Frontend: hide "Log" and `/log` while off, texts for the two new actions
+- [x] `compose.yaml`, `.env.example`, README, `scripts/smoke`
 - [ ] Review and finish the PR
 
 ## Next step

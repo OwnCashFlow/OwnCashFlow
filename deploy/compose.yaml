@@ -30,6 +30,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/owncashflow
       SPRING_DATASOURCE_USERNAME: owncashflow
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      ACTION_LOG: ${ACTION_LOG-on}
     networks:
       - default
       - database
