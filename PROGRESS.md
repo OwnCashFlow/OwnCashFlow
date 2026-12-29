@@ -1,21 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #218 Save a backup with one command
+- **Branch:** `feat/218-backup-now`
+- **Updated:** 2026-12-29
 
 ## Steps
 
-None.
+- [ ] `deploy/backup.sh` with `now`, and the service `backup` in `deploy/compose.yaml`
+- [ ] `scripts/smoke` makes a backup in a temporary folder and tries the failures
+- [ ] `.env.example`, README and the other documents
+- [ ] `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Write the script and the service.
 
 ## Notes for the next session
 
