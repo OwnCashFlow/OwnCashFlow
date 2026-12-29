@@ -9,12 +9,12 @@
 
 - [x] `deploy/backup.sh` with `now`, and the service `backup` in `deploy/compose.yaml`
 - [x] `scripts/smoke` makes a backup in a temporary folder and tries the failures
-- [ ] `.env.example`, README and the other documents
+- [x] `.env.example`, README and the other documents
 - [ ] `/code-review`, PR description
 
 ## Next step
 
-Describe it in `.env.example`, the README and the other documents.
+Run `/code-review`, then complete the PR.
 
 ## Notes for the next session
 

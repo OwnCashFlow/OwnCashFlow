@@ -22,6 +22,7 @@ next-env.d.ts
 # Local data
 /data/
 *.dump
+*.dump.partial
 
 # IDE and OS
 .idea/
