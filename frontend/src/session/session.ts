@@ -41,9 +41,9 @@ export const fetchSession = cache(async (): Promise<
 });
 
 /** Pages for what a person has to do before using the app. */
-type RequiredStep = "/change-password" | "/setup";
+type RequiredStep = "/change-password" | "/setup" | "/log-notice";
 
-/** The session of someone who has nothing left to do before using the app. */
+/** The session of someone who belongs to a household. */
 type MemberSession = SessionResponse & {
   household: NonNullable<SessionResponse["household"]>;
 };
@@ -62,6 +62,9 @@ export function canSeeLog({
  */
 export async function requireSession(): Promise<MemberSession>;
 export async function requireSession(
+  page: "/log-notice",
+): Promise<MemberSession>;
+export async function requireSession(
   page: RequiredStep,
 ): Promise<SessionResponse>;
 export async function requireSession(
@@ -72,7 +75,9 @@ export async function requireSession(
     ? "/change-password"
     : !session.household
       ? "/setup"
-      : undefined;
+      : session.household.logNoticeRequired
+        ? "/log-notice"
+        : undefined;
   if (step !== page) {
     redirect(step ?? "/");
   }

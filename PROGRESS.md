@@ -12,8 +12,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 ## Steps
 
 - [x] Backend: `logNoticeRequired` in the session, `PUT /log-notice`, tests, API client
-- [ ] Frontend: `/log-notice` with both texts, `requireSession()`, tests
-- [ ] End to end: owner and member confirm the notice
+- [x] Frontend: `/log-notice` with both texts, `requireSession()`, tests
+- [x] End to end: owner and member confirm the notice
 - [ ] Documents, `/code-review`, screenshots at 360 px in both languages
 
 ## Next step

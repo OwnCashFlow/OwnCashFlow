@@ -15,6 +15,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await owner.getByRole("combobox", { name: "Base currency" }).tap();
   await owner.getByRole("option", { name: "EUR – Euro" }).tap();
   await owner.getByRole("button", { name: "Finish" }).click();
+  await confirmLogNotice(owner, /only you can see/);
 
   // Only the whole app proves that the preselected language of the page reaches the starter categories.
   await openFromMenu(owner, "Categories");
@@ -38,6 +39,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   await switchLanguageThereAndBack(member);
   await signIn(member, "alex", memberPassword);
   await replacePassword(member, "invented member password");
+  await confirmLogNotice(member, /^Sam, who owns this household/);
   await addTwoInARow(member);
 
   // Only the whole app proves that both see the same household.
@@ -135,6 +137,20 @@ async function replacePassword(page: Page, password: string) {
   await page.getByLabel("New password", { exact: true }).fill(password);
   await page.getByLabel("Repeat new password").fill(password);
   await page.getByRole("button", { name: "Save" }).click();
+}
+
+/** Only the whole app proves that the backend remembers it. */
+async function confirmLogNotice(page: Page, words: RegExp) {
+  const heading = page.getByRole("heading", { name: "This app keeps a log" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByText(words)).toBeVisible();
+  // No other page can be opened before.
+  await page.goto("/entries");
+  await expect(page).toHaveURL(/\/log-notice$/);
+  await page.getByRole("button", { name: "Got it" }).click();
+  await expect(page.getByText("No entries yet.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("No entries yet.")).toBeVisible();
 }
 
 /** Only a real browser proves which button Enter uses, and that Save leads to a home page with the new entry. */

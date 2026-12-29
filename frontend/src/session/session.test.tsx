@@ -3,8 +3,10 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import ChangePasswordPage from "@/app/change-password/page";
 import HomePage from "@/app/(app)/page";
+import LogNoticePage from "@/app/log-notice/page";
 import SetupPage from "@/app/setup/page";
 import SignInPage from "@/app/sign-in/page";
+import { confirmLogNotice } from "@/log/actions";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 import { replaceTemporaryPassword, signIn, signOut } from "./actions";
@@ -26,6 +28,7 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
+  RedirectType: { replace: "replace" },
 }));
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
@@ -36,12 +39,16 @@ const NEW_PASSWORD = "an-invented-password";
 let requests: string[];
 let passwordChangeRequired: boolean;
 let hasHousehold: boolean;
+let logNoticeRequired: boolean;
+let role: string;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   requests = [];
   passwordChangeRequired = false;
   hasHousehold = true;
+  logNoticeRequired = false;
+  role = "OWNER";
 });
 
 afterEach(async () => {
@@ -71,6 +78,17 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.end('{"title":"Unauthorized","status":401}');
   } else if (request.method === "DELETE") {
     response.writeHead(204).end();
+  } else if (request.url === "/api/v1/households/2/log-notice") {
+    logNoticeRequired = false;
+    response.writeHead(204).end();
+  } else if (request.url === "/api/v1/households/2/members") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(
+      JSON.stringify([
+        { userId: "1", username: "alex", displayName: "Alex", role: "MEMBER", active: true },
+        { userId: "3", username: "sam", displayName: "Sam", role: "OWNER", active: true },
+      ]),
+    );
   } else if (request.method === "PUT") {
     if (body === JSON.stringify({ newPassword: NEW_PASSWORD })) {
       response.writeHead(204, { "X-Auth-Token": NEW_SESSION_ID }).end();
@@ -90,7 +108,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         user: { id: "1", username: "alex", displayName: "Alex Example" },
         passwordChangeRequired,
         household: hasHousehold
-          ? { id: "2", name: "Our home", baseCurrency: "EUR", role: "OWNER" }
+          ? { id: "2", name: "Our home", baseCurrency: "EUR", role, logEnabled: true, logNoticeRequired }
           : null,
       }),
     );
@@ -181,6 +199,55 @@ test("a required password change comes before every other page", async () => {
     );
   }
   expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
+});
+
+test("the notice about the log comes after the other steps and before every other page, until it is confirmed", async () => {
+  await startBackend(answer);
+  haveCookie(SESSION_ID);
+  logNoticeRequired = true;
+  passwordChangeRequired = true;
+  await expect(LogNoticePage()).rejects.toThrow("Redirect to /change-password");
+  passwordChangeRequired = false;
+  await expect(openHome()).rejects.toThrow("Redirect to /log-notice");
+
+  await expect(confirmLogNotice("2")).rejects.toThrow(/^Redirect to \/$/);
+
+  expect(requests.at(-1)).toBe(
+    `PUT /api/v1/households/2/log-notice ${SESSION_ID}`,
+  );
+  await expect(LogNoticePage()).rejects.toThrow(/^Redirect to \/$/);
+});
+
+test.each([
+  { role: "MEMBER", language: "en", words: /^Sam, who owns this household/, confirm: "Got it", signOut: "Sign out" },
+  { role: "OWNER", language: "en", words: /only you can see/, confirm: "Got it", signOut: "Sign out" },
+  { role: "MEMBER", language: "uk", words: /^Sam як власник/, confirm: "Зрозуміло", signOut: "Вийти" },
+  { role: "OWNER", language: "uk", words: /лише ви бачите/, confirm: "Зрозуміло", signOut: "Вийти" },
+] as const)(
+  "the notice about the log has its own words for the $role in $language",
+  async ({ role: ownRole, language, words, confirm, signOut: leave }) => {
+    await startBackend(answer);
+    haveCookie(SESSION_ID);
+    logNoticeRequired = true;
+    role = ownRole;
+
+    await renderPage(LogNoticePage, language);
+
+    expect(screen.getByText(words)).toBeDefined();
+    expect(screen.getByRole("button", { name: confirm })).toBeDefined();
+    expect(screen.getByRole("button", { name: leave })).toBeDefined();
+  },
+);
+
+test("confirming the notice explains why it failed", async () => {
+  await startBackend(answer);
+  haveCookie("ended");
+  await expect(confirmLogNotice("2")).rejects.toThrow("Redirect to /sign-in");
+
+  await stopBackend();
+  expect(await confirmLogNotice("2")).toEqual({
+    error: "The server is unavailable. Try again in a moment.",
+  });
 });
 
 test.each([
