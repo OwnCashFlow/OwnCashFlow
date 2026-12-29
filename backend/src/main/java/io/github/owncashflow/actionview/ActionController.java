@@ -3,6 +3,7 @@ package io.github.owncashflow.actionview;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.owncashflow.action.ActionKind;
+import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.action.ActionValues;
 import io.github.owncashflow.actionview.Action.Actor;
@@ -39,15 +40,17 @@ class ActionController {
     private static final int MAX_LIMIT = 100_000;
 
     private final ActionRepository actionRepository;
+    private final ActionLogService actionLogService;
 
-    ActionController(ActionRepository actionRepository) {
+    ActionController(ActionRepository actionRepository, ActionLogService actionLogService) {
         this.actionRepository = actionRepository;
+        this.actionLogService = actionLogService;
     }
 
     /**
      * Newest first. An action must match the kinds, the members who acted and the days, and any value matches within
      * each of them. Both days are included and one alone is allowed, but they need a time zone, such as Europe/Kyiv.
-     * The limit is 1 to 100,000.
+     * The limit is 1 to 100,000. While the log is off, this gives 404, also for older actions.
      */
     @GetMapping
     ActionsResponse actions(
@@ -59,6 +62,9 @@ class ActionController {
             @RequestParam(defaultValue = "200") int limit,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
+        if (!actionLogService.isOn()) {
+            throw new LogOffException();
+        }
         Parameters.refuseEmpty(request);
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new InvalidInputException("The limit must be between 1 and 100000.");
@@ -74,6 +80,18 @@ class ActionController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     ProblemDetail invalidInput(InvalidInputException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    ProblemDetail logOff(LogOffException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND, "The log is turned off on the server.");
+        problem.setProperty("code", "log-off");
+        return problem;
+    }
+
+    private static class LogOffException extends RuntimeException {
     }
 
     record ActionsResponse(boolean hasMore, List<ActionResponse> actions) {

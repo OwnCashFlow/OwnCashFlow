@@ -18,7 +18,7 @@ export type ActionResponse = {
     household?: HouseholdActionResponse | null;
     id: string;
     member?: MemberActionResponse | null;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
 };
 
 export type ActionsResponse = {
@@ -165,6 +165,7 @@ export type ExchangeRateResponse = {
 export type Household = {
     baseCurrency: string;
     id: string;
+    logEnabled: boolean;
     name: string;
     role: 'OWNER' | 'MEMBER';
 };
@@ -419,6 +420,10 @@ export type ActionsErrors = {
      * Bad Request
      */
     400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
 };
 
 export type ActionsError = ActionsErrors[keyof ActionsErrors];

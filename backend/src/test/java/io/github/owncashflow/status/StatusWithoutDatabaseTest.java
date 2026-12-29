@@ -1,6 +1,7 @@
 package io.github.owncashflow.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -25,9 +26,12 @@ class StatusWithoutDatabaseTest {
     @LocalServerPort
     private int port;
 
-    /** Replaced, because it needs a database when the app starts. */
+    /** Both are replaced, because they need a database when the app starts. */
     @MockitoBean(name = "firstOwner")
     private ApplicationRunner firstOwner;
+
+    @MockitoBean(name = "actionLogStart")
+    private SmartInitializingSingleton actionLogStart;
 
     @Test
     void returns503WithoutInternalDetails() {

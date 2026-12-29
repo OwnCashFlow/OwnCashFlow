@@ -1,5 +1,6 @@
 package io.github.owncashflow.session;
 
+import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.Role;
@@ -34,24 +35,27 @@ class SessionController {
     private final PasswordEncoder passwordEncoder;
     private final PasswordAttempts signInAttempts;
     private final SessionService sessionService;
+    private final ActionLogService actionLogService;
     private final String hashForUnknownUsers;
 
     SessionController(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             PasswordAttempts signInAttempts,
-            SessionService sessionService) {
+            SessionService sessionService,
+            ActionLogService actionLogService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.signInAttempts = signInAttempts;
         this.sessionService = sessionService;
+        this.actionLogService = actionLogService;
         this.hashForUnknownUsers = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
-        return SessionResponse.of(
-                signInWithinLimit(Username.normalize(signIn.username()), signIn.password(), request));
+        CurrentUser user = signInWithinLimit(Username.normalize(signIn.username()), signIn.password(), request);
+        return SessionResponse.of(user, actionLogService.isOn());
     }
 
     /** Only wrong credentials count towards the limit, not a success or an unavailable database. */
@@ -89,7 +93,7 @@ class SessionController {
 
     @GetMapping
     SessionResponse session(@AuthenticationPrincipal CurrentUser user) {
-        return SessionResponse.of(user);
+        return SessionResponse.of(user, actionLogService.isOn());
     }
 
     @DeleteMapping
@@ -140,22 +144,23 @@ class SessionController {
         record User(UUID id, String username, String displayName) {
         }
 
-        record Household(UUID id, String name, String baseCurrency, Role role) {
+        record Household(UUID id, String name, String baseCurrency, Role role, boolean logEnabled) {
         }
 
-        static SessionResponse of(CurrentUser user) {
+        static SessionResponse of(CurrentUser user, boolean logEnabled) {
             return new SessionResponse(
                     new User(user.id(), user.username(), user.displayName()),
                     user.passwordChangeRequired(),
-                    household(user.membership()));
+                    household(user.membership(), logEnabled));
         }
 
-        private static @Nullable Household household(@Nullable Membership membership) {
+        private static @Nullable Household household(@Nullable Membership membership, boolean logEnabled) {
             return membership == null ? null : new Household(
                     membership.householdId(),
                     membership.householdName(),
                     membership.baseCurrency(),
-                    membership.role());
+                    membership.role(),
+                    logEnabled);
         }
     }
 }
