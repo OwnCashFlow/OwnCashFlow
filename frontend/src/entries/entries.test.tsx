@@ -243,7 +243,7 @@ test("home lists the entries as the backend sorts them, in the formats of the la
     screen.getByRole("link", { name: /Groceries/ }).getAttribute("href"),
   ).toBe("/entries/00000000-0000-7000-8000-000000000002");
   expect(
-    screen.getByRole("link", { name: "Add spending" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Add entry" }).getAttribute("href"),
   ).toBe("/entries/new");
   expect(
     screen.getByRole("link", { name: "Entries" }).getAttribute("href"),

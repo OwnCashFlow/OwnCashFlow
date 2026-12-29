@@ -156,7 +156,7 @@ async function confirmLogNotice(page: Page, words: RegExp) {
 /** Only a real browser proves which button Enter uses, and that Save leads to a home page with the new entry. */
 async function addWithEnter(page: Page) {
   await page.getByRole("link", { name: "OwnCashFlow" }).click();
-  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByRole("link", { name: "Add entry" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
   await page.getByRole("button", { name: "Groceries" }).click();
   await page.getByLabel("Amount").fill("5");
@@ -169,7 +169,7 @@ async function addWithEnter(page: Page) {
   ]);
 
   // Neither going back to the page nor opening it again, as phones do with old tabs, confirms it again.
-  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByRole("link", { name: "Add entry" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
   await page.goBack();
   await expect(page.getByRole("listitem")).toHaveCount(2);
@@ -181,7 +181,7 @@ async function addWithEnter(page: Page) {
 
 /** From the home page. Only the whole app proves that the backend takes both types and subtracts the refund. */
 async function addRefundAndIncome(page: Page) {
-  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByRole("link", { name: "Add entry" }).click();
   await page.getByRole("button", { name: "Refund" }).click();
   await page.getByLabel("Amount").fill("3.10");
   await page.getByRole("button", { name: "Groceries" }).click();
@@ -395,7 +395,7 @@ async function compareIncomeAndSpendings(page: Page) {
  */
 async function addTwoInARow(page: Page) {
   await expect(page.getByText("No entries yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Add spending" }).click();
+  await page.getByRole("link", { name: "Add entry" }).click();
   await expect(page.getByLabel("Amount")).toBeFocused();
   await page.keyboard.type("43,10");
   await page.getByRole("button", { name: "Groceries" }).click();
