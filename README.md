@@ -7,7 +7,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. Backing up the data is still up to you.
+> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. Backing up the data is still up to you.
 
 ## Planned for version 1.0
 
@@ -28,8 +28,8 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.6.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.6.0/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -111,7 +111,7 @@ What someone searches for in the notes is part of the address of the page. The a
 1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.6.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/compose.yaml
    ```
 
 2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
