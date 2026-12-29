@@ -31,13 +31,13 @@ const PAGES = [
   { href: "/members", name: "members" },
 ] as const;
 
-const OWNER_PAGES = [...PAGES, { href: "/log", name: "log" }] as const;
+const PAGES_WITH_LOG = [...PAGES, { href: "/log", name: "log" }] as const;
 
-export function AppHeader({ isOwner }: { isOwner: boolean }) {
+export function AppHeader({ hasLog }: { hasLog: boolean }) {
   const t = useTranslations();
   const current = useLocale();
   const pathname = usePathname();
-  const pages = isOwner ? OWNER_PAGES : PAGES;
+  const pages = hasLog ? PAGES_WITH_LOG : PAGES;
 
   return (
     <header className="border-b">

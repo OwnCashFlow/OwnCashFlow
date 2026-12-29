@@ -101,7 +101,7 @@ class ActionRepository {
             case HOUSEHOLD_SET_UP -> HouseholdValues.class;
             case MEMBER_ADDED, MEMBER_DEACTIVATED, MEMBER_REACTIVATED, MEMBER_PASSWORD_RESET, NAME_CHANGED ->
                     MemberValues.class;
-            case PASSWORD_CHANGED, OWNER_PASSWORD_RESET, SIGNED_IN, SIGNED_OUT ->
+            case LOG_TURNED_ON, LOG_TURNED_OFF, PASSWORD_CHANGED, OWNER_PASSWORD_RESET, SIGNED_IN, SIGNED_OUT ->
                     throw new IllegalStateException(type + " has no values.");
         };
     }

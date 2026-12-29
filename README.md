@@ -68,11 +68,25 @@ The first password of the owner is only in the log of the first start, as descri
 docker compose run --rm backend reset-owner-password
 ```
 
-It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. The log in the app shows that it was reset, but not by whom. Other members aren't affected; the owner resets their passwords in the app.
+It prints the username and the new password, which has to be changed at the next sign-in, and signs the owner out everywhere. If the [log of actions](#log-of-actions) is on, it shows that the password was reset, but not by whom. Other members aren't affected; the owner resets their passwords in the app.
 
 Sign in soon and change it: if Docker on your machine sends the output of containers to the system log, the password is there too.
 
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
+
+### Log of actions
+
+On the page "Log", the owner of the household sees who did what in the app and when: changes to entries, categories, members and accounts, with the old and new values, and sign-ins. Deleted entries stay readable there. The log is on by default.
+
+To turn it off, set `ACTION_LOG=off` in `.env` and run this in the folder with `compose.yaml`:
+
+```sh
+docker compose up --detach --wait
+```
+
+While the log is off, nothing is recorded and the page is hidden. Older actions stay in the database and show again once you set `ACTION_LOG=on`. The log then also shows when it was turned off and on. After changing the setting, run the command above before you [reset the owner's password](#lost-owner-password): the reset already follows the new setting, so it could otherwise be missing from the log without a visible gap. With any other value, the backend doesn't start, and `docker compose logs backend` names the setting.
+
+Nobody can change or delete actions in the app. Whoever has access to the database can, so the log proves nothing against the person who runs the server.
 
 ### Behind a reverse proxy
 

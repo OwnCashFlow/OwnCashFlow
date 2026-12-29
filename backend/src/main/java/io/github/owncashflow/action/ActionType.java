@@ -17,6 +17,9 @@ public enum ActionType {
     MEMBER_DEACTIVATED(ActionKind.HOUSEHOLD),
     MEMBER_REACTIVATED(ActionKind.HOUSEHOLD),
     MEMBER_PASSWORD_RESET(ActionKind.HOUSEHOLD),
+    /** With the setting on the host, so without an actor. */
+    LOG_TURNED_ON(ActionKind.HOUSEHOLD),
+    LOG_TURNED_OFF(ActionKind.HOUSEHOLD),
 
     NAME_CHANGED(ActionKind.ACCOUNTS),
     PASSWORD_CHANGED(ActionKind.ACCOUNTS),

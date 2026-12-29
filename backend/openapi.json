@@ -275,6 +275,16 @@
               }
             },
             "description" : "Bad Request"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not Found"
           }
         },
         "tags" : [ "action-controller" ]
@@ -1578,7 +1588,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "SIGNED_IN", "SIGNED_OUT" ]
+            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "SIGNED_IN", "SIGNED_OUT" ]
           }
         },
         "required" : [ "happenedAt", "id", "type" ]
@@ -2046,6 +2056,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "logEnabled" : {
+            "type" : "boolean"
+          },
           "name" : {
             "type" : "string"
           },
@@ -2054,7 +2067,7 @@
             "enum" : [ "OWNER", "MEMBER" ]
           }
         },
-        "required" : [ "baseCurrency", "id", "name", "role" ]
+        "required" : [ "baseCurrency", "id", "logEnabled", "name", "role" ]
       },
       "HouseholdActionResponse" : {
         "type" : "object",

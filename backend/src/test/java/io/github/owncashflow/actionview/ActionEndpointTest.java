@@ -356,7 +356,7 @@ class ActionEndpointTest {
                 "CATEGORIES",
                 List.of("CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED"),
                 "HOUSEHOLD", List.of("HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED",
-                        "MEMBER_PASSWORD_RESET"),
+                        "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF"),
                 "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET"),
                 "SIGN_INS", List.of("SIGNED_IN", "SIGNED_OUT")).entrySet()) {
             actions("?kind=" + expected.getKey())

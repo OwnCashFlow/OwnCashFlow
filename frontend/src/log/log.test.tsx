@@ -73,6 +73,7 @@ const MEMBERS = [
 ];
 
 let role: string;
+let logEnabled: boolean;
 /** Why the backend refuses the days, if it does. */
 let refusal: string | undefined;
 let answer: { actions: ActionResponse[]; hasMore: boolean };
@@ -86,6 +87,7 @@ beforeEach(async () => {
   ]);
   vi.stubEnv("TZ", "Asia/Tokyo");
   role = "OWNER";
+  logEnabled = true;
   refusal = undefined;
   answer = { actions: [], hasMore: false };
   requests = [];
@@ -103,7 +105,7 @@ beforeEach(async () => {
           ? {
               user: { id: "1", username: "sam", displayName: "Sam" },
               passwordChangeRequired: false,
-              household: { id: "9", name: "Home", baseCurrency: "EUR", role },
+              household: { id: "9", name: "Home", baseCurrency: "EUR", role, logEnabled },
             }
           : request.url === "/api/v1/households/9/members"
             ? MEMBERS
@@ -175,8 +177,12 @@ async function shownChanges(before: EntryValues, after: EntryValues) {
   return labels.map((label, index) => `${label}: ${values[index]}`);
 }
 
-test("a member finds no log, and the backend isn't asked for it", async () => {
-  role = "MEMBER";
+test.each([
+  ["a member", "MEMBER", true],
+  ["the owner, while the log is off,", "OWNER", false],
+])("%s finds no log, and the backend isn't asked for it", async (_, who, on) => {
+  role = who;
+  logEnabled = on;
 
   await expect(renderPage(logPage())).rejects.toThrow("Not found");
   expect(requests).toEqual(["/api/v1/session"]);
@@ -291,6 +297,8 @@ test("the owner sees what was done to categories, members, the household and acc
       },
       { type: "PASSWORD_CHANGED" },
       { type: "OWNER_PASSWORD_RESET", actor: undefined },
+      { type: "LOG_TURNED_ON", actor: undefined },
+      { type: "LOG_TURNED_OFF", actor: undefined },
       { type: "SIGNED_IN" },
       { type: "SIGNED_OUT" },
     ] as const
@@ -315,6 +323,8 @@ test("the owner sees what was done to categories, members, the household and acc
     "Name changed | MemberKimberly → KimUsernamekim",
     "Password changed | ",
     "Owner's password reset00:30Server",
+    "Log turned on00:30Server",
+    "Log turned off00:30Server",
     "Signed in | ",
     "Signed out | ",
   ]);
@@ -335,6 +345,8 @@ test("the owner sees what was done to categories, members, the household and acc
     "Ім’я змінено",
     "Пароль змінено",
     "Пароль власника скинуто",
+    "Журнал увімкнено",
+    "Журнал вимкнено",
     "Вхід у систему",
     "Вихід із системи",
   ]);

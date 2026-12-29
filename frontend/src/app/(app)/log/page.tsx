@@ -9,7 +9,7 @@ import { currentTimeZone } from "@/i18n/time-zone";
 import { TimeZoneCheck } from "@/i18n/time-zone-check";
 import { logFiltersIn, type LogFilterParams } from "@/log/filters";
 import { fetchLog } from "@/log/log";
-import { requireSession } from "@/session/session";
+import { canSeeLog, requireSession } from "@/session/session";
 import { memberChoices } from "../member-choices";
 import { Refusal } from "../refusal";
 import { ActionItem } from "./action-item";
@@ -28,11 +28,11 @@ type Props = {
   searchParams: Promise<LogFilterParams & { limit?: string | string[] }>;
 };
 
-/** Who did what in the household, newest first, as far as it matches the filters in the address. Only for the owner. */
+/** Who did what in the household, newest first, as far as it matches the filters in the address. Only for the owner, while the log is on. */
 export default async function LogPage({ searchParams }: Props) {
   const { household } = await requireSession();
-  // The backend refuses members too. This spares them an error page.
-  if (household.role !== "OWNER") {
+  // The backend refuses too. This spares people an error page.
+  if (!canSeeLog(household)) {
     notFound();
   }
   const params = await searchParams;

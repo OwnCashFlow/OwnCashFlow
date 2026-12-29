@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,6 +63,12 @@ class ResetOwnerPasswordCommandTest {
         assertEquals(List.of("OWNER_PASSWORD_RESET"),
                 database.sql("SELECT type FROM action WHERE household_id = ? AND actor_id IS NULL AND subject_id = ?")
                         .params(household, owner).query(String.class).list());
+        assertFalse(output.getOut().contains("log of actions"), output.getOut());
+
+        before = output.getOut().length();
+        assertEquals(0, run(url, "--ACTION_LOG=off"));
+        assertOwnerWasReset(database, owner, output.getOut().substring(before));
+        assertEquals(1, database.sql("SELECT count(*) FROM action").query(Integer.class).single());
         assertFalse(output.getOut().contains("log of actions"), output.getOut());
 
         // As after an update, before the app has been started.
@@ -125,8 +132,9 @@ class ResetOwnerPasswordCommandTest {
         assertEquals(0, sessions(database, owner));
     }
 
-    private static int run(String url) {
-        return ResetOwnerPasswordCommand.run("--spring.datasource.url=" + url);
+    private static int run(String url, String... properties) {
+        return ResetOwnerPasswordCommand.run(
+                Stream.concat(Stream.of("--spring.datasource.url=" + url), Stream.of(properties)).toArray(String[]::new));
     }
 
     private static UUID addUser(JdbcClient database, String username) {
