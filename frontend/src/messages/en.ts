@@ -24,7 +24,7 @@ export const en = {
     submit: "Sign in",
   },
   home: {
-    addEntry: "Add spending",
+    addEntry: "Add entry",
     lastAdded: "Last added",
     noEntries: "No entries yet.",
     allEntries: "Entries",

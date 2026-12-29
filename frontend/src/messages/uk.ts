@@ -29,7 +29,7 @@ export const uk: Messages = {
     submit: "Увійти",
   },
   home: {
-    addEntry: "Додати витрату",
+    addEntry: "Додати запис",
     lastAdded: "Останні додані",
     noEntries: "Записів ще немає.",
     allEntries: "Записи",
