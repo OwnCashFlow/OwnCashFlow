@@ -62,6 +62,8 @@ if [[ -n "$(compose ps --all --quiet backup)" ]]; then
     echo "Starting the app also started a container for backups." >&2
     exit 1
 fi
+# As in a shared folder, where only the owner of a file may rename it. Makes no difference with rootless Docker.
+chmod +t "$BACKUP_DIR"
 compose run --rm backup now
 backups=$(ls -A "$BACKUP_DIR")
 if [[ ! "$backups" =~ ^manual-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.dump$ ]]; then
