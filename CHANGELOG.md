@@ -3,6 +3,42 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or new settings.
 
+## 0.7.0 (2026-12-29)
+
+Log of actions: the owner of the household sees who did what in the app and when, with the old and new values.
+
+**This update turns the log on.** If you don't want it, download the new `compose.yaml` and set `ACTION_LOG=off` in `.env` **before** you start the new version. With the old `compose.yaml`, the setting has no effect and the log is on.
+
+**Back up the database before this update.** It changes the database, and going back to 0.6.0 without a backup is not supported.
+
+### Added
+
+- A page "Log", only for the owner. It shows changes to entries, categories, the household, members and accounts, and when people sign in and out. Deleted entries stay readable there. Passwords are never recorded
+- Filters in the log by kind of action, member and date
+- A notice about the log, which every member has to confirm once before they go on using the app. The owner gets one too
+- A setting, `ACTION_LOG`, that [turns the log off](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.7.0/README.md#log-of-actions). The log shows when it was turned off and on
+
+### Changed
+
+- The button "Add spending" on the start page is now called "Add entry", because it also leads to refunds and income
+- If an action can't be recorded while the log is on, it isn't carried out either. This includes signing in and out
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone
+- The log begins with this update. Earlier actions can't be shown
+- Actions are kept for good, and nobody can delete them in the app. Whoever has access to the database can change them
+- The log shows accounts, not people. If two people share a device that stays signed in, it can't tell them apart
+- A new member's first sign-in is recorded before they see the notice. So is an entry saved from a form that was open during the update
+- There are no backup instructions yet. If you enter data you want to keep, back up the database yourself
+
+### Upgrading
+
+- **From 0.6.0:** back up the database first, because going back to 0.6.0 is supported only with a backup from before the update. To keep the log on, you need no new `compose.yaml` and no new settings, but [download the new file](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.7.0/README.md#updating) anyway if you may want to turn the log off later. To start with the log off, download it and add `ACTION_LOG=off` to `.env` now. If you set `APP_VERSION` in `.env`, change it to `0.7.0`. Then run `docker compose pull` and `docker compose up --detach --wait`. The database is updated at the start, and all entries are kept. Reload pages that were open during the update.
+- **From 0.5.0, 0.4.0 or 0.3.0:** the same steps. Also read the upgrade notes of 0.6.0 below about the categories for income.
+- **From 0.2.0:** the same steps. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories.
+- **From 0.1.0:** the same steps, but download `compose.yaml` again in any case. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories, and those of 0.2.0 about the first sign-in and HTTPS.
+
 ## 0.6.0 (2026-12-28)
 
 Income: everyone in the household also records income and refunds, sees what is left of the income in a month or year, and finds an old entry by its note.
