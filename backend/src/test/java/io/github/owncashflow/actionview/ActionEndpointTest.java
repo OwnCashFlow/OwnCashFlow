@@ -1,6 +1,7 @@
 package io.github.owncashflow.actionview;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -341,10 +344,77 @@ class ActionEndpointTest {
                 .andExpect(jsonPath("$.actions", hasSize(3)));
     }
 
+    @Test
+    void filtersByKindMemberAndDay() throws Exception {
+        for (ActionType type : ActionType.values()) {
+            record(type.name(), owner, "2026-12-20T12:00:00Z");
+        }
+        for (var expected : Map.of(
+                "ENTRIES_ADDED", List.of("ENTRY_ADDED"),
+                "ENTRIES_CHANGED", List.of("ENTRY_CHANGED"),
+                "ENTRIES_DELETED", List.of("ENTRY_DELETED"),
+                "CATEGORIES",
+                List.of("CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED"),
+                "HOUSEHOLD", List.of("HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED",
+                        "MEMBER_PASSWORD_RESET"),
+                "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET"),
+                "SIGN_INS", List.of("SIGNED_IN", "SIGNED_OUT")).entrySet()) {
+            actions("?kind=" + expected.getKey())
+                    .andExpect(jsonPath("$.actions[*].type", containsInAnyOrder(expected.getValue().toArray())));
+        }
+
+        record("SIGNED_IN", member, "2026-12-21T12:00:00Z");
+        record("PASSWORD_CHANGED", member, "2026-12-22T12:00:00Z");
+        record("SIGNED_OUT", member, "2026-12-23T12:00:00Z");
+        String byMember = "?memberId=" + member.id();
+        actions(byMember).andExpect(
+                jsonPath("$.actions[*].type", contains("SIGNED_OUT", "PASSWORD_CHANGED", "SIGNED_IN")));
+        actions(byMember + "&memberId=" + owner.id()).andExpect(
+                jsonPath("$.actions", hasSize(ActionType.values().length + 3)));
+        actions(byMember + "&kind=SIGN_INS&kind=ENTRIES_ADDED&from=2026-12-22&to=2026-12-23&timeZone=UTC&limit=1")
+                .andExpect(jsonPath("$.hasMore").value(false))
+                .andExpect(jsonPath("$.actions[*].type", contains("SIGNED_OUT")));
+    }
+
+    /** In Kyiv, the clocks went forward on 29 March 2026, so that day had only 23 hours. */
+    @Test
+    void daysStartAndEndInTheTimeZoneOfTheRequest() throws Exception {
+        List<String> times = List.of("2026-03-28T21:59:59.999999Z", "2026-03-28T22:00:00Z",
+                "2026-03-29T03:59:59.999999Z", "2026-03-29T04:00:00Z", "2026-03-29T20:59:59.999999Z",
+                "2026-03-29T21:00:00Z", "2026-03-30T03:59:59.999999Z", "2026-03-30T04:00:00Z");
+        for (String time : times) {
+            record("SIGNED_IN", member, time);
+        }
+
+        expectTimes("?from=2026-03-29&to=2026-03-29&timeZone=Europe/Kyiv", times.subList(1, 5));
+        expectTimes("?from=2026-03-29&to=2026-03-29&timeZone=America/New_York", times.subList(3, 7));
+        expectTimes("?from=2026-03-29&timeZone=Europe/Kyiv", times.subList(1, 8));
+        expectTimes("?to=2026-03-29&timeZone=America/New_York", times.subList(0, 7));
+    }
+
+    private void expectTimes(String query, List<String> expected) throws Exception {
+        actions(query).andExpect(jsonPath("$.actions[*].happenedAt", contains(expected.reversed().toArray())));
+    }
+
+    @Test
+    void theIdOfAMemberOfAnotherHouseholdFindsNothing() throws Exception {
+        TestUser otherOwner = testUsers.addOwner();
+        record("SIGNED_IN", otherOwner, "2026-12-20T12:00:00Z");
+
+        actions("?memberId=" + otherOwner.id())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actions", hasSize(0)));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-1", "100001", "many"})
-    void refusesInvalidLimits(String limit) throws Exception {
-        actions("?limit=" + limit)
+    @ValueSource(strings = {
+            "limit=0", "limit=-1", "limit=100001", "limit=many",
+            "kind=", "kind=ENTRIES", "memberId=", "memberId=1",
+            "from=2026-12-20", "to=2026-12-20", "from=2026-12-20&timeZone=", "from=2026-12-20&timeZone=Nowhere/Else",
+            "timeZone=Nowhere/Else", "from=2026-02-30&timeZone=UTC", "from=1999-12-31&timeZone=UTC",
+            "to=2100-01-01&timeZone=UTC", "from=2026-12-21&to=2026-12-20&timeZone=UTC"})
+    void refusesInvalidParameters(String query) throws Exception {
+        actions("?" + query)
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
@@ -399,6 +469,14 @@ class ActionEndpointTest {
                 throw new IllegalStateException(exception);
             }
         }
+    }
+
+    /** Without values, which the filters don't look at. */
+    private void record(String type, TestUser actor, String happenedAt) {
+        jdbcClient.sql("""
+                        INSERT INTO action (household_id, actor_id, type, happened_at)
+                        SELECT household_id, user_id, ?, ?::timestamptz FROM household_member WHERE user_id = ?
+                        """).params(type, happenedAt, actor.id()).update();
     }
 
     private ResultActions actions(String query) throws Exception {

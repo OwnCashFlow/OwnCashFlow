@@ -9,7 +9,9 @@ import io.github.owncashflow.household.HouseholdValues;
 import io.github.owncashflow.user.MemberValues;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +31,7 @@ class ActionRepository {
     }
 
     /** Newest first. */
-    List<Action> findNewest(UUID householdId, int limit) {
+    List<Action> findNewest(UUID householdId, ActionFilter filter, int limit) {
         return jdbcClient.sql("""
                         SELECT a.id, a.happened_at, a.type, a.actor_id, u.display_name AS actor_name, a.subject_id,
                                a.old_values, a.new_values, e.id IS NOT NULL AS entry_exists
@@ -37,13 +39,41 @@ class ActionRepository {
                         LEFT JOIN app_user u ON u.id = a.actor_id
                         LEFT JOIN entry e ON e.household_id = a.household_id AND e.id = a.subject_id
                         WHERE a.household_id = :householdId
+                        """ + conditions(filter) + """
                         ORDER BY a.happened_at DESC, a.id DESC
                         LIMIT :limit
                         """)
                 .param("householdId", householdId)
+                .param("types", filter.types().stream().map(ActionType::name).toList())
+                .param("memberIds", filter.memberIds())
+                .param("start", inDatabase(filter.start()))
+                .param("end", inDatabase(filter.end()))
                 .param("limit", limit)
                 .query(this::action)
                 .list();
+    }
+
+    /** Only the groups in use, because SQL has no empty list. The values stay parameters. */
+    private static String conditions(ActionFilter filter) {
+        String conditions = "";
+        if (!filter.types().isEmpty()) {
+            conditions += "AND a.type IN (:types)\n";
+        }
+        if (!filter.memberIds().isEmpty()) {
+            conditions += "AND a.actor_id IN (:memberIds)\n";
+        }
+        if (filter.start() != null) {
+            conditions += "AND a.happened_at >= :start\n";
+        }
+        if (filter.end() != null) {
+            conditions += "AND a.happened_at < :end\n";
+        }
+        return conditions;
+    }
+
+    /** The driver doesn't take an Instant. */
+    private static @Nullable OffsetDateTime inDatabase(@Nullable Instant time) {
+        return time == null ? null : time.atOffset(ZoneOffset.UTC);
     }
 
     private Action action(ResultSet row, int rowNumber) throws SQLException {

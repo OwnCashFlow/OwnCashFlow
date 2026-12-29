@@ -95,6 +95,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
 
   expect((await member.goto("/log"))?.status()).toBe(404);
   await findDeletedInLog(owner, browser);
+  await filterLog(owner);
 });
 
 /** The backend logs it once, at the first start. scripts/e2e reads it there. */
@@ -819,6 +820,45 @@ async function findDeletedInLog(page: Page, browser: Browser) {
   await pageInNepal.goto("/log");
   await expect(pageInNepal.getByRole("listitem").nth(1)).toContainText(time);
   await nepal.close();
+}
+
+/** Only the whole app proves that the backend understands the filters, and that they survive Back and reloading. */
+async function filterLog(page: Page) {
+  const actions = page.getByRole("listitem");
+  const all = await actions.count();
+  await page.getByRole("button", { name: "Filters" }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
+  await filters.getByRole("button", { name: "Entries deleted" }).click();
+  await filters.getByRole("button", { name: "Robin" }).click();
+  await filters.getByLabel("From").fill("2026-01-01");
+  await filters.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(
+    /\/log\?kind=entries-deleted&member=[\w-]{36}&from=2026-01-01$/,
+  );
+  await expect(actions.first()).toHaveText(/^Spending deleted/);
+  await expect(actions.filter({ hasNotText: "Spending deleted" })).toHaveCount(0);
+  await page.reload();
+  await expect(actions.first()).toHaveText(/^Spending deleted/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(actions).toHaveCount(all);
+
+  // On a PC, quick clicks all count, and the fields follow the address.
+  const phone = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const panel = page.getByRole("complementary", { name: "Filters" });
+  await panel.getByLabel("To").fill("2000-01-01");
+  await panel.getByRole("button", { name: "Accounts" }).click();
+  await panel.getByRole("button", { name: "Sign-ins" }).click();
+  await expect(page).toHaveURL(/\/log\?kind=accounts&kind=sign-ins&to=2000-01-01$/);
+  await expect(page.getByText("No actions match the filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(panel.getByLabel("To")).toHaveValue("");
+  await page.goBack();
+  await expect(panel.getByLabel("To")).toHaveValue("2000-01-01");
+  await expect(panel.getByRole("button", { name: "Accounts", pressed: true })).toBeVisible();
+  await page.setViewportSize(phone);
 }
 
 async function openFromMenu(page: Page, name: string) {

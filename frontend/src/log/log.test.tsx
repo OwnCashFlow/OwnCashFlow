@@ -1,12 +1,22 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { startTransition } from "react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ActionResponse, EntryValues } from "@/api/generated";
 import LogPage from "@/app/(app)/log/page";
 import { rememberTimeZone } from "@/i18n/actions";
+import type { LogFilterParams } from "@/log/filters";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
 
-const { cookieStore } = vi.hoisted(() => ({
+const { push, replace, cookieStore } = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
   cookieStore: { values: new Map<string, string>(), set: vi.fn() },
 }));
 
@@ -28,6 +38,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("Not found");
   },
+  useRouter: () => ({ push, replace }),
 }));
 
 const LUNCH: EntryValues = {
@@ -53,7 +64,17 @@ const PIZZA: EntryValues = {
   note: null,
 };
 
+const SAM = "00000000-0000-7000-8000-000000000001";
+const ALEX = "00000000-0000-7000-8000-000000000002";
+const MEMBERS = [
+  { userId: SAM, displayName: "Sam", username: "sam", role: "OWNER", active: true },
+  { userId: ALEX, displayName: "Alex", username: "alex", role: "MEMBER", active: false },
+  { userId: "00000000-0000-7000-8000-000000000003", displayName: "Kim", username: "kim", role: "MEMBER", active: true },
+];
+
 let role: string;
+/** Why the backend refuses the days, if it does. */
+let refusal: string | undefined;
 let answer: { actions: ActionResponse[]; hasMore: boolean };
 /** The addresses the backend was asked for. */
 let requests: string[];
@@ -65,10 +86,16 @@ beforeEach(async () => {
   ]);
   vi.stubEnv("TZ", "Asia/Tokyo");
   role = "OWNER";
+  refusal = undefined;
   answer = { actions: [], hasMore: false };
   requests = [];
   await startBackend((request, response) => {
     requests.push(request.url ?? "");
+    if (refusal && request.url?.includes("/actions?")) {
+      response.writeHead(400, { "Content-Type": "application/problem+json" });
+      response.end(JSON.stringify({ status: 400, detail: refusal }));
+      return;
+    }
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(
       JSON.stringify(
@@ -78,7 +105,9 @@ beforeEach(async () => {
               passwordChangeRequired: false,
               household: { id: "9", name: "Home", baseCurrency: "EUR", role },
             }
-          : answer,
+          : request.url === "/api/v1/households/9/members"
+            ? MEMBERS
+            : answer,
       ),
     );
   });
@@ -87,12 +116,32 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup();
   vi.unstubAllEnvs();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   await stopBackend();
 });
 
-function logPage(limit?: string) {
-  return () => LogPage({ searchParams: Promise.resolve({ limit }) });
+function logPage(params: LogFilterParams & { limit?: string } = {}) {
+  return () => LogPage({ searchParams: Promise.resolve(params) });
+}
+
+/** The last button with the name, which is that of an open dialog. */
+function tap(name: string) {
+  fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
+}
+
+/** The names of the pressed buttons, and the days in the fields. */
+function shownFilters() {
+  const pressed = screen
+    .queryAllByRole("button", { pressed: true })
+    .map(({ textContent }) => textContent);
+  const days = ["From", "To"].map(
+    (label) => screen.getByLabelText<HTMLInputElement>(label).value,
+  );
+  return [...pressed, ...days];
+}
+
+function typeDay(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 /** By Sam, and the entry still exists unless it was deleted. */
@@ -304,18 +353,148 @@ test("the log is also in Ukrainian", async () => {
 });
 
 test("the list grows by 200, up to what the backend sends at once", async () => {
-  answer.hasMore = true;
-  await renderPage(logPage("400"));
+  answer = { actions: [action("ENTRY_DELETED", LUNCH)], hasMore: true };
+  await renderPage(logPage({ limit: "400" }));
   const more = screen.getByRole("link", { name: "Show more" });
   expect(more.getAttribute("href")).toBe("/log?limit=600");
   expect(requests).toContain("/api/v1/households/9/actions?limit=400");
   cleanup();
 
-  answer.hasMore = false;
-  await renderPage(logPage("200000"));
+  answer = { actions: [], hasMore: false };
+  await renderPage(logPage({ limit: "200000" }));
   expect(screen.queryByRole("link")).toBeNull();
   expect(screen.getByText("Nothing recorded yet.")).toBeDefined();
   expect(requests).toContain("/api/v1/households/9/actions?limit=100000");
+});
+
+test("the filters of the address apply to the log, in the time zone of the browser, and stay with a longer list", async () => {
+  answer = { actions: [action("ENTRY_ADDED", undefined, LUNCH)], hasMore: true };
+  await renderPage(
+    logPage({
+      kind: ["sign-ins", "entries-deleted", "nonsense"],
+      member: [ALEX, "nonsense"],
+      from: "2026-12-01",
+      to: "2026-02-30",
+    }),
+  );
+  expect(requests).toContain(
+    `/api/v1/households/9/actions?kind=ENTRIES_DELETED&kind=SIGN_INS&memberId=${ALEX}&from=2026-12-01&timeZone=Asia%2FTokyo&limit=200`,
+  );
+  expect(shownFilters()).toEqual([
+    "Entries deleted",
+    "Sign-ins",
+    "Alex",
+    "2026-12-01",
+    "",
+  ]);
+  expect(
+    screen.getByText("Entries deleted, Sign-ins · Alex · from 1 Dec 2026"),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("link", { name: "Show more" }).getAttribute("href"),
+  ).toBe(
+    `/log?limit=400&kind=entries-deleted&kind=sign-ins&member=${ALEX}&from=2026-12-01`,
+  );
+});
+
+test("beside the log, each click applies at once, also with typed days, and builds on clicks still loading", async () => {
+  let arrive = () => {};
+  const results = new Promise<void>((resolve) => (arrive = resolve));
+  // Like the real one, it keeps the transition open until the results arrive.
+  replace.mockImplementation(() => startTransition(() => results));
+  await renderPage(logPage());
+  // The owner comes first, and inactive members last.
+  expect(
+    screen.getAllByRole("button", { pressed: false }).map(textOf),
+  ).toEqual([
+    "Entries added",
+    "Entries changed",
+    "Entries deleted",
+    "Categories",
+    "Household and members",
+    "Accounts",
+    "Sign-ins",
+    "Sam",
+    "Kim",
+    "Alex",
+  ]);
+
+  tap("Sign-ins");
+  await waitFor(() => expect(shownFilters()).toEqual(["Sign-ins", "", ""]));
+  tap("Accounts");
+  await waitFor(() =>
+    expect(shownFilters()).toEqual(["Accounts", "Sign-ins", "", ""]),
+  );
+  typeDay("From", "2026-12-01");
+  tap("Alex");
+  await waitFor(() =>
+    expect(shownFilters()).toEqual(["Accounts", "Sign-ins", "Alex", "2026-12-01", ""]),
+  );
+  typeDay("To", "2026-12-24");
+  tap("Show");
+  // A year of which only the first digits are typed.
+  typeDay("To", "0202-12-24");
+  tap("Alex");
+  tap("Clear");
+  await waitFor(() => expect(shownFilters()).toEqual(["", ""]));
+  const kinds = "kind=accounts&kind=sign-ins";
+  expect(replace.mock.calls.map(([path]) => path)).toEqual([
+    "/log?kind=sign-ins",
+    `/log?${kinds}`,
+    `/log?${kinds}&member=${ALEX}&from=2026-12-01`,
+    `/log?${kinds}&member=${ALEX}&from=2026-12-01&to=2026-12-24`,
+    `/log?${kinds}&from=2026-12-01&to=2026-12-24`,
+    "/log",
+  ]);
+  expect(push).not.toHaveBeenCalled();
+  arrive();
+});
+
+test("on a phone, the dialog starts with the filters of the address and applies all at once", async () => {
+  const unknown = "00000000-0000-7000-8000-0000000000ff";
+  await renderPage(
+    logPage({ kind: "categories", member: unknown, to: "2026-12-24" }),
+  );
+  expect(
+    screen.getByText("Categories · Unknown member · until 24 Dec 2026"),
+  ).toBeDefined();
+  tap("Filters");
+  // The dialog hides the rest of the page.
+  expect(
+    screen.getAllByRole("button", { pressed: true }).map(textOf),
+  ).toEqual(["Categories"]);
+  const dayIn = (label: string) =>
+    within(screen.getByRole("dialog")).getByLabelText<HTMLInputElement>(label);
+  expect(dayIn("To").value).toBe("2026-12-24");
+  fireEvent.change(dayIn("From"), { target: { value: "2026-12-20" } });
+  tap("Sam");
+  tap("Apply");
+  expect(push.mock.lastCall?.[0]).toBe(
+    `/log?kind=categories&member=${SAM}&from=2026-12-20&to=2026-12-24`,
+  );
+
+  tap("Filters");
+  fireEvent.change(dayIn("From"), { target: { value: "2026-12-20" } });
+  tap("Clear");
+  expect(dayIn("From").value).toBe("");
+  expect(dayIn("To").value).toBe("");
+  tap("Apply");
+  expect(push.mock.lastCall?.[0]).toBe("/log");
+  expect(push).toHaveBeenCalledTimes(2);
+  expect(replace).not.toHaveBeenCalled();
+});
+
+test("without results, the page offers to clear the filters, and says why the backend refuses days", async () => {
+  await renderPage(logPage({ kind: "accounts" }));
+  expect(screen.getByText("No actions match the filters.")).toBeDefined();
+  tap("Clear filters");
+  expect(push.mock.lastCall?.[0]).toBe("/log");
+  cleanup();
+
+  refusal = "The end of the range must not be before its start.";
+  await renderPage(logPage({ from: "2026-12-20", to: "2026-12-10" }));
+  expect(screen.getByRole("alert").textContent).toBe(refusal);
+  expect(shownFilters()).toEqual(["2026-12-20", "2026-12-10"]);
 });
 
 test("the time zone of the browser is kept when the page was made with another one", async () => {

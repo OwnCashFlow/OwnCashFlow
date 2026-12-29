@@ -4,12 +4,10 @@ import {
   createContext,
   startTransition,
   useContext,
-  useOptimistic,
-  useTransition,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import { withFilters, type Filters } from "@/entries/filters";
+import { useFollowedAddress } from "./use-followed-address";
 
 type ChosenFilters = {
   /** Those of the last click while its results load, and otherwise those of the address. */
@@ -29,13 +27,6 @@ type ChosenFilters = {
 
 const Context = createContext<ChosenFilters | undefined>(undefined);
 
-type Address = {
-  path: string;
-  filters: Filters;
-  /** Whether what is still loading adds a step for Back. */
-  isNewStep?: boolean;
-};
-
 type Props = {
   /** The address of the page without filters. */
   path: string;
@@ -46,21 +37,10 @@ type Props = {
 
 /** Lets everything that changes the address know about clicks before their results arrive, so that none is lost. */
 export function ChosenFiltersProvider({ path, filters, children }: Props) {
-  const router = useRouter();
-  const [address, setAddress] = useOptimistic<Address>({ path, filters });
-  const [isLoading, startLoading] = useTransition();
-
-  function load(
-    next: { path: string; filters: Filters },
-    history: "replace" | "push" = "replace",
-  ) {
-    // A click takes the place of one that is still loading, so it has to add the step of that one.
-    const isNewStep = history === "push" || address.isNewStep;
-    startLoading(() => {
-      setAddress({ ...next, isNewStep });
-      router[isNewStep ? "push" : "replace"](withFilters(next.path, next.filters), { scroll: false });
-    });
-  }
+  const { address, isLoading, load, follow } = useFollowedAddress(
+    { path, filters },
+    (next) => withFilters(next.path, next.filters),
+  );
 
   function changePath(nextPath: string) {
     const next = { path: nextPath, filters: address.filters };
@@ -70,7 +50,7 @@ export function ChosenFiltersProvider({ path, filters, children }: Props) {
       return;
     }
     startTransition(() => {
-      setAddress(next);
+      follow(next);
       window.history.replaceState(
         null,
         "",

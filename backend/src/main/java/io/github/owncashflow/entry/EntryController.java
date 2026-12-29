@@ -12,11 +12,11 @@ import io.github.owncashflow.entry.EntryService.EntryNotFoundException;
 import io.github.owncashflow.entry.EntrySummary.Interval;
 import io.github.owncashflow.entry.EntrySummary.KindSummary;
 import io.github.owncashflow.input.InvalidInputException;
+import io.github.owncashflow.input.Parameters;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -67,7 +67,7 @@ class EntryController {
             @RequestParam(required = false) @Nullable Integer limit,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
-        refuseEmptyParameters(request);
+        Parameters.refuseEmpty(request);
         EntryFilter filter = EntryFilter.of(from, to, kind, categoryId, withoutCategory, memberId, note);
         return entryService.matching(household.householdId(), filter, limit).stream()
                 .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
@@ -90,7 +90,7 @@ class EntryController {
             @RequestParam(required = false) @Nullable String note,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
-        refuseEmptyParameters(request);
+        Parameters.refuseEmpty(request);
         if (interval != null && from == null && to == null) {
             // The answer would have a hundred years of periods.
             throw new InvalidInputException("An interval needs both dates.");
@@ -109,17 +109,10 @@ class EntryController {
             @RequestParam(defaultValue = "") List<UUID> memberId,
             HttpServletRequest request,
             @RequestAttribute Membership household) {
-        refuseEmptyParameters(request);
+        Parameters.refuseEmpty(request);
         EntryFilter filter = EntryFilter.of(null, null, kind, categoryId, withoutCategory, memberId, null);
         return ByMonthResponse.of(
                 entryService.byMonth(household.householdId(), filter), household.baseCurrency());
-    }
-
-    /** Spring treats them as missing, so an empty filter would return everything. */
-    private static void refuseEmptyParameters(HttpServletRequest request) {
-        if (request.getParameterMap().values().stream().flatMap(Arrays::stream).anyMatch(String::isBlank)) {
-            throw new InvalidInputException("A parameter must not be empty. Leave it out instead.");
-        }
     }
 
     @GetMapping("/recent")

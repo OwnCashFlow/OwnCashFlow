@@ -1,28 +1,38 @@
 package io.github.owncashflow.action;
 
-/** What the log can contain. The names are stored, so they must not change. */
+/** What the log can contain. The names are stored, so they must not change. The kind isn't stored. */
 public enum ActionType {
 
-    ENTRY_ADDED,
-    ENTRY_CHANGED,
-    ENTRY_DELETED,
+    ENTRY_ADDED(ActionKind.ENTRIES_ADDED),
+    ENTRY_CHANGED(ActionKind.ENTRIES_CHANGED),
+    ENTRY_DELETED(ActionKind.ENTRIES_DELETED),
 
-    CATEGORY_ADDED,
-    CATEGORY_RENAMED,
-    CATEGORY_ARCHIVED,
-    CATEGORY_RESTORED,
+    CATEGORY_ADDED(ActionKind.CATEGORIES),
+    CATEGORY_RENAMED(ActionKind.CATEGORIES),
+    CATEGORY_ARCHIVED(ActionKind.CATEGORIES),
+    CATEGORY_RESTORED(ActionKind.CATEGORIES),
 
-    HOUSEHOLD_SET_UP,
-    MEMBER_ADDED,
-    MEMBER_DEACTIVATED,
-    MEMBER_REACTIVATED,
-    MEMBER_PASSWORD_RESET,
+    HOUSEHOLD_SET_UP(ActionKind.HOUSEHOLD),
+    MEMBER_ADDED(ActionKind.HOUSEHOLD),
+    MEMBER_DEACTIVATED(ActionKind.HOUSEHOLD),
+    MEMBER_REACTIVATED(ActionKind.HOUSEHOLD),
+    MEMBER_PASSWORD_RESET(ActionKind.HOUSEHOLD),
 
-    NAME_CHANGED,
-    PASSWORD_CHANGED,
+    NAME_CHANGED(ActionKind.ACCOUNTS),
+    PASSWORD_CHANGED(ActionKind.ACCOUNTS),
     /** By the command on the host, so without an actor. */
-    OWNER_PASSWORD_RESET,
+    OWNER_PASSWORD_RESET(ActionKind.ACCOUNTS),
 
-    SIGNED_IN,
-    SIGNED_OUT
+    SIGNED_IN(ActionKind.SIGN_INS),
+    SIGNED_OUT(ActionKind.SIGN_INS);
+
+    private final ActionKind kind;
+
+    ActionType(ActionKind kind) {
+        this.kind = kind;
+    }
+
+    public ActionKind kind() {
+        return kind;
+    }
 }

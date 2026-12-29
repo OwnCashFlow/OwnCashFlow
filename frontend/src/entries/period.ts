@@ -137,7 +137,7 @@ function move(period: Period, count: number): Period | undefined {
 }
 
 /** A day that exists, in any year of four digits. */
-function isDate(text: unknown): text is string {
+export function isDate(text: unknown): text is string {
   if (typeof text !== "string" || !/^\d{4}-\d\d-\d\d$/.test(text)) {
     return false;
   }

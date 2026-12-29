@@ -2,6 +2,7 @@ package io.github.owncashflow.actionview;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.github.owncashflow.action.ActionKind;
 import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.action.ActionValues;
 import io.github.owncashflow.actionview.Action.Actor;
@@ -9,12 +10,17 @@ import io.github.owncashflow.category.CategoryValues;
 import io.github.owncashflow.entry.EntryValues;
 import io.github.owncashflow.household.HouseholdValues;
 import io.github.owncashflow.input.InvalidInputException;
+import io.github.owncashflow.input.Parameters;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.MemberValues;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -38,14 +44,28 @@ class ActionController {
         this.actionRepository = actionRepository;
     }
 
-    /** Newest first. The limit is 1 to 100,000. */
+    /**
+     * Newest first. An action must match the kinds, the members who acted and the days, and any value matches within
+     * each of them. Both days are included and one alone is allowed, but they need a time zone, such as Europe/Kyiv.
+     * The limit is 1 to 100,000.
+     */
     @GetMapping
-    ActionsResponse actions(@RequestParam(defaultValue = "200") int limit, @RequestAttribute Membership household) {
+    ActionsResponse actions(
+            @RequestParam(defaultValue = "") List<ActionKind> kind,
+            @RequestParam(defaultValue = "") List<UUID> memberId,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate to,
+            @RequestParam(required = false) @Nullable String timeZone,
+            @RequestParam(defaultValue = "200") int limit,
+            HttpServletRequest request,
+            @RequestAttribute Membership household) {
+        Parameters.refuseEmpty(request);
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new InvalidInputException("The limit must be between 1 and 100000.");
         }
+        ActionFilter filter = ActionFilter.of(kind, memberId, from, to, timeZone);
         // One more than asked for shows whether there are more.
-        List<Action> actions = actionRepository.findNewest(household.householdId(), limit + 1);
+        List<Action> actions = actionRepository.findNewest(household.householdId(), filter, limit + 1);
         return new ActionsResponse(
                 actions.size() > limit, actions.stream().limit(limit).map(ActionResponse::of).toList());
     }

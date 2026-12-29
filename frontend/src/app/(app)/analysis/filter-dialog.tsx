@@ -1,18 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { withFilters } from "@/entries/filters";
 import { useChosenFilters } from "../chosen-filters";
+import { FilterDialogFrame } from "../filter-dialog-frame";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
@@ -21,65 +12,17 @@ type Props = {
 
 /** Below the width of a PC: a button that opens a dialog to choose the filters. Applying puts them in the address, where the page reads them. */
 export function FilterDialog({ choices }: Props) {
-  const t = useTranslations();
   const { chosen: filters, path, choose } = useChosenFilters();
-  const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(filters);
-  const address = withFilters(path, filters);
-  const [lastAddress, setLastAddress] = useState(address);
-
-  if (address !== lastAddress) {
-    // Back can change the address behind the open dialog, whose choices belong to the one before.
-    setLastAddress(address);
-    setOpen(false);
-  }
-
-  function apply() {
-    setOpen(false);
-    choose(offeredOnly(choices, chosen), "push");
-  }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (nextOpen) {
-          // The address may have changed, and choices that were not applied are forgotten.
-          setChosen(filters);
-        }
-        setOpen(nextOpen);
-      }}
+    <FilterDialogFrame
+      address={withFilters(path, filters)}
+      onOpen={() => setChosen(filters)}
+      onClear={() => setChosen({ ...chosen, categories: [], members: [] })}
+      onApply={() => choose(offeredOnly(choices, chosen), "push")}
     >
-      <DialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="lg"
-            className="self-start lg:hidden"
-          />
-        }
-      >
-        {t("filters.title")}
-      </DialogTrigger>
-      {/* Only the choices scroll, so that the buttons stay in reach. */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]">
-        <DialogHeader>
-          <DialogTitle>{t("filters.title")}</DialogTitle>
-        </DialogHeader>
-        <FilterFields choices={choices} chosen={chosen} onChange={setChosen} />
-        <DialogFooter className="flex-row justify-between sm:justify-between">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => setChosen({ ...chosen, categories: [], members: [] })}
-          >
-            {t("filters.clear")}
-          </Button>
-          <Button size="lg" onClick={apply}>
-            {t("filters.apply")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FilterFields choices={choices} chosen={chosen} onChange={setChosen} />
+    </FilterDialogFrame>
   );
 }
