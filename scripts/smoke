@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
-# the schema version, that the icons load, that the owner's password can be reset and that the backend gets the
-# setting of the log of actions, and removes everything again. Doesn't touch a running instance.
+# the schema version, that the icons load, that the owner's password can be reset, that the backend gets the
+# setting of the log of actions and that a backup can be made, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -53,6 +53,52 @@ echo "==> Refusing a wrong setting of the log of actions"
 if result=$(ACTION_LOG=wrong compose run --rm backend reset-owner-password 2>&1) ||
     ! grep -q "Invalid value 'wrong' for configuration property 'ACTION_LOG'" <<<"$result"; then
     echo "The backend does not refuse the setting:" >&2
+    printf '%s\n' "$result" >&2
+    exit 1
+fi
+
+echo "==> Making a backup"
+if [[ -n "$(compose ps --all --quiet backup)" ]]; then
+    echo "Starting the app also started a container for backups." >&2
+    exit 1
+fi
+compose run --rm backup now
+backups=$(ls -A "$BACKUP_DIR")
+if [[ ! "$backups" =~ ^manual-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.dump$ ]]; then
+    echo "Expected one backup in the folder, found: ${backups:-none}" >&2
+    exit 1
+fi
+rights=$(stat -c '%a %u' "$BACKUP_DIR/$backups")
+if [[ "$rights" != "600 $(id -u)" ]]; then
+    echo "The backup has the rights and owner '$rights' instead of '600 $(id -u)'." >&2
+    exit 1
+fi
+
+# A new table must get into the backup, and a renamed session table must stay out of it.
+tables=$(compose exec -T database psql --username owncashflow --dbname owncashflow --tuples-only --no-align \
+    --command "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '%session%'" | sort)
+saved=$(compose exec -T database pg_restore --list <"$BACKUP_DIR/$backups" |
+    sed -nE 's/^.* TABLE DATA public ([^ ]+) .*$/\1/p' | sort)
+if [[ -z "$tables" || "$saved" != "$tables" ]]; then
+    printf 'The backup has the data of these tables:\n%s\ninstead of these:\n%s\n' "$saved" "$tables" >&2
+    exit 1
+fi
+
+echo "==> Leaving no file after a failed backup"
+if result=$(compose run --rm -e PGPASSWORD=wrong backup now 2>&1) ||
+    ! grep -q '^No backup was made' <<<"$result" || [[ "$(ls -A "$BACKUP_DIR")" != "$backups" ]]; then
+    echo "The failed backup does not fail cleanly:" >&2
+    printf '%s\n' "$result" >&2
+    ls -lA "$BACKUP_DIR" >&2
+    exit 1
+fi
+
+echo "==> Naming the missing backup.sh"
+# As for someone who downloaded only compose.yaml. The copy is in the temporary folder, so it is removed with it.
+cp deploy/compose.yaml "$BACKUP_DIR"
+if result=$(docker compose --project-name "$project" --env-file /dev/null --file "$BACKUP_DIR/compose.yaml" \
+    run --rm --no-deps backup now 2>&1) || ! grep -q 'does not exist: .*/backup\.sh' <<<"$result"; then
+    echo "The command does not name the missing file:" >&2
     printf '%s\n' "$result" >&2
     exit 1
 fi

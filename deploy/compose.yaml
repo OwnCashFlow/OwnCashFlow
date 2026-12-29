@@ -75,6 +75,42 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # Runs only when called: docker compose run --rm backup now
+  backup:
+    # The same version as the database, because pg_dump can't read a newer one.
+    image: postgres:18.7-alpine3.25
+    scale: 0
+    depends_on:
+      database:
+        condition: service_healthy
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: database
+      PGUSER: owncashflow
+      PGDATABASE: owncashflow
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - type: bind
+        source: ./backup.sh
+        target: /backup.sh
+        read_only: true
+        bind:
+          # Without the script, fail instead of creating an empty folder with its name.
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_DIR:-./backups}
+        target: /backups
+    networks:
+      - database
+    cap_drop:
+      - ALL
+    cap_add:
+      # Root may write to a folder that belongs to someone else, and give that person the files.
+      - DAC_OVERRIDE
+      - CHOWN
+    security_opt:
+      - no-new-privileges
+
 networks:
   # Keeps the database away from the frontend and from other networks.
   database:

@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] `deploy/backup.sh` with `now`, and the service `backup` in `deploy/compose.yaml`
-- [ ] `scripts/smoke` makes a backup in a temporary folder and tries the failures
+- [x] `deploy/backup.sh` with `now`, and the service `backup` in `deploy/compose.yaml`
+- [x] `scripts/smoke` makes a backup in a temporary folder and tries the failures
 - [ ] `.env.example`, README and the other documents
 - [ ] `/code-review`, PR description
 
 ## Next step
 
-Write the script and the service.
+Describe it in `.env.example`, the README and the other documents.
 
 ## Notes for the next session
 
