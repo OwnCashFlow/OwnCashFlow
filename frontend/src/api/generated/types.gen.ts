@@ -404,6 +404,11 @@ export type ActionsData = {
         householdId: string;
     };
     query?: {
+        kind?: Array<'ENTRIES_ADDED' | 'ENTRIES_CHANGED' | 'ENTRIES_DELETED' | 'CATEGORIES' | 'HOUSEHOLD' | 'ACCOUNTS' | 'SIGN_INS'>;
+        memberId?: Array<string>;
+        from?: string | null;
+        to?: string | null;
+        timeZone?: string | null;
         limit?: number;
     };
     url: '/api/v1/households/{householdId}/actions';

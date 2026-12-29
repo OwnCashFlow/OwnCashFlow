@@ -1,9 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import type { Filters } from "@/entries/filters";
 import { useChosenFilters } from "../chosen-filters";
+import { FilterPanelFrame } from "../filter-panel-frame";
 import { FilterFields, offeredOnly, type FilterChoices } from "./filter-fields";
 
 type Props = {
@@ -12,7 +11,6 @@ type Props = {
 
 /** The filters beside the results on a PC. Each click puts them in the address at once, where the page reads them. */
 export function FilterPanel({ choices }: Props) {
-  const t = useTranslations("filters");
   const { chosen, choose } = useChosenFilters();
 
   function apply(clicked: Filters) {
@@ -20,21 +18,10 @@ export function FilterPanel({ choices }: Props) {
   }
 
   return (
-    // Stays in view while the results scroll. If it is higher than the window, only the choices scroll,
-    // so that the button stays in reach.
-    <aside
-      aria-label={t("title")}
-      className="sticky top-0 hidden max-h-dvh w-60 shrink-0 flex-col gap-6 self-start py-8 lg:flex"
+    <FilterPanelFrame
+      onClear={() => apply({ ...chosen, categories: [], members: [] })}
     >
       <FilterFields choices={choices} chosen={chosen} onChange={apply} />
-      <Button
-        variant="outline"
-        size="lg"
-        className="self-start"
-        onClick={() => apply({ ...chosen, categories: [], members: [] })}
-      >
-        {t("clear")}
-      </Button>
-    </aside>
+    </FilterPanelFrame>
   );
 }

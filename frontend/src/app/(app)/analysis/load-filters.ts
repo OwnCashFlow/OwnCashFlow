@@ -5,6 +5,7 @@ import { filterPairs, NO_CATEGORY, type Filters } from "@/entries/filters";
 import { fetchMembers } from "@/household/members";
 import type { Language } from "@/i18n/language";
 import { filterNames } from "../filter-names";
+import { memberChoices } from "../member-choices";
 import { offeredOnly, type FilterChoices } from "./filter-fields";
 
 type LoadedFilters = {
@@ -30,7 +31,7 @@ export async function loadFilters(
     fetchMembers(householdId, language),
     getTranslations("entries"),
   ]);
-  // Old entries can have archived categories and inactive members.
+  // Old entries can have archived categories.
   function categoriesOf(kind: CategoryKind) {
     const offered = categories.filter((category) => category.kind === kind);
     return [
@@ -45,10 +46,7 @@ export async function loadFilters(
       SPENDING: categoriesOf("SPENDING"),
       INCOME: categoriesOf("INCOME"),
     },
-    members: [
-      ...members.filter(({ active }) => active),
-      ...members.filter(({ active }) => !active),
-    ].map(({ userId, displayName }) => ({ id: userId, name: displayName })),
+    members: memberChoices(members),
   };
   return {
     choices,
