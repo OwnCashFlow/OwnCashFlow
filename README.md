@@ -84,7 +84,7 @@ To turn it off, set `ACTION_LOG=off` in `.env` and run this in the folder with `
 docker compose up --detach --wait
 ```
 
-While the log is off, nothing is recorded and the page is hidden. Older actions stay in the database and show again once you set `ACTION_LOG=on`. The log then also shows when it was turned off and on. With any other value, the backend doesn't start, and `docker compose logs backend` names the setting.
+While the log is off, nothing is recorded and the page is hidden. Older actions stay in the database and show again once you set `ACTION_LOG=on`. The log then also shows when it was turned off and on. After changing the setting, run the command above before you [reset the owner's password](#lost-owner-password): the reset already follows the new setting, so it could otherwise be missing from the log without a visible gap. With any other value, the backend doesn't start, and `docker compose logs backend` names the setting.
 
 Nobody can change or delete actions in the app. Whoever has access to the database can, so the log proves nothing against the person who runs the server.
 
