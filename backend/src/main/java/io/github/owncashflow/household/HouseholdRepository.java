@@ -72,4 +72,15 @@ class HouseholdRepository {
                 .param("role", role.name())
                 .update();
     }
+
+    /** The member has read that the owner sees the log of actions. */
+    void confirmLogNotice(UUID householdId, UUID userId) {
+        jdbcClient.sql("""
+                        UPDATE household_member SET log_notice_confirmed = TRUE
+                        WHERE household_id = :householdId AND user_id = :userId
+                        """)
+                .param("householdId", householdId)
+                .param("userId", userId)
+                .update();
+    }
 }

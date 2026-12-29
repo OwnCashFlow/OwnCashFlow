@@ -124,7 +124,8 @@ public class UserRepository {
     public Optional<CurrentUser> findActive(UUID id) {
         return jdbcClient.sql("""
                         SELECT u.id, u.username, u.display_name, u.password_change_required,
-                               h.id AS household_id, h.name AS household_name, h.base_currency, m.role
+                               h.id AS household_id, h.name AS household_name, h.base_currency, m.role,
+                               m.log_notice_confirmed
                         FROM app_user u
                         LEFT JOIN household_member m ON m.user_id = u.id
                         LEFT JOIN household h ON h.id = m.household_id
@@ -149,7 +150,8 @@ public class UserRepository {
                 householdId,
                 row.getString("household_name"),
                 row.getString("base_currency"),
-                Role.valueOf(row.getString("role")));
+                Role.valueOf(row.getString("role")),
+                row.getBoolean("log_notice_confirmed"));
     }
 
     public record Credentials(UUID id, String passwordHash) {

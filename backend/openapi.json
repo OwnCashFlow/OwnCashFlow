@@ -1115,6 +1115,26 @@
         "tags" : [ "exchange-rate-controller" ]
       }
     },
+    "/api/v1/households/{householdId}/log-notice" : {
+      "put" : {
+        "operationId" : "confirmLogNotice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "log-notice-controller" ]
+      }
+    },
     "/api/v1/households/{householdId}/members" : {
       "get" : {
         "operationId" : "members",
@@ -2059,6 +2079,9 @@
           "logEnabled" : {
             "type" : "boolean"
           },
+          "logNoticeRequired" : {
+            "type" : "boolean"
+          },
           "name" : {
             "type" : "string"
           },
@@ -2067,7 +2090,7 @@
             "enum" : [ "OWNER", "MEMBER" ]
           }
         },
-        "required" : [ "baseCurrency", "id", "logEnabled", "name", "role" ]
+        "required" : [ "baseCurrency", "id", "logEnabled", "logNoticeRequired", "name", "role" ]
       },
       "HouseholdActionResponse" : {
         "type" : "object",

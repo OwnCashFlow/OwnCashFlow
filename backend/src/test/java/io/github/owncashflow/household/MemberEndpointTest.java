@@ -125,6 +125,26 @@ class MemberEndpointTest {
     }
 
     @Test
+    void theNoticeAboutTheLogIsConfirmedOnlyForTheCaller() throws Exception {
+        TestUser owner = testUsers.addOwner();
+        String ownerToken = tokenOf(owner);
+        String memberToken = tokenOf(testUsers.addToHouseholdOf(owner));
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(put(TestUsers.householdPath(mockMvc, memberToken) + "/log-notice")
+                            .header(TOKEN, memberToken))
+                    .andExpect(status().isNoContent());
+            expectLogNoticeRequired(memberToken, false);
+            expectLogNoticeRequired(ownerToken, true);
+        }
+    }
+
+    private void expectLogNoticeRequired(String token, boolean required) throws Exception {
+        mockMvc.perform(get(SESSION).header(TOKEN, token))
+                .andExpect(jsonPath("$.household.logNoticeRequired").value(required));
+    }
+
+    @Test
     void aResetEndsAllSessionsAndReplacesThePassword() throws Exception {
         String ownerToken = tokenOf(testUsers.addOwner());
         AddedMember kim = addMember(ownerToken);

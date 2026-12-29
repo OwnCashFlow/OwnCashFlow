@@ -81,7 +81,7 @@ class SessionEndpointTest {
                   "user": {"id": "%s", "username": "%s", "displayName": "Alex"},
                   "passwordChangeRequired": false,
                   "household": {"name": "Our home", "baseCurrency": "EUR", "role": "MEMBER",
-                                "logEnabled": true}
+                                "logEnabled": true, "logNoticeRequired": true}
                 }
                 """.formatted(user.id(), user.username());
 

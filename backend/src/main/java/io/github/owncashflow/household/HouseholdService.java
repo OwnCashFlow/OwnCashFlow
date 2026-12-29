@@ -54,7 +54,7 @@ class HouseholdService {
         starterCategories.createFor(householdId, language);
         actionLogService.record(householdId, userId, ActionType.HOUSEHOLD_SET_UP, null,
                 null, new HouseholdValues(householdName, baseCurrency));
-        return new Membership(householdId, householdName, baseCurrency, Role.OWNER);
+        return new Membership(householdId, householdName, baseCurrency, Role.OWNER, false);
     }
 
     static class AlreadySetUpException extends RuntimeException {

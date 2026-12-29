@@ -166,6 +166,7 @@ export type Household = {
     baseCurrency: string;
     id: string;
     logEnabled: boolean;
+    logNoticeRequired: boolean;
     name: string;
     role: 'OWNER' | 'MEMBER';
 };
@@ -834,6 +835,24 @@ export type ExchangeRatesResponses = {
 };
 
 export type ExchangeRatesResponse = ExchangeRatesResponses[keyof ExchangeRatesResponses];
+
+export type ConfirmLogNoticeData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/log-notice';
+};
+
+export type ConfirmLogNoticeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ConfirmLogNoticeResponse = ConfirmLogNoticeResponses[keyof ConfirmLogNoticeResponses];
 
 export type MembersData = {
     body?: never;
