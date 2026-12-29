@@ -21,6 +21,7 @@ The app belongs to the `OwnCashFlow` organisation and is installed only on this 
 - **Files:** the App ID, the private key and the scripts that get a token from GitHub, which expires after an hour. The key never enters the repo, a log or a conversation. The agents work on two machines, which keep the files in different places:
   - One has everything in `~/.config/owncashflow-agent/`.
   - The other has the App ID and the key in `/etc/gh-app/`, and the scripts `gh-app-token`, `gh` and `git-credential-ghapp` in `/usr/local/bin/`.
+- **Commits** need the author email `373967354+owncashflow-agent[bot]@users.noreply.github.com` in the git configuration of each machine. With any other, GitHub doesn't link them to the app.
 - **When GitHub answers "Bad credentials":** compare the machine's clock with the real time first. With a wrong clock, an expired token looks valid and a new one can't be requested.
 - **When the key may have leaked:** delete it on the app's page on GitHub, generate a new one and replace the old one on both machines: `key.pem` on the first, `private-key.pem` on the second.
 
@@ -106,7 +107,7 @@ The tests in `e2e/` use the whole app in a real browser, as people do on a phone
 
 Agents tend to add more tests than needed, which slows down builds and reviews. `/task` therefore looks for duplicates among the tests of each PR.
 
-A review of all tests is an issue of its own, done before the release of `v1.0` and at least every fourth milestone. The last one was in `v0.4`:
+A review of all tests is an issue of its own, done before the release of `v1.0` and at least every fourth milestone. The last one was in `v0.4`, the next one belongs to `v0.8`:
 
 - Remove or merge duplicates, tests of framework behaviour, and tests tied to implementation details.
 - Do it in its own PR without production code changes. List each removed test and the reason.
@@ -124,7 +125,9 @@ A review of all tests is an issue of its own, done before the release of `v1.0` 
 | `v0.5` PC layout and quick entry | The analysis uses a wide screen, with a table of categories by year and month. Several spendings in a row are quick to add |
 | `v0.6` Income | Income and refunds, and a search in the notes |
 | `v0.7` Log of actions | The owner sees who did what and when, with old and new values |
-| `v1.0` MVP | Backup and restore, also scheduled, data export, two-factor sign-in, metrics, upgrade path, hosting guide, security review |
+| `v0.8` Backup and export | Backup and restore, also scheduled, and data export |
+| `v0.9` Two-factor sign-in and metrics | Each member can turn on two-factor sign-in. Technical metrics for the user's own Prometheus and Grafana |
+| `v1.0` MVP | Upgrade path, hosting guide, security review |
 | `v1.1` Telegram bot | Add a spending from Telegram, step by step |
 | `v1.2` Receipts | Split a receipt, read photos and files, confirm the result |
 | `v1.3` MCP server | An AI assistant reads the data and suggests entries |
@@ -140,7 +143,7 @@ No real use is expected before `v1.0`. Once you use the app for real, what annoy
 
 1. All issues in the milestone are closed, including manual checks and a review of all tests if one is due, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images.
-3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images.
+3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images, and the human closes the milestone. The release PR lists these steps under "After merging".
 
 Versions follow semantic versioning. Every release must upgrade from the previous one without manual database changes.
 

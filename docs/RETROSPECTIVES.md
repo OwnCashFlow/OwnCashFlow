@@ -2,6 +2,38 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.7 Log of actions (2026-12-29)
+
+**Outcome:** goal met. All 10 issues closed and `0.7.0` published. The maintainer tried a pre-release on a real Android phone, a PC and a server, including the upgrade from `0.6.0`. Again not tried on an iPhone. The seven features were merged between the evening of one day and noon of the next.
+
+**Rework**
+
+- No PR has a written review comment on GitHub. The pre-release led to one change, a clearer label for the button on the home page (#214).
+- The maintainer asked for changes to #205 and #211 after they were marked ready: a clearer class name and a rule in `CLAUDE.md` in the first, decision 74 in the second.
+- `/code-review` led to fixes in the code of three of the eight PRs for issues: #205, #208 and #212. A finding in #211 was settled with a note in the README. The most serious was a notice that could be confirmed for another member on a shared browser.
+- No CI or release run failed. 15 CI runs were cancelled.
+
+**What didn't work**
+
+- #209 added about 930 lines without tests and generated files, over the limit of 500. Its description said that the backend part could have been a PR of its own, but kept it because nobody could try it without the page.
+- The release PR (#215) told the maintainer to close the milestone after the retrospective, although the `v0.6` retrospective had changed that.
+- One of the two machines had a placeholder as the author email in its git configuration, so GitHub didn't link the commits on the branches to the app.
+
+**Did the v0.6 changes help?** Mostly.
+
+- All eight PRs for issues were marked ready only after their checks were green.
+- The filters of the log kept clicks made while results are loading from the start, with the code of `useChosenFilters()`.
+- Closing the milestone right after the release didn't work, as described above.
+
+**The maintainer's view:** it went fine. The late changes to #205 and #211 need no further rule.
+
+**Changes**
+
+- `/task` says that a backend part that its tests can prove gets a PR of its own.
+- The release steps in `docs/WORKFLOW.md` include closing the milestone, and the release PR lists them.
+- `docs/WORKFLOW.md` names the author email for commits.
+- `v1.0` was too large for one milestone. Backup and export become `v0.8`, two-factor sign-in and metrics `v0.9`. The review of all tests is part of `v0.8`.
+
 ## v0.6 Income (2026-12-28)
 
 **Outcome:** goal met. All 11 issues closed and `0.6.0` published. The maintainer tried a pre-release on a real Android phone and a PC and found nothing to fix. Again not tried on an iPhone. The ten issues with code took about four hours over two days, including reviews.
