@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 test("the owner sets up the app and adds a member, who sees no owner actions", async ({
@@ -203,7 +204,35 @@ async function addRefundAndIncome(page: Page) {
   ]);
   await expect(page.getByRole("definition")).toHaveText(["€1,980.00", "€45.00", "€1,935.00"]);
   await switchKindAndMonth(page);
+  await downloadEntries(page);
   await searchInNotes(page);
+}
+
+/** From the spendings of the current month. Only the whole app proves that a browser saves the file of the backend, and that nobody else gets it. */
+async function downloadEntries(page: Page) {
+  const month = new URL(page.url()).searchParams.get("month")!;
+  for (const [choice, name] of [
+    ["These 3 entries", new RegExp(`^entries-${month}-01-to-${month}-\\d\\d\\.xlsx$`)],
+    ["All entries", /^entries\.xlsx$/],
+  ] as const) {
+    await page.getByRole("button", { name: "Download" }).click();
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: choice }).click();
+    const download = await saved;
+    expect(download.suggestedFilename()).toMatch(name);
+    // Every Excel file is a ZIP archive.
+    const file = await readFile(await download.path());
+    expect(file.subarray(0, 2).toString()).toBe("PK");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+
+  const stranger = await page.context().browser()!.newContext();
+  const answer = await stranger.request.get(new URL("/entries/export?all=true", page.url()).href, {
+    maxRedirects: 0,
+  });
+  expect(answer.status()).toBe(307);
+  expect(answer.headers().location).toMatch(/\/sign-in$/);
+  await stranger.close();
 }
 
 /** From the spendings of the current month. Only a real browser proves that Enter searches and what the field shows after Back. */

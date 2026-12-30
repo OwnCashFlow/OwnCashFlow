@@ -60,6 +60,17 @@ export const en = {
     heading: "“{text}” · All dates",
     remove: "End search",
   },
+  /** For the dialog to download entries as a file. */
+  download: {
+    open: "Download",
+    title: "Download entries",
+    description: "An Excel file for any spreadsheet.",
+    these: "{count, plural, =1 {This entry} other {These # entries}}",
+    /** While their number is not known yet. */
+    theseUncounted: "These entries",
+    all: "All entries",
+    failed: "The download failed. Please try again.",
+  },
   /** For the pages that show a period. */
   period: {
     previousMonth: "Previous month",

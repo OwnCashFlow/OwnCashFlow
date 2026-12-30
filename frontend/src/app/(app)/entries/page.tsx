@@ -29,6 +29,7 @@ import { Refusal } from "../refusal";
 import { EntryItem } from "../entry-item";
 import { EntryTotals } from "../entry-totals";
 import { KindSwitch } from "../kind-switch";
+import { DownloadEntries } from "./download-entries";
 import { EntryTable } from "./entry-table";
 import { SearchForm } from "./search-form";
 import { SearchHeading } from "./search-heading";
@@ -92,6 +93,12 @@ export default async function EntriesPage({ searchParams }: Props) {
               filters={filters}
               period={period}
               baseCurrency={household.baseCurrency}
+              action={
+                <DownloadEntries
+                  address={pathOfPeriod("/entries", period, filters)}
+                  count={total.summary.count}
+                />
+              }
             />
             {/* Both layouts are on the page and CSS chooses one, so that nothing jumps while loading. */}
             {byDay(list.entries).map(([day, ofDay]) => (

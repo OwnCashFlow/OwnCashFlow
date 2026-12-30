@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { SummaryResponse } from "@/api/generated";
 import type { Filters } from "@/entries/filters";
@@ -11,18 +12,26 @@ type Props = {
   filters: Filters;
   period: Period;
   baseCurrency: string;
+  /** A button beside the number of entries. */
+  action?: ReactNode;
 };
 
 /** The income, the spendings, their difference and the number of the entries, or that there are none. */
-export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
+export function EntryTotals({
+  summary,
+  filters,
+  period,
+  baseCurrency,
+  action,
+}: Props) {
   const language = useLocale();
   const t = useTranslations("entries");
 
   if (summary.count === 0) {
     return (
-      <p className="text-muted-foreground">
+      <CountLine action={action}>
         {t(`none.${filters.search ? "search" : period.unit}`)}
-      </p>
+      </CountLine>
     );
   }
   const totals = totalsOf(summary, filters);
@@ -45,9 +54,24 @@ export function EntryTotals({ summary, filters, period, baseCurrency }: Props) {
           </div>
         ))}
       </dl>
-      <p className="text-muted-foreground">
+      <CountLine action={action}>
         {t("count", { count: summary.count })}
-      </p>
+      </CountLine>
+    </div>
+  );
+}
+
+function CountLine({
+  action,
+  children,
+}: {
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 lg:justify-start">
+      <p className="text-muted-foreground">{children}</p>
+      {action}
     </div>
   );
 }
