@@ -223,23 +223,22 @@ test("the notice about the log comes after the other steps and before every othe
 });
 
 test.each([
-  { role: "MEMBER", language: "en", words: /^Sam, who owns this household/, confirm: "Got it", signOut: "Sign out" },
-  { role: "OWNER", language: "en", words: /only you can see/, confirm: "Got it", signOut: "Sign out" },
-  { role: "MEMBER", language: "uk", words: /^Sam як власник/, confirm: "Зрозуміло", signOut: "Вийти" },
-  { role: "OWNER", language: "uk", words: /лише ви бачите/, confirm: "Зрозуміло", signOut: "Вийти" },
-] as const)(
-  "the notice about the log has its own words for the $role in $language",
-  async ({ role: ownRole, language, words, confirm, signOut: leave }) => {
+  { role: "MEMBER", words: /^Sam як власник/ },
+  { role: "OWNER", words: /лише ви бачите/ },
+])(
+  // The end-to-end test has the English ones.
+  "the notice about the log has its own words for the $role in Ukrainian",
+  async ({ role: ownRole, words }) => {
     await startBackend(answer);
     haveCookie(SESSION_ID);
     logNoticeRequired = true;
     role = ownRole;
 
-    await renderPage(LogNoticePage, language);
+    await renderPage(LogNoticePage, "uk");
 
     expect(screen.getByText(words)).toBeDefined();
-    expect(screen.getByRole("button", { name: confirm })).toBeDefined();
-    expect(screen.getByRole("button", { name: leave })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Зрозуміло" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Вийти" })).toBeDefined();
   },
 );
 

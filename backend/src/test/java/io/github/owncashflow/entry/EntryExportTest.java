@@ -28,8 +28,6 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.boot.logging.LoggingSystem;
@@ -144,10 +142,10 @@ class EntryExportTest {
         assertEquals(List.of(notes), notesOf(export(query)), query);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"?from=2026-12-01", "?memberId=", "?kind=REFUND"})
-    void refusesInvalidFilters(String query) throws Exception {
-        request(token, "/export" + query)
+    /** EntryEndpointTest proves what else the shared filter refuses. */
+    @Test
+    void refusesAnEmptyFilter() throws Exception {
+        request(token, "/export?memberId=")
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }

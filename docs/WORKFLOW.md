@@ -107,7 +107,7 @@ The tests in `e2e/` use the whole app in a real browser, as people do on a phone
 
 Agents tend to add more tests than needed, which slows down builds and reviews. `/task` therefore looks for duplicates among the tests of each PR.
 
-A review of all tests is an issue of its own, done before the release of `v1.0` and at least every fourth milestone. The last one was in `v0.4`, the next one belongs to `v0.8`:
+A review of all tests is an issue of its own, done before the release of `v1.0` and at least every fourth milestone. The last one was in `v0.8`, the next one belongs to `v1.0`:
 
 - Remove or merge duplicates, tests of framework behaviour, and tests tied to implementation details.
 - Do it in its own PR without production code changes. List each removed test and the reason.

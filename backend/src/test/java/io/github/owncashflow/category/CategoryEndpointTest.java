@@ -140,7 +140,7 @@ class CategoryEndpointTest {
     }
 
     @Test
-    void refusesInvalidNamesAndEmptyChanges() throws Exception {
+    void refusesInvalidNames() throws Exception {
         TestUser member = testUsers.addMember(false);
         String token = tokenOf(member);
         UUID pets = add(member, "Pets", false);
@@ -154,7 +154,6 @@ class CategoryEndpointTest {
             result.andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.detail").value("The name must have 1 to 50 characters."));
         }
-        change(token, pets, "{}").andExpect(status().isBadRequest());
 
         list(token).andExpect(jsonPath("$[*].name", contains("Pets")));
         add(token, "a".repeat(50)).andExpect(status().isCreated());

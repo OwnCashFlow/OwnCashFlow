@@ -75,7 +75,7 @@ class ActionLogSettingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"false", "OFF", ""})
+    @ValueSource(strings = {"OFF", ""})
     void anyOtherValueStopsTheBackendAndNamesTheSetting(String value, CapturedOutput output) {
         assertThrows(Exception.class, () -> start("--ACTION_LOG=" + value).close());
 

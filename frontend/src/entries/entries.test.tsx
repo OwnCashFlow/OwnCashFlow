@@ -114,7 +114,7 @@ let answers: Record<string, unknown>;
 let addAnswer: [number, unknown];
 /** What the backend answers to PUT and DELETE. */
 let changeAnswer: [number, unknown];
-/** Why the backend refuses every range, if it does. */
+/** Why the backend refuses every range and search, if it does. */
 let refusal: string | undefined;
 /** The entries the backend received. */
 let added: unknown[];
@@ -427,14 +427,8 @@ function headings() {
     .map((heading) => heading.textContent.replace(/\s/g, " "));
 }
 
-test("the arrows follow the clock, without asking the backend for other months", async () => {
-  // The fake backend has no answer for any other month.
-  answerRange("from=2026-12-01&to=2026-12-31", []);
-  await renderPage(list({ month: "2026-12" }));
-  expect(screen.getByText("No entries in this month.")).toBeDefined();
-  expect(arrows()).toEqual(["/entries?month=2026-11", undefined]);
-  cleanup();
-
+test("the arrows of a year lead to other years, without asking the backend for them", async () => {
+  // The fake backend has no answer for any other year.
   answerRange("from=2025-01-01&to=2025-12-31", []);
   await renderPage(list({ year: "2025" }));
   expect(headings()).toEqual(["2025"]);
@@ -669,6 +663,7 @@ test("a search covers all dates, stays with every link and leads back to its per
   refusal = "The text to search for must have 1 to 100 characters.";
   await renderPage(list({ month: "2026-11", search: "x".repeat(101) }));
   expect(screen.getByRole("alert").textContent).toBe(refusal);
+  expect(screen.queryByText("No entries found.")).toBeNull();
 });
 
 test("the search field changes only the search in the address, and ends the search when it is empty", async () => {
@@ -749,13 +744,6 @@ test("the dialog downloads what was clicked last or everything, and says when th
     </NextIntlClientProvider>,
   );
   expect(button("This entry")).toBeDefined();
-});
-
-test("a range the backend refuses shows the reason", async () => {
-  refusal = "The end of the range must not be before its start.";
-  await renderPage(list({ from: "2026-12-20", to: "2026-12-10" }));
-  expect(screen.getByRole("alert").textContent).toBe(refusal);
-  expect(screen.queryByText("No entries in this period.")).toBeNull();
 });
 
 test("without a valid period, the current month opens", async () => {
