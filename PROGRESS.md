@@ -4,18 +4,19 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #221 Export entries as an Excel file: backend
+- **Branch:** `feat/221-export-entries`
+- **Updated:** 2026-12-30
 
 ## Steps
 
-None.
+- [ ] The endpoint and the file, with tests, `openapi.json` and the generated client
+- [ ] Review, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first open step.
 
 ## Notes for the next session
 
