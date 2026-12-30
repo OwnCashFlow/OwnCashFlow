@@ -299,6 +299,11 @@ test("the owner sees what was done to categories, members, the household and acc
       { type: "OWNER_PASSWORD_RESET", actor: undefined },
       { type: "LOG_TURNED_ON", actor: undefined },
       { type: "LOG_TURNED_OFF", actor: undefined },
+      {
+        type: "BACKUP_RESTORED",
+        actor: undefined,
+        backup: { new: { takenAt: "2026-12-27T17:14:03Z" } },
+      },
       { type: "SIGNED_IN" },
       { type: "SIGNED_OUT" },
     ] as const
@@ -325,6 +330,7 @@ test("the owner sees what was done to categories, members, the household and acc
     "Owner's password reset00:30Server",
     "Log turned on00:30Server",
     "Log turned off00:30Server",
+    "Backup restored00:30ServerMade28 Dec 2026, 02:14",
     "Signed in | ",
     "Signed out | ",
   ]);
@@ -347,6 +353,7 @@ test("the owner sees what was done to categories, members, the household and acc
     "Пароль власника скинуто",
     "Журнал увімкнено",
     "Журнал вимкнено",
+    "Резервну копію відновлено",
     "Вхід у систему",
     "Вихід із системи",
   ]);

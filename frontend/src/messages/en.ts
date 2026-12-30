@@ -268,6 +268,7 @@ export const en = {
       MEMBER_PASSWORD_RESET: "Password reset",
       LOG_TURNED_ON: "Log turned on",
       LOG_TURNED_OFF: "Log turned off",
+      BACKUP_RESTORED: "Backup restored",
       NAME_CHANGED: "Name changed",
       PASSWORD_CHANGED: "Password changed",
       OWNER_PASSWORD_RESET: "Owner's password reset",
@@ -285,6 +286,8 @@ export const en = {
       member: "Member",
       note: "Note",
       household: "Household",
+      /** When a backup was made. */
+      backupMade: "Made",
     },
     rate: "1 {from} = {rate} {to}",
     /** In place of an old or new value that was empty. */

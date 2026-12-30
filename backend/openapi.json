@@ -1570,6 +1570,13 @@
               "type" : "null"
             } ]
           },
+          "backup" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BackupActionResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "category" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/CategoryActionResponse"
@@ -1608,7 +1615,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "SIGNED_IN", "SIGNED_OUT" ]
+            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "SIGNED_IN", "SIGNED_OUT" ]
           }
         },
         "required" : [ "happenedAt", "id", "type" ]
@@ -1665,6 +1672,25 @@
           }
         },
         "required" : [ "displayName", "username" ]
+      },
+      "BackupActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "new" : {
+            "$ref" : "#/components/schemas/BackupValues"
+          }
+        },
+        "required" : [ "new" ]
+      },
+      "BackupValues" : {
+        "type" : "object",
+        "properties" : {
+          "takenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "takenAt" ]
       },
       "ByMonthResponse" : {
         "type" : "object",

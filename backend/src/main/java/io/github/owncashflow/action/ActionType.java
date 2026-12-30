@@ -20,6 +20,8 @@ public enum ActionType {
     /** With the setting on the host, so without an actor. */
     LOG_TURNED_ON(ActionKind.HOUSEHOLD),
     LOG_TURNED_OFF(ActionKind.HOUSEHOLD),
+    /** By deploy/backup.sh on the host, so without an actor. */
+    BACKUP_RESTORED(ActionKind.HOUSEHOLD),
 
     NAME_CHANGED(ActionKind.ACCOUNTS),
     PASSWORD_CHANGED(ActionKind.ACCOUNTS),

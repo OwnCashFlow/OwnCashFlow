@@ -64,7 +64,11 @@ export function ActionTable({ actions, baseCurrency, timeZone }: Props) {
                 <ActionTitle action={action} />
               </TableCell>
               <TableCell>
-                <ActionDetails action={action} baseCurrency={baseCurrency} />
+                <ActionDetails
+                  action={action}
+                  baseCurrency={baseCurrency}
+                  timeZone={timeZone}
+                />
               </TableCell>
             </TableRow>
           );

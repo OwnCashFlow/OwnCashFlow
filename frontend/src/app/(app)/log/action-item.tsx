@@ -41,7 +41,11 @@ export function ActionItem({ action, baseCurrency, timeZone }: Props) {
           <div className="text-muted-foreground wrap-anywhere">
             {actor?.displayName ?? t("server")}
           </div>
-          <ActionDetails action={action} baseCurrency={baseCurrency} />
+          <ActionDetails
+            action={action}
+            baseCurrency={baseCurrency}
+            timeZone={timeZone}
+          />
         </ItemContent>
       </Item>
     </div>

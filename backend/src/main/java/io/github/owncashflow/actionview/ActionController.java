@@ -6,6 +6,7 @@ import io.github.owncashflow.action.ActionKind;
 import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.action.ActionValues;
+import io.github.owncashflow.action.BackupValues;
 import io.github.owncashflow.actionview.Action.Actor;
 import io.github.owncashflow.category.CategoryValues;
 import io.github.owncashflow.entry.EntryValues;
@@ -104,8 +105,8 @@ class ActionController {
     }
 
     /**
-     * What happened on the host has no actor. The type decides which one of entry, category, member and household is
-     * there. Sign-ins and sign-outs, for example, have none of them.
+     * What happened on the host has no actor. The type decides which one of entry, category, member, household and
+     * backup is there. Sign-ins and sign-outs, for example, have none of them.
      */
     record ActionResponse(
             UUID id,
@@ -115,7 +116,8 @@ class ActionController {
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable EntryActionResponse entry,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable CategoryActionResponse category,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable MemberActionResponse member,
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable HouseholdActionResponse household) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable HouseholdActionResponse household,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable BackupActionResponse backup) {
 
         static ActionResponse of(Action action) {
             ActionValues before = action.oldValues();
@@ -136,7 +138,8 @@ class ActionController {
                     values instanceof MemberValues
                             ? new MemberActionResponse((MemberValues) before, (MemberValues) after)
                             : null,
-                    values instanceof HouseholdValues household ? new HouseholdActionResponse(household) : null);
+                    values instanceof HouseholdValues household ? new HouseholdActionResponse(household) : null,
+                    values instanceof BackupValues backup ? new BackupActionResponse(backup) : null);
         }
     }
 
@@ -161,5 +164,8 @@ class ActionController {
     }
 
     record HouseholdActionResponse(@JsonProperty("new") HouseholdValues newValues) {
+    }
+
+    record BackupActionResponse(@JsonProperty("new") BackupValues newValues) {
     }
 }
