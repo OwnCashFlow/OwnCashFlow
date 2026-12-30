@@ -67,7 +67,7 @@ export const uk: Messages = {
   download: {
     open: "Завантажити",
     title: "Завантажити записи",
-    description: "Файл Excel для будь-якої програми з таблицями.",
+    description: "Файл Excel.",
     these:
       "{count, plural, =1 {Цей запис} one {Ці # запис} few {Ці # записи} many {Ці # записів} other {Ці # запису}}",
     theseUncounted: "Ці записи",
