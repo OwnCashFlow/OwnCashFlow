@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
 # the schema version, that the icons load, that the owner's password can be reset, that the backend gets the
-# setting of the log of actions and that a backup can be made, and removes everything again. Doesn't touch a running instance.
+# setting of the log of actions and that a backup can be made and restored, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -57,6 +57,21 @@ if result=$(ACTION_LOG=wrong compose run --rm backend reset-owner-password 2>&1)
     exit 1
 fi
 
+# Usage: query <SQL>
+query() {
+    compose exec -T database psql --username owncashflow --dbname owncashflow --quiet --tuples-only --no-align \
+        --set ON_ERROR_STOP=1 --command "$1"
+}
+
+echo "==> Adding an entry"
+query "WITH home AS (INSERT INTO household (name, base_currency) VALUES ('Test household', 'EUR') RETURNING id),
+        owner AS (UPDATE app_user SET display_name = 'Sam' RETURNING id),
+        member AS (INSERT INTO household_member (household_id, user_id, role)
+            SELECT home.id, owner.id, 'OWNER' FROM home, owner RETURNING household_id, user_id)
+    INSERT INTO entry (household_id, member_id, type, entry_date, amount, currency, exchange_rate, rate_direction,
+        base_amount, note)
+    SELECT household_id, user_id, 'SPENDING', '2026-12-28', 21.30, 'EUR', 1, 'TO_BASE', 21.30, 'Market' FROM member"
+
 echo "==> Making a backup"
 if [[ -n "$(compose ps --all --quiet backup)" ]]; then
     echo "Starting the app also started a container for backups." >&2
@@ -77,8 +92,7 @@ if [[ "$rights" != "600 $(id -u)" ]]; then
 fi
 
 # A new table must get into the backup, and a renamed session table must stay out of it.
-tables=$(compose exec -T database psql --username owncashflow --dbname owncashflow --tuples-only --no-align \
-    --command "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '%session%'" | sort)
+tables=$(query "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '%session%'" | sort)
 saved=$(compose exec -T database pg_restore --list <"$BACKUP_DIR/$backups" |
     sed -nE 's/^.* TABLE DATA public ([^ ]+) .*$/\1/p' | sort)
 if [[ -z "$tables" || "$saved" != "$tables" ]]; then
@@ -92,6 +106,62 @@ if result=$(compose run --rm -e PGPASSWORD=wrong backup now 2>&1) ||
     echo "The failed backup does not fail cleanly:" >&2
     printf '%s\n' "$result" >&2
     ls -lA "$BACKUP_DIR" >&2
+    exit 1
+fi
+
+# Usage: refuses <expected message> <file>
+# Tries to restore the file. That must fail with the message and leave no backup and no database behind.
+refuses() {
+    local result databases
+    if result=$(compose run --rm backup restore "$2" 2>&1) || ! grep -qF "$1" <<<"$result" ||
+        ! grep -q '^Nothing was restored, and the present data is unchanged' <<<"$result"; then
+        printf 'Restoring %s is not refused with "%s":\n%s\n' "$2" "$1" "$result" >&2
+        exit 1
+    fi
+    databases=$(query "SELECT string_agg(datname, ' ' ORDER BY datname) FROM pg_database WHERE NOT datistemplate")
+    if [[ "$databases" != "owncashflow postgres" || "$(query "SELECT count(*) FROM entry")" != 0 ]] ||
+        compgen -G "$BACKUP_DIR/before-restore-*" >/dev/null; then
+        echo "The refused restore of $2 changed something. Databases: $databases" >&2
+        ls -lA "$BACKUP_DIR" >&2
+        exit 1
+    fi
+}
+
+echo "==> Refusing to restore while the app is running, a damaged or missing file and a newer schema"
+query "DELETE FROM entry"
+refuses "docker compose stop backend" "$backups"
+compose stop backend
+refuses "There is no file" missing.dump
+# Its table of contents is complete, so only loading the data finds the damage.
+head --bytes=-100 "$BACKUP_DIR/$backups" >"$BACKUP_DIR/damaged.dump"
+refuses "could not be loaded" damaged.dump
+query "UPDATE flyway_schema_history SET version = '0.' || version"
+refuses "Update the app" "$backups"
+query "UPDATE flyway_schema_history SET version = substr(version, 3)"
+
+echo "==> Restoring the backup"
+taken_at=$(sed -E 's/^manual-(.{13})(..)(..)Z\.dump$/\1:\2:\3Z/' <<<"$backups")
+restored="SELECT count(*), (SELECT count(*) FROM entry WHERE note = 'Market') FROM action WHERE type = 'BACKUP_RESTORED'"
+ACTION_LOG=off compose run --rm backup restore "$backups"
+if [[ "$(query "$restored")" != "0|1" ]]; then
+    echo "The entry is missing, or the restore was recorded although the log is off." >&2
+    exit 1
+fi
+compose run --rm backup restore "$backups"
+compose up --detach --wait --wait-timeout 300
+if [[ "$(query "$restored")" != "1|1" ]]; then
+    echo "The entry or the action in the log is missing after the restore." >&2
+    exit 1
+fi
+recorded=$(query "SELECT new_values ->> 'takenAt' FROM action WHERE type = 'BACKUP_RESTORED' AND actor_id IS NULL")
+# The file was named just before it was made.
+seconds=$(($(date --date "$recorded" +%s) - $(date --date "$taken_at" +%s)))
+if ((seconds < 0 || seconds > 10)); then
+    echo "The log says that the backup was made at $recorded instead of $taken_at." >&2
+    exit 1
+fi
+if ! compgen -G "$BACKUP_DIR/before-restore-*.dump" >/dev/null; then
+    echo "The data from before the restore was not saved." >&2
     exit 1
 fi
 

@@ -2,6 +2,7 @@ package io.github.owncashflow.actionview;
 
 import io.github.owncashflow.action.ActionType;
 import io.github.owncashflow.action.ActionValues;
+import io.github.owncashflow.action.BackupValues;
 import io.github.owncashflow.actionview.Action.Actor;
 import io.github.owncashflow.category.CategoryValues;
 import io.github.owncashflow.entry.EntryValues;
@@ -101,6 +102,7 @@ class ActionRepository {
             case HOUSEHOLD_SET_UP -> HouseholdValues.class;
             case MEMBER_ADDED, MEMBER_DEACTIVATED, MEMBER_REACTIVATED, MEMBER_PASSWORD_RESET, NAME_CHANGED ->
                     MemberValues.class;
+            case BACKUP_RESTORED -> BackupValues.class;
             case LOG_TURNED_ON, LOG_TURNED_OFF, PASSWORD_CHANGED, OWNER_PASSWORD_RESET, SIGNED_IN, SIGNED_OUT ->
                     throw new IllegalStateException(type + " has no values.");
         };

@@ -75,7 +75,7 @@ services:
       start_period: 60s
       start_interval: 1s
 
-  # Runs only when called: docker compose run --rm backup now
+  # Runs only when called: docker compose run --rm backup now, or restore <file>
   backup:
     # The same version as the database, because pg_dump can't read a newer one.
     image: postgres:18.7-alpine3.25
@@ -89,6 +89,8 @@ services:
       PGUSER: owncashflow
       PGDATABASE: owncashflow
       PGPASSWORD: ${DB_PASSWORD}
+      # A restore is recorded in the log, unless it is off.
+      ACTION_LOG: ${ACTION_LOG-on}
     volumes:
       - type: bind
         source: ./backup.sh

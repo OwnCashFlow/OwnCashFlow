@@ -1,17 +1,20 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ActionResponse } from "@/api/generated";
+import { formatDayAndTime } from "@/entries/format";
 import { EntryDetails } from "./entry-details";
 import { LabelledValues } from "./labelled-values";
 
 type Props = {
   action: ActionResponse;
   baseCurrency: string;
+  timeZone: string;
 };
 
 /** What an action concerned, with the values from that time. A sign-in, for example, has none. */
-export function ActionDetails({ action, baseCurrency }: Props) {
+export function ActionDetails({ action, baseCurrency, timeZone }: Props) {
+  const language = useLocale();
   const t = useTranslations();
-  const { entry, category, member, household } = action;
+  const { entry, category, member, household, backup } = action;
 
   if (entry) {
     return <EntryDetails entry={entry} baseCurrency={baseCurrency} />;
@@ -59,6 +62,18 @@ export function ActionDetails({ action, baseCurrency }: Props) {
         rows={[
           [t("log.fields.household"), household.new.name],
           [t("setup.baseCurrency"), household.new.baseCurrency],
+        ]}
+      />
+    );
+  }
+  if (backup) {
+    return (
+      <LabelledValues
+        rows={[
+          [
+            t("log.fields.backupMade"),
+            formatDayAndTime(backup.new.takenAt, language, timeZone),
+          ],
         ]}
       />
     );

@@ -12,13 +12,14 @@ export type AccountResponse = {
 
 export type ActionResponse = {
     actor?: Actor | null;
+    backup?: BackupActionResponse | null;
     category?: CategoryActionResponse | null;
     entry?: EntryActionResponse | null;
     happenedAt: string;
     household?: HouseholdActionResponse | null;
     id: string;
     member?: MemberActionResponse | null;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'BACKUP_RESTORED' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
 };
 
 export type ActionsResponse = {
@@ -39,6 +40,14 @@ export type AddCategoryRequest = {
 export type AddMemberRequest = {
     displayName: string;
     username: string;
+};
+
+export type BackupActionResponse = {
+    new: BackupValues;
+};
+
+export type BackupValues = {
+    takenAt: string;
 };
 
 export type ByMonthResponse = {

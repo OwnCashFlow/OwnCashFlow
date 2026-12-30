@@ -259,7 +259,7 @@ class ActionEndpointTest {
                         """).param(user.id()).update();
     }
 
-    /** What the command on the host does is in ResetOwnerPasswordCommandTest. */
+    /** What the commands on the host do is in ResetOwnerPasswordCommandTest and scripts/smoke. */
     @Test
     void whatHappenedOnTheHostHasNoActor() throws Exception {
         jdbcClient.sql("""
@@ -269,6 +269,17 @@ class ActionEndpointTest {
 
         actions("").andExpect(jsonPath("$.actions[0].type").value("OWNER_PASSWORD_RESET"))
                 .andExpect(jsonPath("$.actions[0].actor").doesNotExist());
+
+        // As deploy/backup.sh writes it.
+        jdbcClient.sql("""
+                        INSERT INTO action (household_id, type, new_values)
+                        SELECT household_id, 'BACKUP_RESTORED', '{"takenAt": "2026-12-28T00:14:03Z"}'
+                        FROM household_member WHERE user_id = ?
+                        """).param(owner.id()).update();
+
+        actions("?limit=1").andExpect(jsonPath("$.actions[0].type").value("BACKUP_RESTORED"))
+                .andExpect(jsonPath("$.actions[0].actor").doesNotExist())
+                .andExpect(jsonPath("$.actions[0].backup.new.takenAt").value("2026-12-28T00:14:03Z"));
     }
 
     @Test
@@ -356,7 +367,7 @@ class ActionEndpointTest {
                 "CATEGORIES",
                 List.of("CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED"),
                 "HOUSEHOLD", List.of("HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED",
-                        "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF"),
+                        "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED"),
                 "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET"),
                 "SIGN_INS", List.of("SIGNED_IN", "SIGNED_OUT")).entrySet()) {
             actions("?kind=" + expected.getKey())
