@@ -7,8 +7,8 @@ export BIND_ADDRESS=127.0.0.1
 export PORT=0 # any free port
 # Doesn't exist, so the start fails if it would use published images instead of the build.
 export APP_VERSION=test-builds-its-own
-# The default counts, whatever the caller has set.
-unset ACTION_LOG
+# The defaults count, whatever the caller has set.
+unset ACTION_LOG DAILY_BACKUPS
 
 # Usage: compose <argument...>
 compose() {

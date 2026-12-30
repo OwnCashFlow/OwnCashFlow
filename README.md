@@ -7,7 +7,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. One command [saves a backup](#backups), and another one restores it.
+> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. One command [saves a backup](#backups), and another one restores it. One setting gives a backup every day.
 
 ## Planned for version 1.0
 
@@ -91,6 +91,23 @@ The file is called `manual-<time>.dump`, with the time in UTC, and is in the fol
 - **A backup isn't encrypted.** It contains all entries, the log of actions and the hashes of the passwords. Only the owner of the folder can read the file. Sign-ins aren't in it, and neither is `.env`.
 - **Copy the backups to another disk or machine,** with a tool that encrypts them. A backup on the same disk doesn't help when the disk fails.
 - **If the command fails,** it says why and leaves no file. A file with this name is therefore complete.
+
+### Daily backups
+
+To get a backup every day, create the folder `backups` as above, set how many to keep in `.env`, such as `DAILY_BACKUPS=30`, and run this in the folder with `compose.yaml`:
+
+```sh
+docker compose up --detach --wait
+```
+
+The service `backup` then keeps running. At its start and every hour, it checks whether the backup of the day is there, and makes it if not, so a machine that was off catches up. The file is called `daily-<date>.dump`. Days are in UTC. In a new app, the first backup is made within an hour after you set up the household.
+
+- **Only the newest daily backups are kept,** as many as you set. Older ones are deleted after a new one has succeeded, so failures never use up the good ones. Files with other names, such as those of `backup now`, are never deleted.
+- **To see whether it works,** run `docker compose ps`. The service `backup` is "unhealthy" when there is no daily backup from the last 26 hours, and `docker compose logs --timestamps backup` says why. It tries again every hour. The app itself doesn't show failures and keeps working. While the service is unhealthy, `docker compose up --detach --wait` can end with an error although the app runs.
+- **With a value that isn't a whole number above 0,** the service doesn't run, and its log names the setting.
+- **To turn it off,** remove the setting and run the command above again. The backups stay.
+
+They are on the same disk as the app, so [copy them elsewhere](#backups) too.
 
 ### Restoring a backup
 

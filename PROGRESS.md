@@ -11,8 +11,8 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Daily backups in `backup.sh` and `compose.yaml`, proven by `scripts/smoke`
-- [ ] `.env.example`, README and the other documents
+- [x] Daily backups in `backup.sh` and `compose.yaml`, proven by `scripts/smoke`
+- [x] `.env.example`, README and the other documents
 - [ ] Review, PR description
 
 ## Next step

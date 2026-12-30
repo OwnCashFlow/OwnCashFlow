@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
 # the schema version, that the icons load, that the owner's password can be reset, that the backend gets the
-# setting of the log of actions and that a backup can be made and restored, and removes everything again. Doesn't touch a running instance.
+# setting of the log of actions, that a backup can be made and restored and that daily backups work, and removes
+# everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -62,6 +63,22 @@ query() {
     compose exec -T database psql --username owncashflow --dbname owncashflow --quiet --tuples-only --no-align \
         --set ON_ERROR_STOP=1 --command "$1"
 }
+
+echo "==> Waiting with daily backups until there is a household"
+DAILY_BACKUPS=2 compose up --detach --wait --wait-timeout 300
+# The service writes this only after it has looked for a household.
+if ! grep -q 'after a household has been set up' <<<"$(compose logs backup)" || [[ -n "$(ls -A "$BACKUP_DIR")" ]]; then
+    echo "The service does not wait for a household." >&2
+    ls -lA "$BACKUP_DIR" >&2
+    exit 1
+fi
+
+echo "==> Turning daily backups off by removing the setting"
+compose up --detach --wait --wait-timeout 300
+if [[ -n "$(compose ps --all --quiet backup)" ]]; then
+    echo "There is still a container for backups." >&2
+    exit 1
+fi
 
 echo "==> Adding an entry"
 query "WITH home AS (INSERT INTO household (name, base_currency) VALUES ('Test household', 'EUR') RETURNING id),
@@ -162,6 +179,48 @@ if ((seconds < 0 || seconds > 10)); then
 fi
 if ! compgen -G "$BACKUP_DIR/before-restore-*.dump" >/dev/null; then
     echo "The data from before the restore was not saved." >&2
+    exit 1
+fi
+
+echo "==> Refusing wrong numbers of daily backups"
+for number in 0 -1 1.5 many; do
+    if result=$(DAILY_BACKUPS=$number compose run --rm backup 2>&1) ||
+        ! grep -q '^DAILY_BACKUPS in .env must be a whole number above 0' <<<"$result"; then
+        printf 'The service does not refuse %s:\n%s\n' "$number" "$result" >&2
+        exit 1
+    fi
+done
+
+echo "==> Making a daily backup and deleting old ones"
+others=$(ls "$BACKUP_DIR")
+touch "$BACKUP_DIR"/daily-2026-01-0{1,2,3}.dump
+if result=$(DAILY_BACKUPS=2 compose run --rm -e PGPASSWORD=wrong backup daily-once 2>&1) ||
+    ! grep -q '^No daily backup was made' <<<"$result" ||
+    [[ "$(cd "$BACKUP_DIR" && echo daily-*)" != "daily-2026-01-01.dump daily-2026-01-02.dump daily-2026-01-03.dump" ]]; then
+    echo "The failed daily backup does not fail cleanly, or old ones were deleted:" >&2
+    printf '%s\n' "$result" >&2
+    ls -lA "$BACKUP_DIR" >&2
+    exit 1
+fi
+# Waits until the service is healthy, so until the backup is there.
+before=$(date -u +%F)
+DAILY_BACKUPS=2 compose up --detach --wait --wait-timeout 300
+# It deletes the old ones just after that.
+for ((attempt = 0; attempt < 10; attempt++)); do
+    daily=$(cd "$BACKUP_DIR" && echo daily-*)
+    if [[ "$daily" == *" "*" "* ]]; then sleep 1; else break; fi
+done
+if [[ "$daily" != "daily-2026-01-03.dump daily-$before.dump" && "$daily" != "daily-2026-01-03.dump daily-$(date -u +%F).dump" ||
+    "$(cd "$BACKUP_DIR" && ls --ignore='daily-*')" != "$others" ]]; then
+    echo "Expected the daily backups of today and 2026-01-03 and all others, found:" >&2
+    ls -lA "$BACKUP_DIR" >&2
+    exit 1
+fi
+
+echo "==> Noticing that the newest daily backup is too old"
+touch --date '27 hours ago' "$BACKUP_DIR"/daily-*
+if result=$(compose exec -T backup bash /backup.sh healthy 2>&1) || ! grep -q '26 hours' <<<"$result"; then
+    printf 'The health check does not fail:\n%s\n' "$result" >&2
     exit 1
 fi
 
