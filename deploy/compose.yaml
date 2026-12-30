@@ -75,20 +75,25 @@ services:
       start_period: 60s
       start_interval: 1s
 
-  # Runs only when called: docker compose run --rm backup now, or restore <file>
+  # Runs when called: docker compose run --rm backup now, or restore <file>
+  # With DAILY_BACKUPS in .env, it also keeps running and makes a backup every day.
   backup:
     # The same version as the database, because pg_dump can't read a newer one.
     image: postgres:18.7-alpine3.25
-    scale: 0
+    # One container with DAILY_BACKUPS (01), none without it (0).
+    scale: 0${DAILY_BACKUPS:+1}
+    restart: unless-stopped
     depends_on:
       database:
         condition: service_healthy
     entrypoint: ["bash", "/backup.sh"]
+    command: ["daily"]
     environment:
       PGHOST: database
       PGUSER: owncashflow
       PGDATABASE: owncashflow
       PGPASSWORD: ${DB_PASSWORD}
+      DAILY_BACKUPS: ${DAILY_BACKUPS-}
       # A restore is recorded in the log, unless it is off.
       ACTION_LOG: ${ACTION_LOG-on}
     volumes:
@@ -110,8 +115,17 @@ services:
       # Root may write to a folder that belongs to someone else, and give that person the files.
       - DAC_OVERRIDE
       - CHOWN
+      # In a shared folder with the sticky bit, also delete old backups, which then belong to that person.
+      - FOWNER
     security_opt:
       - no-new-privileges
+    healthcheck:
+      # Fails when the newest daily backup is too old.
+      test: ["CMD", "bash", "/backup.sh", "healthy"]
+      interval: 60s
+      # Leaves time for the first backup.
+      start_period: 120s
+      start_interval: 1s
 
 networks:
   # Keeps the database away from the frontend and from other networks.
