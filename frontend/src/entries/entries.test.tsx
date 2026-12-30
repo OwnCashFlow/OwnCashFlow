@@ -736,10 +736,19 @@ test("the dialog downloads what was clicked last or everything, and says when th
   vi.unstubAllGlobals();
 
   answerRange(month, []);
-  await renderPage(list({ month: "2026-11" }), "uk");
-  fireEvent.click(button("Завантажити"));
-  expect(button("Усі записи")).toBeDefined();
-  expect(screen.queryByRole("button", { name: /^Ці/ })).toBeNull();
+  const view = await renderPage(list({ month: "2026-11" }));
+  fireEvent.click(button("Download"));
+  expect(button("All entries")).toBeDefined();
+  expect(screen.queryByRole("button", { name: /^Th/ })).toBeNull();
+
+  // The dialog stays open when results arrive.
+  answerRange(month, [GROCERIES]);
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await list({ month: "2026-11" })()}
+    </NextIntlClientProvider>,
+  );
+  expect(button("This entry")).toBeDefined();
 });
 
 test("a range the backend refuses shows the reason", async () => {

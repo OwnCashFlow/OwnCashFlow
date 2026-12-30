@@ -27,51 +27,39 @@ export function EntryTotals({
   const language = useLocale();
   const t = useTranslations("entries");
 
-  if (summary.count === 0) {
-    return (
-      <CountLine action={action}>
-        {t(`none.${filters.search ? "search" : period.unit}`)}
-      </CountLine>
-    );
-  }
   const totals = totalsOf(summary, filters);
+  const isEmpty = summary.count === 0;
   return (
     <div className="flex flex-col gap-1">
-      <dl className="flex flex-col gap-1 lg:flex-row lg:gap-12">
-        {totals.map(([label, amount]) => (
-          <div
-            key={label}
-            className={cn(
-              "flex items-baseline justify-between gap-4 lg:flex-col lg:gap-0",
-              // Not the last of income and spendings alone, which would look like their sum.
-              (label === "difference" || totals.length === 1) && "font-semibold",
-            )}
-          >
-            <dt>{t(label)}</dt>
-            <dd className="min-w-0 text-right text-lg wrap-anywhere tabular-nums lg:text-2xl">
-              {formatAmount(amount, baseCurrency, language)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <CountLine action={action}>
-        {t("count", { count: summary.count })}
-      </CountLine>
-    </div>
-  );
-}
-
-function CountLine({
-  action,
-  children,
-}: {
-  action: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 lg:justify-start">
-      <p className="text-muted-foreground">{children}</p>
-      {action}
+      {!isEmpty && (
+        <dl className="flex flex-col gap-1 lg:flex-row lg:gap-12">
+          {totals.map(([label, amount]) => (
+            <div
+              key={label}
+              className={cn(
+                "flex items-baseline justify-between gap-4 lg:flex-col lg:gap-0",
+                // Not the last of income and spendings alone, which would look like their sum.
+                (label === "difference" || totals.length === 1) &&
+                  "font-semibold",
+              )}
+            >
+              <dt>{t(label)}</dt>
+              <dd className="min-w-0 text-right text-lg wrap-anywhere tabular-nums lg:text-2xl">
+                {formatAmount(amount, baseCurrency, language)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {/* At the same place with and without entries, so that an open dialog of the action stays when results arrive. */}
+      <div className="flex items-center justify-between gap-4 lg:justify-start">
+        <p className="text-muted-foreground">
+          {isEmpty
+            ? t(`none.${filters.search ? "search" : period.unit}`)
+            : t("count", { count: summary.count })}
+        </p>
+        {action}
+      </div>
     </div>
   );
 }
