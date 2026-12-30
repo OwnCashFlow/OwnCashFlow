@@ -7,7 +7,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. One command [saves a backup](#backups); restoring it is still up to you.
+> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. One command [saves a backup](#backups), and another one restores it.
 
 ## Planned for version 1.0
 
@@ -57,6 +57,7 @@ Run these in the same folder:
 |---|---|
 | `docker compose logs` | Shows what the services report |
 | `docker compose run --rm backup now` | Saves a [backup](#backups) |
+| `docker compose run --rm backup restore <file>` | [Replaces all data](#restoring-a-backup) with that of a backup |
 | `docker compose down` | Stops the app and keeps your data |
 | `docker compose down --volumes` | Stops the app and **deletes all data** |
 
@@ -91,7 +92,24 @@ The file is called `manual-<time>.dump`, with the time in UTC, and is in the fol
 - **Copy the backups to another disk or machine,** with a tool that encrypts them. A backup on the same disk doesn't help when the disk fails.
 - **If the command fails,** it says why and leaves no file. A file with this name is therefore complete.
 
-There is no command for restoring a backup yet. The files are in the format of PostgreSQL's `pg_dump`, which its `pg_restore` reads.
+### Restoring a backup
+
+This **replaces all data** with that of the backup. What was entered after the backup is then no longer in the app. Run it in the folder with `compose.yaml`, with the name of a file in the folder for backups:
+
+```sh
+docker compose stop backend
+docker compose run --rm backup restore manual-2026-12-29T155706Z.dump
+docker compose up --detach --wait
+```
+
+- **Restore only your own backups.** A backup can contain commands that run with full rights in the database, so one from someone else could do anything there.
+- **The present data is saved first,** as `before-restore-<time>.dump` in the same folder. If you restored the wrong backup, restore this file. The app never deletes it, so remove it yourself once you don't need it.
+- **If the command refuses or fails,** it says why and what to do, and the present data stays as it was. It refuses while the app is running, when the file is damaged, and when the backup is from a newer version of the app.
+- **Everyone has to sign in again,** with the password they had when the backup was made. If you don't remember the owner's, [set a new one](#lost-owner-password).
+- **A backup from an older version** is brought up to date when the app starts.
+- **The [log of actions](#log-of-actions)** is also that of the backup. If it is on, it shows that a backup was restored and when that backup was made.
+
+**On a new server,** follow the [setup](#setup) up to step 3, so that the app has started once. `DB_PASSWORD` can be a new one, and you don't need the temporary password of the owner. Copy the backup into the folder `backups` and run the commands above. The app must not be older than the one that made the backup.
 
 ### Log of actions
 
@@ -127,22 +145,39 @@ What someone searches for in the notes is part of the address of the page. The a
 
 ### Updating
 
-1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
+1. [Save a backup](#backups). You need it if you want to go back:
+
+   ```sh
+   docker compose run --rm backup now
+   ```
+
+   Version 0.7.0 and older came without this command. If you have one of them, download both files as in step 2 first.
+
+2. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
 
    ```sh
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/backup.sh
    ```
 
-2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
-3. Run in the folder with `compose.yaml`:
+3. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
+4. Run in the folder with `compose.yaml`:
 
    ```sh
    docker compose pull
    docker compose up --detach --wait
    ```
 
-An update can change the database, so going back to an older version is not supported.
+**Going back after an update** works only with a backup from before it, because an update can change the database. What was entered since then is lost. Set `APP_VERSION` in `.env` to the old version, such as `0.8.0`, and restore that backup:
+
+```sh
+docker compose pull
+docker compose stop backend
+docker compose run --rm backup restore <file>
+docker compose up --detach --wait
+```
+
+Keep the new `compose.yaml` and `backup.sh`: they also work with older versions of the app. In version 0.7.0, the page "Log" fails after a restore, because that version doesn't know this action. To avoid that, set `ACTION_LOG=off` before you restore.
 
 ### Building from the code
 
