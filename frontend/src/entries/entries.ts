@@ -5,6 +5,7 @@ import {
   entry,
   entries,
   entriesByMonth,
+  exportEntries,
   summary,
   type ByMonthResponse,
   type ExchangeRateResponse,
@@ -63,6 +64,29 @@ export async function fetchEntries(
     });
   }
   return { entries: data };
+}
+
+const EXPORT_TIMEOUT_MS = 60_000;
+
+/** The matching entries of a period, or of all dates during a search, as an Excel file, or all entries of the household. Undefined if that failed. Runs on the server only. */
+export async function fetchExport(
+  householdId: string,
+  matching?: { period: Period; filters: Filters },
+): Promise<Blob | undefined> {
+  const { data, error, response } = await exportEntries({
+    ...backendOptions(EXPORT_TIMEOUT_MS),
+    headers: await sessionHeaders(),
+    path: { householdId },
+    query: matching && entryQuery(matching.period, matching.filters),
+  });
+  if (!data) {
+    console.error(
+      "Exporting the entries at the backend failed:",
+      response?.status,
+      error,
+    );
+  }
+  return data;
 }
 
 /** The totals of the matching entries of a period, or of all dates during a search, and their parts, over time only with an interval, or why the backend refuses the range or the search. Runs on the server only. */

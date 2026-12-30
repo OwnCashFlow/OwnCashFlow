@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { startTransition } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HomePage from "@/app/(app)/page";
@@ -217,6 +218,7 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   await stopBackend();
@@ -689,6 +691,64 @@ test("the search field changes only the search in the address, and ends the sear
     );
     expect(router.push).toHaveBeenLastCalledWith(address, { scroll: false });
   }
+});
+
+test("the dialog downloads what was clicked last or everything, and says when that failed", async () => {
+  const fetchFile = vi.fn<typeof fetch>(async () => new Response(null, { status: 502 }));
+  const button = (name: string) => screen.getByRole("button", { name });
+  const month = "from=2026-11-01&to=2026-11-30";
+  answerRange(month, [GROCERIES], { count: 201 });
+  await renderPage(list({ month: "2026-11" }));
+  fireEvent.click(button("Download"));
+  // Only now, because the page itself reads from the backend with it.
+  vi.stubGlobal("fetch", fetchFile);
+  fireEvent.click(button("These 201 entries"));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "The download failed. Please try again.",
+  );
+  expect(fetchFile.mock.lastCall?.[0]).toBe("/entries/export?month=2026-11");
+
+  const saved = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x" }));
+  fetchFile.mockResolvedValue(
+    new Response("file", {
+      headers: { "Content-Disposition": 'attachment; filename="entries-x.xlsx"' },
+    }),
+  );
+  fireEvent.click(button("All entries"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(fetchFile.mock.lastCall?.[0]).toBe("/entries/export?all=true");
+  expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toBe("entries-x.xlsx");
+
+  // Like the real one, it keeps the transition open until the results arrive.
+  let answer = () => {};
+  const results = new Promise<void>((resolve) => (answer = resolve));
+  router.push.mockImplementationOnce(() => startTransition(() => results));
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "kim" } });
+  fireEvent.click(button("Find"));
+  fireEvent.click(button("Download"));
+  fireEvent.click(await screen.findByRole("button", { name: "These entries" }));
+  expect(fetchFile.mock.lastCall?.[0]).toBe("/entries/export?month=2026-11&search=kim");
+  answer();
+  cleanup();
+  vi.unstubAllGlobals();
+
+  answerRange(month, []);
+  const view = await renderPage(list({ month: "2026-11" }));
+  fireEvent.click(button("Download"));
+  expect(button("All entries")).toBeDefined();
+  expect(screen.queryByRole("button", { name: /^Th/ })).toBeNull();
+
+  // The dialog stays open when results arrive.
+  answerRange(month, [GROCERIES]);
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await list({ month: "2026-11" })()}
+    </NextIntlClientProvider>,
+  );
+  expect(button("This entry")).toBeDefined();
 });
 
 test("a range the backend refuses shows the reason", async () => {

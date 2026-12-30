@@ -64,6 +64,16 @@ export const uk: Messages = {
     heading: "«{text}» · Усі дати",
     remove: "Завершити пошук",
   },
+  download: {
+    open: "Завантажити",
+    title: "Завантажити записи",
+    description: "Файл Excel.",
+    these:
+      "{count, plural, =1 {Цей запис} one {Ці # запис} few {Ці # записи} many {Ці # записів} other {Ці # запису}}",
+    theseUncounted: "Ці записи",
+    all: "Усі записи",
+    failed: "Не вдалося завантажити файл. Спробуйте ще раз.",
+  },
   /** For the pages that show a period. */
   period: {
     previousMonth: "Попередній місяць",
