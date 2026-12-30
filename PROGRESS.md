@@ -1,22 +1,24 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #224 Review all tests
+- **Branch:** `test/224-review-all-tests`
+- **Updated:** 2026-12-30
 
 ## Steps
 
-None.
+- [x] Read all tests and measure the baseline
+- [ ] Backend: remove or merge repeated cases
+- [ ] Frontend: remove or merge repeated tests
+- [ ] `scripts/smoke`: remove repeated checks
+- [ ] Prove with deliberate faults, not committed, that the remaining tests still fail
+- [ ] `docs/WORKFLOW.md`: `v0.8` as the last review, `v1.0` as the next
+- [ ] Measure again, `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Backend: remove or merge repeated cases.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+Baseline on `main`: 232 backend, 163 frontend and 1 end-to-end test, `scripts/check` 80 s in the first run.
