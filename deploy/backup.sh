@@ -82,7 +82,7 @@ refuse_running_app() {
         fi
         sleep 1
     done
-    refuse "The app is still connected to the database. Stop it with: docker compose stop backend"
+    refuse "The app is still connected to the database. Stop it with: docker compose stop backend. If it is stopped, a daily backup may be running: try again in a few minutes."
 }
 
 # Usage: schema_version <database>
@@ -151,7 +151,7 @@ restore() {
     psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --dbname=postgres --single-transaction \
         --command="ALTER DATABASE $PGDATABASE RENAME TO $replaced" \
         --command="ALTER DATABASE $restoring RENAME TO $PGDATABASE" ||
-        refuse "If the app is running, stop it with \"docker compose stop backend\" and try again."
+        refuse "If the app is running, stop it with \"docker compose stop backend\". Otherwise a daily backup may be running. Then try again."
     unfinished_database=
     failure=
 
@@ -180,12 +180,16 @@ check_daily_setting() {
     fi
 }
 
-# Usage: make_daily
-# Makes today's backup if it is missing, and then deletes the oldest ones. Don't call this in a condition, for the
-# same reason as save.
+# Usage: daily_name [hours]
+# The name of the daily backup of today, or of the day that it was this many hours ago.
+daily_name() {
+    date -u -d "@$(($(date +%s) - ${1-0} * 3600))" +daily-%Y-%m-%d.dump
+}
+
+# Usage: make_daily <file name>
+# Makes the backup if it is missing. Don't call this in a condition, for the same reason as save.
 make_daily() {
-    local name attempt household old
-    name="daily-$(date -u +%Y-%m-%d).dump"
+    local name="$1" attempt household
     # First, so that a failure below is never taken for waiting.
     rm -f "$waiting"
     if [[ -e "$folder/$name" ]]; then
@@ -215,10 +219,18 @@ make_daily() {
     rm -f "$folder"/daily-*.dump.partial
     save "$name"
     echo "Saved $name"
+}
 
-    failure="Not all old daily backups were deleted."
-    # The names sort by date.
+# Usage: delete_old_daily <file name of today>
+# Does nothing without today's backup, so failures never use up the good ones.
+delete_old_daily() {
+    local old
+    if [[ ! -e "$folder/$1" ]]; then
+        return
+    fi
+    # The names sort by date. Later ones than today's come from a wrong clock. They don't count and are left alone.
     find "$folder" -maxdepth 1 -type f -name "$daily_names" |
+        awk -v today="$folder/$1" '$0 <= today' |
         sort -r | tail -n "+$((DAILY_BACKUPS + 1))" |
         while read -r old; do
             rm -f "$old"
@@ -266,13 +278,24 @@ case "${1-}:$#" in
     daily-once:1)
         failure="No daily backup was made."
         check_daily_setting
-        make_daily
+        name=$(daily_name)
+        make_daily "$name"
+        failure="Not all old daily backups were deleted."
+        delete_old_daily "$name"
         ;;
     healthy:1)
-        # One day, the hour until the next check, and an hour to spare.
-        if [[ ! -e "$waiting" && -z "$(find "$folder" -maxdepth 1 -name "$daily_names" -mmin "-$((26 * 60))")" ]]; then
-            refuse "There is no daily backup from the last 26 hours."
+        if [[ -e "$waiting" ]]; then
+            exit
         fi
+        # 26 hours are one day, the hour until the next check, and an hour to spare. The name has to fit too,
+        # because a copy of an old backup can have a new time.
+        for hours in 0 24 26; do
+            file="$folder/$(daily_name "$hours")"
+            if [[ -e "$file" && -n "$(find "$file" -mmin "-$((26 * 60))")" ]]; then
+                exit
+            fi
+        done
+        refuse "There is no daily backup from the last 26 hours."
         ;;
     *)
         usage

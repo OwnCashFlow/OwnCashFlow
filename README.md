@@ -102,7 +102,7 @@ docker compose up --detach --wait
 
 The service `backup` then keeps running. At its start and every hour, it checks whether the backup of the day is there, and makes it if not, so a machine that was off catches up. The file is called `daily-<date>.dump`. Days are in UTC. In a new app, the first backup is made within an hour after you set up the household.
 
-- **Only the newest daily backups are kept,** as many as you set. Older ones are deleted after a new one has succeeded, so failures never use up the good ones. Files with other names, such as those of `backup now`, are never deleted.
+- **Only the newest daily backups are kept,** as many as you set. Older ones are deleted only once the backup of the day is there, so failures never use up the good ones. A lower number applies as soon as you run the command above. Files with other names, such as those of `backup now`, are never deleted.
 - **To see whether it works,** run `docker compose ps`. The service `backup` is "unhealthy" when there is no daily backup from the last 26 hours, and `docker compose logs --timestamps backup` says why. It tries again every hour. The app itself doesn't show failures and keeps working. While the service is unhealthy, `docker compose up --detach --wait` can end with an error although the app runs.
 - **With a value that isn't a whole number above 0,** the service doesn't run, and its log names the setting.
 - **To turn it off,** remove the setting and run the command above again. The backups stay.

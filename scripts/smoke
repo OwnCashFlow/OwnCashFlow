@@ -193,10 +193,12 @@ done
 
 echo "==> Making a daily backup and deleting old ones"
 others=$(ls "$BACKUP_DIR")
-touch "$BACKUP_DIR"/daily-2026-01-0{1,2,3}.dump
+# The last one is from a machine with a wrong clock. It must neither count nor be deleted.
+touch "$BACKUP_DIR"/daily-{2026-01-01,2026-01-02,2026-01-03,2099-01-01}.dump
+old=$(cd "$BACKUP_DIR" && echo daily-*)
 if result=$(DAILY_BACKUPS=2 compose run --rm -e PGPASSWORD=wrong backup daily-once 2>&1) ||
     ! grep -q '^No daily backup was made' <<<"$result" ||
-    [[ "$(cd "$BACKUP_DIR" && echo daily-*)" != "daily-2026-01-01.dump daily-2026-01-02.dump daily-2026-01-03.dump" ]]; then
+    [[ "$(cd "$BACKUP_DIR" && echo daily-*)" != "$old" ]]; then
     echo "The failed daily backup does not fail cleanly, or old ones were deleted:" >&2
     printf '%s\n' "$result" >&2
     ls -lA "$BACKUP_DIR" >&2
@@ -208,17 +210,21 @@ DAILY_BACKUPS=2 compose up --detach --wait --wait-timeout 300
 # It deletes the old ones just after that.
 for ((attempt = 0; attempt < 10; attempt++)); do
     daily=$(cd "$BACKUP_DIR" && echo daily-*)
-    if [[ "$daily" == *" "*" "* ]]; then sleep 1; else break; fi
+    if [[ "$daily" == *2026-01-02* ]]; then sleep 1; else break; fi
 done
-if [[ "$daily" != "daily-2026-01-03.dump daily-$before.dump" && "$daily" != "daily-2026-01-03.dump daily-$(date -u +%F).dump" ||
+made=${daily#daily-2026-01-03.dump }
+made=${made% daily-2099-01-01.dump}
+if [[ "$daily" != "daily-2026-01-03.dump $made daily-2099-01-01.dump" ||
+    "$made" != "daily-$before.dump" && "$made" != "daily-$(date -u +%F).dump" ||
     "$(cd "$BACKUP_DIR" && ls --ignore='daily-*')" != "$others" ]]; then
-    echo "Expected the daily backups of today and 2026-01-03 and all others, found:" >&2
+    echo "Expected the daily backups of today, 2026-01-03 and 2099-01-01 and all others, found:" >&2
     ls -lA "$BACKUP_DIR" >&2
     exit 1
 fi
 
 echo "==> Noticing that the newest daily backup is too old"
-touch --date '27 hours ago' "$BACKUP_DIR"/daily-*
+# The other two have a new time, like copies, but not the right date in their names.
+touch --date '27 hours ago' "$BACKUP_DIR/$made"
 if result=$(compose exec -T backup bash /backup.sh healthy 2>&1) || ! grep -q '26 hours' <<<"$result"; then
     printf 'The health check does not fail:\n%s\n' "$result" >&2
     exit 1
