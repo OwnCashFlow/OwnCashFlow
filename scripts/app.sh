@@ -30,15 +30,18 @@ finish() {
         echo "Not everything of $project could be removed." >&2
         result=1
     fi
+    rm -rf "$BACKUP_DIR"
     exit "$result"
 }
 
 # Usage: start_app <name>
 # Starts the app from scratch as $project and waits until it is healthy. When the script ends, everything
-# of $project is removed, and after a failure the logs are printed before that.
+# of $project is removed, with the folder for its backups, and after a failure the logs are printed before that.
 start_app() {
     # Unique per run. Containers, networks, the volume and the built images all carry this name.
     project="owncashflow-$1-$$-$RANDOM"
+    BACKUP_DIR=$(mktemp -d)
+    export BACKUP_DIR
     trap finish EXIT
 
     # Copies what scripts/check downloaded into the cache mount of backend/Dockerfile. In CI, that

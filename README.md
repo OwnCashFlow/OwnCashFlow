@@ -7,7 +7,7 @@
 
 A self-hosted app for tracking and analysing your household's spending. Your data stays on your own machine.
 
-> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. Backing up the data is still up to you.
+> **Status:** early development. You can log spendings, income and refunds, and see what is left of the income in a month or year. Totals and charts show both by date, category and member. On a PC, a table compares years. The owner of the household sees in a log who did what. One command [saves a backup](#backups); restoring it is still up to you.
 
 ## Planned for version 1.0
 
@@ -23,13 +23,14 @@ See the [product scope](docs/PRODUCT.md) for details and later ideas.
 
 You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, AMD or ARM machine.
 
-1. Create a folder and download the two files you need:
+1. Create a folder and download the three files you need:
 
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/backup.sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -55,6 +56,7 @@ Run these in the same folder:
 | Command | Effect |
 |---|---|
 | `docker compose logs` | Shows what the services report |
+| `docker compose run --rm backup now` | Saves a [backup](#backups) |
 | `docker compose down` | Stops the app and keeps your data |
 | `docker compose down --volumes` | Stops the app and **deletes all data** |
 
@@ -73,6 +75,23 @@ It prints the username and the new password, which has to be changed at the next
 Sign in soon and change it: if Docker on your machine sends the output of containers to the system log, the password is there too.
 
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
+
+### Backups
+
+This saves all data in one file, also while the app is running. Run it in the folder with `compose.yaml`, which also needs `backup.sh` from step 1 of the setup:
+
+```sh
+mkdir -p backups
+docker compose run --rm backup now
+```
+
+The file is called `manual-<time>.dump`, with the time in UTC, and is in the folder `backups`. To use another folder, set `BACKUP_DIR` in `.env`. Create the folder yourself, as above: if Docker has to create it, it can belong to `root`, and then so do the backups. The app never deletes a file made with this command.
+
+- **A backup isn't encrypted.** It contains all entries, the log of actions and the hashes of the passwords. Only the owner of the folder can read the file. Sign-ins aren't in it, and neither is `.env`.
+- **Copy the backups to another disk or machine,** with a tool that encrypts them. A backup on the same disk doesn't help when the disk fails.
+- **If the command fails,** it says why and leaves no file. A file with this name is therefore complete.
+
+There is no command for restoring a backup yet. The files are in the format of PostgreSQL's `pg_dump`, which its `pg_restore` reads.
 
 ### Log of actions
 
@@ -108,10 +127,11 @@ What someone searches for in the notes is part of the address of the page. The a
 
 ### Updating
 
-1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or a new `compose.yaml`. This replaces the file, including any changes you made to it:
+1. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.7.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/backup.sh
    ```
 
 2. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
