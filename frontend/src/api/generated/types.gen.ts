@@ -660,6 +660,45 @@ export type EntriesByMonthResponses = {
 
 export type EntriesByMonthResponse = EntriesByMonthResponses[keyof EntriesByMonthResponses];
 
+export type ExportEntriesData = {
+    body?: never;
+    path: {
+        householdId: string;
+    };
+    query?: {
+        from?: string | null;
+        to?: string | null;
+        kind?: 'SPENDING' | 'INCOME';
+        categoryId?: Array<string>;
+        withoutCategory?: boolean;
+        memberId?: Array<string>;
+        note?: string | null;
+    };
+    url: '/api/v1/households/{householdId}/entries/export';
+};
+
+export type ExportEntriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+};
+
+export type ExportEntriesError = ExportEntriesErrors[keyof ExportEntriesErrors];
+
+export type ExportEntriesResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type ExportEntriesResponse = ExportEntriesResponses[keyof ExportEntriesResponses];
+
 export type RecentEntriesData = {
     body?: never;
     path: {
