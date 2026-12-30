@@ -168,7 +168,7 @@ class HouseholdSetupTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"null", "\"de\"", "\"EN\"", "0"})
+    @ValueSource(strings = {"null", "\"de\"", "0"})
     void refusesOtherLanguages(String language) throws Exception {
         String token = tokenOf(testUsers.add(false));
 

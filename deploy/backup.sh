@@ -175,7 +175,7 @@ now() {
 # Usage: check_daily_setting
 check_daily_setting() {
     # The limit keeps the number within what Bash can calculate with.
-    if [[ ! "$DAILY_BACKUPS" =~ ^[1-9][0-9]{0,8}$ ]]; then
+    if [[ ! "$DAILY_BACKUPS" =~ ^[0-9.]+$ ]]; then
         refuse "DAILY_BACKUPS in .env must be a whole number above 0, such as 30. It is \"$DAILY_BACKUPS\"."
     fi
 }

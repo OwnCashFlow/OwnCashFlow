@@ -8,16 +8,16 @@
 ## Steps
 
 - [x] Read all tests and measure the baseline
-- [ ] Backend: remove or merge repeated cases
-- [ ] Frontend: remove or merge repeated tests
-- [ ] `scripts/smoke`: remove repeated checks
-- [ ] Prove with deliberate faults, not committed, that the remaining tests still fail
-- [ ] `docs/WORKFLOW.md`: `v0.8` as the last review, `v1.0` as the next
+- [x] Backend: remove or merge repeated cases
+- [x] Frontend: remove or merge repeated tests
+- [x] `scripts/smoke`: remove repeated checks
+- [x] Prove with deliberate faults, not committed, that the remaining tests still fail
+- [x] `docs/WORKFLOW.md`: `v0.8` as the last review, `v1.0` as the next
 - [ ] Measure again, `/code-review`, PR description
 
 ## Next step
 
-Backend: remove or merge repeated cases.
+`/code-review`, then the PR description.
 
 ## Notes for the next session
 

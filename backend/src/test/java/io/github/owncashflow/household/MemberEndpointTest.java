@@ -292,16 +292,6 @@ class MemberEndpointTest {
     }
 
     @Test
-    void aChangeWithoutAValueIsABadRequest() throws Exception {
-        String ownerToken = tokenOf(testUsers.addOwner());
-        AddedMember kim = addMember(ownerToken);
-
-        change(ownerToken, kim.id(), "{}").andExpect(status().isBadRequest());
-
-        assertNotNull(signIn(kim.username(), kim.password()));
-    }
-
-    @Test
     void refusesUsernamesThatAreTakenInAnyHousehold() throws Exception {
         TestUser owner = testUsers.addOwner();
         String token = tokenOf(owner);
@@ -363,14 +353,10 @@ class MemberEndpointTest {
     }
 
     private ResultActions setActive(String token, UUID userId, boolean active) throws Exception {
-        return change(token, userId, "{\"active\": %s}".formatted(active));
-    }
-
-    private ResultActions change(String token, UUID userId, String body) throws Exception {
         return mockMvc.perform(patch(membersOf(token) + "/{userId}", userId)
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body));
+                .content("{\"active\": %s}".formatted(active)));
     }
 
     private ResultActions list(String token) throws Exception {

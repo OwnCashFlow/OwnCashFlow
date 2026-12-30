@@ -16,11 +16,12 @@ public class TestUsers {
     public static final String PASSWORD = "an-invented-password";
 
     private final JdbcClient jdbcClient;
-    private final PasswordEncoder passwordEncoder;
+    /** Made only once, because it is slow on purpose and every test needs users. */
+    private final String passwordHash;
 
     TestUsers(JdbcClient jdbcClient, PasswordEncoder passwordEncoder) {
         this.jdbcClient = jdbcClient;
-        this.passwordEncoder = passwordEncoder;
+        this.passwordHash = passwordEncoder.encode(PASSWORD);
     }
 
     public record TestUser(UUID id, String username) {
@@ -34,7 +35,7 @@ public class TestUsers {
                         VALUES (?, 'Alex', ?, ?)
                         RETURNING id
                         """)
-                .params(username, passwordEncoder.encode(PASSWORD), passwordChangeRequired)
+                .params(username, passwordHash, passwordChangeRequired)
                 .query(UUID.class).single();
         return new TestUser(id, username);
     }

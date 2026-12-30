@@ -419,11 +419,9 @@ class ActionEndpointTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "limit=0", "limit=-1", "limit=100001", "limit=many",
-            "kind=", "kind=ENTRIES", "memberId=", "memberId=1",
-            "from=2026-12-20", "to=2026-12-20", "from=2026-12-20&timeZone=", "from=2026-12-20&timeZone=Nowhere/Else",
-            "timeZone=Nowhere/Else", "from=2026-02-30&timeZone=UTC", "from=1999-12-31&timeZone=UTC",
-            "to=2100-01-01&timeZone=UTC", "from=2026-12-21&to=2026-12-20&timeZone=UTC"})
+            "limit=0", "limit=100001", "kind=", "kind=ENTRIES", "from=2026-12-20", "to=2026-12-20",
+            "timeZone=Nowhere/Else", "from=1999-12-31&timeZone=UTC", "to=2100-01-01&timeZone=UTC",
+            "from=2026-12-21&to=2026-12-20&timeZone=UTC"})
     void refusesInvalidParameters(String query) throws Exception {
         actions("?" + query)
                 .andExpect(status().isBadRequest())
@@ -446,9 +444,6 @@ class ActionEndpointTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.actions[*].type", contains("SIGNED_IN")))
                 .andExpect(jsonPath("$.actions[0].actor.userId").value(otherOwner.id().toString()));
-        mockMvc.perform(request(HttpMethod.GET, TestUsers.householdPath(mockMvc, ownerToken) + "/actions")
-                        .header("X-Auth-Token", otherToken))
-                .andExpect(status().isNotFound());
     }
 
     /** Sends the request while the change is not committed yet, so that it has to wait, and checks its status. */

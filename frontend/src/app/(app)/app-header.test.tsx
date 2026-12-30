@@ -21,20 +21,19 @@ test("the logo leads home, and the menu leads to the pages and signs out", async
 
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 
-  const home = await screen.findByRole("menuitem", { name: "Home" });
-  expect(home.getAttribute("href")).toBe("/");
-  const entries = screen.getByRole("menuitem", { name: "Entries" });
-  expect(entries.getAttribute("href")).toBe("/entries");
-  const analysis = screen.getByRole("menuitem", { name: "Analysis" });
-  expect(analysis.getAttribute("href")).toBe("/analysis");
-  const categories = screen.getByRole("menuitem", { name: "Categories" });
-  expect(categories.getAttribute("href")).toBe("/categories");
-  const members = screen.getByRole("menuitem", { name: "Members" });
-  expect(members.getAttribute("href")).toBe("/members");
-  const log = screen.getByRole("menuitem", { name: "Log" });
-  expect(log.getAttribute("href")).toBe("/log");
-  const account = screen.getByRole("menuitem", { name: "Account" });
-  expect(account.getAttribute("href")).toBe("/account");
+  await screen.findByRole("menuitem", { name: "Home" });
+  expect(
+    screen.getAllByRole("menuitem").map((item) => [item.textContent, item.getAttribute("href")]),
+  ).toEqual([
+    ["Home", "/"],
+    ["Entries", "/entries"],
+    ["Analysis", "/analysis"],
+    ["Categories", "/categories"],
+    ["Members", "/members"],
+    ["Log", "/log"],
+    ["Account", "/account"],
+    ["Sign out", null],
+  ]);
   fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   expect(signOut).toHaveBeenCalledOnce();
 });
