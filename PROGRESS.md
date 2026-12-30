@@ -16,7 +16,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Next step
 
-Run `/code-review`, then complete the PR description.
+Complete the PR description. The findings of `/code-review` are fixed.
 
 ## Notes for the next session
 

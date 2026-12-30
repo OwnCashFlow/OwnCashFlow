@@ -82,11 +82,13 @@ class EntryExportTest {
                 "=1+1");
         insert(member, "INCOME", null, "2026-12-21", "1500", "JPY", "123456789012.123456789012", "TO_BASE",
                 "0.1", "Здоров’я, ґанок 🎁");
-        insert(member, "SPENDING", null, "2000-01-01", "1.234", "KWD", "0.000000000001", "TO_BASE", "0", "Old");
+        insert(member, "SPENDING", null, "2000-01-01", "1.234", "KWD", "0.000000000001", "TO_BASE", "0",
+                "Old _x0041_ _x1_");
 
         Sheet sheet = export("");
 
         assertEquals("Entries", sheet.name());
+        assertEquals("A1:K5", sheet.area());
         assertEquals(List.of(
                 List.of("s:date", "s:type", "s:category", "s:amount", "s:currency", "s:exchange_rate",
                         "s:rate_direction", "s:base_amount", "s:base_currency", "s:member", "s:note"),
@@ -97,7 +99,7 @@ class EntryExportTest {
                 List.of(date("2026-12-19"), "s:SPENDING", "s:Їжа & <кафе>", "n:410.00[0.00]", "s:UAH", "n:48.8",
                         "s:FROM_BASE", "n:8.40[0.00]", "s:EUR", "s:Alex", ""),
                 List.of(date("2000-01-01"), "s:SPENDING", "", "n:1.234[0.000]", "s:KWD", "n:1E-12",
-                        "s:TO_BASE", "n:0.00[0.00]", "s:EUR", "s:Alex", "s:Old")),
+                        "s:TO_BASE", "n:0.00[0.00]", "s:EUR", "s:Alex", "s:Old _x005F_x0041_ _x1_")),
                 sheet.rows());
     }
 
@@ -246,7 +248,7 @@ class EntryExportTest {
      * The raw content of the file, to see exactly what is in it. A text is like "s:Pizza", a number like
      * "n:1.50[0.00]" with its format, if it has one, and an empty cell is "".
      */
-    private record Sheet(String name, List<List<String>> rows) {
+    private record Sheet(String name, String area, List<List<String>> rows) {
 
         static Sheet read(byte[] file) throws Exception {
             Map<String, Document> parts = parts(file);
@@ -277,7 +279,8 @@ class EntryExportTest {
                 rows.add(cells);
             }
             Element sheet = (Element) parts.get("xl/workbook.xml").getElementsByTagName("sheet").item(0);
-            return new Sheet(sheet.getAttribute("name"), rows);
+            Element area = (Element) parts.get("xl/worksheets/sheet1.xml").getElementsByTagName("dimension").item(0);
+            return new Sheet(sheet.getAttribute("name"), area.getAttribute("ref"), rows);
         }
 
         /** From a file, as spreadsheets read it. Java can't read the ZIP format of the library from a stream. */
