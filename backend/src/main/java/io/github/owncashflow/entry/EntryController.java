@@ -20,6 +20,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -72,6 +74,25 @@ class EntryController {
         return entryService.matching(household.householdId(), filter, limit).stream()
                 .map(entry -> EntryResponse.of(entry, household.baseCurrency()))
                 .toList();
+    }
+
+    /** The same choice of entries as in the list, and in the same order, as an Excel file. */
+    @GetMapping(path = "/export", produces = EntryWorkbook.MEDIA_TYPE)
+    Resource exportEntries(
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) @Nullable LocalDate to,
+            @RequestParam(required = false) @Nullable CategoryKind kind,
+            @RequestParam(defaultValue = "") List<UUID> categoryId,
+            @RequestParam(defaultValue = "false") boolean withoutCategory,
+            @RequestParam(defaultValue = "") List<UUID> memberId,
+            @RequestParam(required = false) @Nullable String note,
+            HttpServletRequest request,
+            @RequestAttribute Membership household) {
+        Parameters.refuseEmpty(request);
+        EntryFilter filter = EntryFilter.of(from, to, kind, categoryId, withoutCategory, memberId, note);
+        List<Entry> entries = entryService.matching(household.householdId(), filter, null);
+        // Complete before the answer starts, so that a failure is an error and not a broken file.
+        return new ByteArrayResource(EntryWorkbook.of(entries, household.baseCurrency()));
     }
 
     /**

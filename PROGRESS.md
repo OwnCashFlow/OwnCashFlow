@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] The endpoint and the file, with tests, `openapi.json` and the generated client
+- [x] The endpoint and the file, with tests, `openapi.json` and the generated client
 - [ ] Review, PR description
 
 ## Next step
 
-The first open step.
+Run `/code-review`, then complete the PR description.
 
 ## Notes for the next session
 
