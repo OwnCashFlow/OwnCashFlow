@@ -77,6 +77,16 @@ Sign in soon and change it: if Docker on your machine sends the output of contai
 
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
 
+### Shorter passwords on a test server
+
+A password that someone chooses needs at least 12 characters. On a server that you only use for testing, you can allow shorter ones: set `MIN_PASSWORD_LENGTH` in `.env` to a number from 1 to 64, such as `MIN_PASSWORD_LENGTH=4`, and run this in the folder with `compose.yaml`:
+
+```sh
+docker compose up --detach --wait
+```
+
+**Don't lower it on a server with real data,** because short passwords are easy to guess. Below 12, the backend therefore logs a warning at each start. The setting applies when someone chooses a password. Existing passwords keep working, also after you raise the number, so change short ones yourself. With any other value, the backend doesn't start, and `docker compose logs backend` names the setting.
+
 ### Backups
 
 This saves all data in one file, also while the app is running. Run it in the folder with `compose.yaml`, which also needs `backup.sh` from step 1 of the setup:

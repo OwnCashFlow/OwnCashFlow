@@ -59,6 +59,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         {
           user: { id: "1", username: "alex", displayName: "Alex" },
           passwordChangeRequired: false,
+          minPasswordLength: 1,
           household: {
             id: "2",
             name: "Our home",
@@ -134,6 +135,7 @@ test("changing the password sends the current one and keeps the person signed in
   expect(
     screen.getByLabelText("Current password").getAttribute("autocomplete"),
   ).toBe("current-password");
+  expect(screen.getByText("At least 1 character")).toBeDefined();
 
   submitPasswords();
 

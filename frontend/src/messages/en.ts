@@ -188,7 +188,7 @@ export const en = {
     changeTitle: "Change password",
     current: "Current password",
     new: "New password",
-    rule: "At least 12 characters",
+    rule: "At least {count, plural, one {# character} other {# characters}}",
     repeat: "Repeat new password",
     save: "Save",
     change: "Change password",

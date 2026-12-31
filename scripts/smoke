@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
 # the schema version, that the icons load, that the owner's password can be reset, that the backend gets the
-# setting of the log of actions, that a backup can be made and restored and that daily backups work, and removes
-# everything again. Doesn't touch a running instance.
+# settings of the log of actions and of the shortest password, that a backup can be made and restored and that
+# daily backups work, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -18,6 +18,8 @@ if [[ -z "$expected" ]]; then
     exit 1
 fi
 
+# Differs from the default, to prove below that compose.yaml passes it on.
+export MIN_PASSWORD_LENGTH=4
 start_app smoke
 
 address=$(compose port frontend 3000)
@@ -40,6 +42,12 @@ for icon in icon.svg:image/svg+xml favicon.ico:image/x-icon apple-icon.png:image
         exit 1
     fi
 done
+
+echo "==> Looking for the warning about short passwords"
+if ! grep -q 'MIN_PASSWORD_LENGTH is 4' <<<"$(compose logs backend)"; then
+    echo "The backend does not warn about the setting." >&2
+    exit 1
+fi
 
 echo "==> Resetting the owner's password"
 result=$(compose run --rm backend reset-owner-password)
