@@ -1,21 +1,19 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #236 Turn two-factor sign-in on and off: backend
+- **Branch:** `feat/236-two-factor-backend`
+- **Updated:** 2026-12-31
 
 ## Steps
 
-None.
+- [ ] The migration, the codes after RFC 6238 and the recovery codes
+- [ ] The five endpoints with the log, their tests, the API client and the texts of the log
+- [ ] Checks, `scripts/smoke`, `/code-review` and the PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first step.
 
 ## Notes for the next session
 
