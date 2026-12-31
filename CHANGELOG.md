@@ -1,7 +1,38 @@
 # Changelog
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
-"Upgrading" says whether you need a new `compose.yaml` or new settings.
+"Upgrading" says whether you need a new `compose.yaml` or `backup.sh`, or new settings.
+
+## 0.8.0 (2026-12-31)
+
+Backup and export: whoever runs the server saves and restores all data with a command and can get a backup every day. Every member can download the entries as an Excel file.
+
+**Download both files, the new `compose.yaml` and `backup.sh`, for this update.** Without them the app runs, but can't make or restore backups.
+
+### Added
+
+- A command that [saves a backup](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.8.0/README.md#backups) of all data in one file, also while the app is running
+- A command that [restores a backup](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.8.0/README.md#restoring-a-backup), also on a new server. It saves the present data first. The log shows that a backup was restored
+- [Daily backups](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.8.0/README.md#daily-backups). They are off by default. `DAILY_BACKUPS=30` in `.env` turns them on and keeps the newest 30
+- A setting, `BACKUP_DIR`, for the folder of the backups. By default it is `backups`, next to `compose.yaml`
+- "Download" on the page "Entries", for every member. It saves the entries that match the period, filters and search, or all entries of the household, as an Excel file (`.xlsx`)
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone. There, the browser may show the downloaded file or ask before saving it
+- Backups aren't encrypted, and they are on the same disk as the app. Copy them to another disk or machine, with a tool that encrypts them
+- The app doesn't show when a daily backup fails. `docker compose ps` does: the service `backup` is then "unhealthy"
+- Downloads aren't recorded in the log
+- The app can't import entries from a file
+- After you go back to 0.7.0 by restoring a backup, its page "Log" fails, because that version doesn't know the action "Backup restored". To avoid that, set `ACTION_LOG=off` before you restore
+
+### Upgrading
+
+- **From 0.7.0:** follow the steps under [Updating](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.8.0/README.md#updating), but download both files first, because the backup before the update already needs them. Downloading replaces `compose.yaml`, including any changes you made to it. If you set `APP_VERSION` in `.env`, change it to `0.8.0` after the backup. No new settings are required, and this update doesn't change the database. Reload pages that were open during the update.
+- **From 0.6.0:** the same steps. The update changes the database. Also read the notes of 0.7.0 below: it turns the log of actions on, unless you set `ACTION_LOG=off` before you start the new version.
+- **From 0.5.0, 0.4.0 or 0.3.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 below about the categories for income.
+- **From 0.2.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories.
+- **From 0.1.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories, and those of 0.2.0 about the first sign-in and HTTPS.
 
 ## 0.7.0 (2026-12-29)
 
