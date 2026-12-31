@@ -28,9 +28,9 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/backup.sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/backup.sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -173,8 +173,8 @@ What someone searches for in the notes is part of the address of the page. The a
 2. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/backup.sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/backup.sh
    ```
 
 3. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
