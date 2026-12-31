@@ -97,7 +97,7 @@ The account page shows how many recovery codes are left, creates new ones and tu
 
 #### Lost phone
 
-If you lose the phone, sign in with a recovery code. If those are lost too, the password alone is not enough, and a new password doesn't help either. Someone else then has to turn two-factor sign-in off. This signs you out everywhere, also on the lost phone, and your password stays the same. Afterwards you can turn it on again with a new phone.
+If you lose the phone, sign in with a recovery code. If those are lost too, the password alone is not enough, and a new password doesn't help either. Someone else then has to turn two-factor sign-in off. This signs you out everywhere, also on the lost phone, and your password stays the same. Afterwards you can turn it on again with a new phone. Until then, the password alone protects the account: if someone else might know it, change it too.
 
 - **For a member,** the owner opens "Members" and chooses "Turn off two-factor sign-in" in the menu next to the name. The badge "Two-factor" shows who uses it. Only the owner sees both.
 - **For the owner,** run this in the folder with `compose.yaml`, whether the app is running or not:
