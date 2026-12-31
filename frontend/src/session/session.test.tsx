@@ -380,7 +380,7 @@ test("after the right password, the same page asks for a code and sends both tog
   expect(screen.queryByRole("alert")).toBeNull();
   enterAndSignIn({ "Recovery code": "k7mq-x2vd" });
   expect((await screen.findByRole("alert")).textContent).toMatch(
-    /^Too many wrong codes\./,
+    /^Too many failed attempts\. It can take up to 24 hours/,
   );
   expect(screen.getByLabelText("Recovery code")).toBeDefined();
 

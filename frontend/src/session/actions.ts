@@ -47,7 +47,7 @@ export async function signIn(form: FormData): Promise<SignInResult> {
       username,
       codeRequired,
       error: codeRequired
-        ? "Too many wrong codes. It can take up to 24 hours until you can try again."
+        ? "Too many failed attempts. It can take up to 24 hours until you can try again."
         : "Too many failed attempts. Try again later.",
     };
   }
