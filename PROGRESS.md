@@ -1,20 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #235 Set the shortest password length
-- **Branch:** `feat/235-min-password-length`
-- **Updated:** 2026-12-31
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: read, check and enforce the setting, warn below 12, `minPasswordLength` in the session
-- [x] Frontend: show the number in both languages
-- [x] Deploy and documents: `compose.yaml`, `.env.example`, README, `scripts/smoke`
-- [ ] Review, screenshots, PR description
+None.
 
 ## Next step
 
-Run `/code-review`, then finish the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
