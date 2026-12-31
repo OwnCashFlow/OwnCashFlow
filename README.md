@@ -77,6 +77,8 @@ Sign in soon and change it: if Docker on your machine sends the output of contai
 
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
 
+Two-factor sign-in stays on. If you lost the phone too, see [Lost phone](#lost-phone).
+
 ### Two-factor sign-in
 
 Each member can protect their account with a second step: at sign-in, the app then also asks for a 6-digit code from an authenticator app on the phone. It is off until someone turns it on for themselves.
@@ -92,6 +94,19 @@ The account page shows how many recovery codes are left, creates new ones and tu
 - **The clocks have to be right.** The codes depend on the time. If right codes are refused, compare the clocks of the phone and the server with the real time: more than about 30 seconds of difference is too much. Let both set their time automatically. On the server, `date` shows it.
 - **Backups contain the secrets behind the codes,** and so does the database. Whoever can read them can calculate your codes, but still needs your password to sign in. This is one more reason to [encrypt copies of backups](#backups).
 - **After 10 wrong codes,** the account accepts no more for up to 24 hours. `docker compose restart backend` lifts that at once.
+
+#### Lost phone
+
+If you lose the phone, sign in with a recovery code. If those are lost too, the password alone is not enough, and a new password doesn't help either. Someone else then has to turn two-factor sign-in off. This signs you out everywhere, also on the lost phone, and your password stays the same. Afterwards you can turn it on again with a new phone.
+
+- **For a member,** the owner opens "Members" and chooses "Turn off two-factor sign-in" in the menu next to the name. The badge "Two-factor" shows who uses it. Only the owner sees both.
+- **For the owner,** run this in the folder with `compose.yaml`, whether the app is running or not:
+
+  ```sh
+  docker compose run --rm backend turn-off-owner-two-factor
+  ```
+
+If the [log of actions](#log-of-actions) is on, it shows both.
 
 ### Shorter passwords on a test server
 
