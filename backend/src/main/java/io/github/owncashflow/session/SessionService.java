@@ -70,26 +70,37 @@ class SessionService {
         if (twoFactor.isEmpty()) {
             return ActionType.SIGNED_IN;
         }
-        if (code == null) {
+        if (code == null || code.isBlank()) {
             throw new CodeRejectedException("code-required", "Enter the code from your authenticator app.");
         }
         if (!codeAttempts.tryStart(user.username())) {
             throw new TooManyAttemptsException();
         }
-        ActionType type;
-        OptionalLong step = Totp.matchingStep(
-                twoFactor.get().secret(), code, Instant.now(), twoFactor.get().lastUsedStep());
+        boolean wrongCode = false;
+        try {
+            Optional<ActionType> type = useCode(user, twoFactor.get(), code);
+            wrongCode = type.isEmpty();
+            return type.orElseThrow(
+                    () -> new CodeRejectedException("wrong-code", "The code is wrong or was already used."));
+        } finally {
+            // Not after a problem with the database. After a right code, earlier wrong ones still count. Otherwise
+            // each sign-in of the person would allow ten more guesses.
+            if (!wrongCode) {
+                codeAttempts.takeBack(user.username());
+            }
+        }
+    }
+
+    /** Returns how the sign-in is recorded, or nothing if the code is wrong. */
+    private Optional<ActionType> useCode(CurrentUser user, TwoFactor twoFactor, String code) {
+        OptionalLong step = Totp.matchingStep(twoFactor.secret(), code, Instant.now(), twoFactor.lastUsedStep());
         if (step.isPresent()) {
             twoFactorRepository.markUsed(user.id(), step.getAsLong());
-            type = ActionType.SIGNED_IN;
-        } else if (twoFactorRepository.useRecoveryCode(user.id(), code)) {
-            type = ActionType.SIGNED_IN_WITH_RECOVERY_CODE;
-        } else {
-            throw new CodeRejectedException("wrong-code", "The code is wrong or was already used.");
+            return Optional.of(ActionType.SIGNED_IN);
         }
-        // Earlier wrong codes still count. Otherwise each sign-in of the person would allow ten more guesses.
-        codeAttempts.takeBack(user.username());
-        return type;
+        return twoFactorRepository.useRecoveryCode(user.id(), code)
+                ? Optional.of(ActionType.SIGNED_IN_WITH_RECOVERY_CODE)
+                : Optional.empty();
     }
 
     /** Records nothing if something else, such as a password reset, has ended the session since the request started. */

@@ -4,19 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #237
-- **Branch:** `feat/237-code-at-sign-in`
-- **Updated:** 2026-12-31
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Ask for the code at sign-in, with its limit, the log entry and its texts
-- [ ] Review, full checks and PR description
+None.
 
 ## Next step
 
-`/code-review`, then the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

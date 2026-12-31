@@ -1,6 +1,7 @@
 package io.github.owncashflow.session;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -14,6 +15,7 @@ import io.github.owncashflow.twofactor.Totp;
 import io.github.owncashflow.twofactor.TwoFactorRepository;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
+import jakarta.servlet.ServletException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -65,6 +67,7 @@ class SecondStepTest {
         expectWrongPassword(signIn(user, WRONG_PASSWORD, null));
         expectWrongPassword(signIn(user, WRONG_PASSWORD, TestCodes.current(secret)));
         expectRejected(signIn(user, null), "code-required");
+        expectRejected(signIn(user, " "), "code-required");
         expectRejected(signIn(user, TestCodes.WRONG), "wrong-code");
 
         String code = TestCodes.current(secret);
@@ -140,6 +143,24 @@ class SecondStepTest {
         String newPassword = resetPassword(owner, user);
         expectRejected(signIn(user, newPassword, null), "code-required");
         signIn(user, newPassword, TestCodes.current(secret)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aProblemWithTheDatabaseDoesNotCountAsAWrongCode() throws Exception {
+        TestUser user = testUsers.addMember(false);
+        String secret = turnOn(user);
+
+        jdbcClient.sql("ALTER TABLE two_factor ADD CONSTRAINT refused CHECK (user_id <> '%s') NOT VALID"
+                .formatted(user.id())).update();
+        try {
+            for (int i = 0; i < 10; i++) {
+                assertThrows(ServletException.class, () -> signIn(user, TestCodes.current(secret)));
+            }
+        } finally {
+            jdbcClient.sql("ALTER TABLE two_factor DROP CONSTRAINT refused").update();
+        }
+
+        signIn(user, TestCodes.current(secret)).andExpect(status().isOk());
     }
 
     /** Returns the secret in Base32. No code is used yet, so that tests needn't wait for the next one. */
