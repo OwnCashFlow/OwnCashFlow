@@ -1,8 +1,8 @@
 package io.github.owncashflow.account;
 
-import io.github.owncashflow.account.PasswordService.PasswordRejectedException;
-import io.github.owncashflow.account.PasswordService.SessionEndedException;
-import io.github.owncashflow.account.PasswordService.TooManyAttemptsException;
+import io.github.owncashflow.account.PasswordCheck.RejectedException;
+import io.github.owncashflow.account.PasswordCheck.SessionEndedException;
+import io.github.owncashflow.account.PasswordCheck.TooManyAttemptsException;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,7 +58,7 @@ class AccountController {
 
     @ExceptionHandler
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    ProblemDetail passwordRejected(PasswordRejectedException exception) {
+    ProblemDetail rejected(RejectedException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
         problem.setProperty("code", exception.code());
         return problem;

@@ -1,8 +1,8 @@
 package io.github.owncashflow.account;
 
+import io.github.owncashflow.account.PasswordCheck.RejectedException;
 import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.action.ActionType;
-import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.SessionUser;
 import io.github.owncashflow.session.UserSessions;
 import io.github.owncashflow.user.CurrentUser;
@@ -27,44 +27,33 @@ class PasswordService {
     private final PasswordEncoder passwordEncoder;
     private final ActionLogService actionLogService;
     private final MinPasswordLength minPasswordLength;
-
-    /**
-     * Counted by session, and not together with sign-ins. Otherwise someone at the sign-in page, or with a stolen
-     * phone, could stop the person from changing the password on another device.
-     */
-    private final PasswordAttempts attempts = new PasswordAttempts();
+    private final PasswordCheck passwordCheck;
 
     PasswordService(
             UserRepository userRepository,
             UserSessions userSessions,
             PasswordEncoder passwordEncoder,
             ActionLogService actionLogService,
-            MinPasswordLength minPasswordLength) {
+            MinPasswordLength minPasswordLength,
+            PasswordCheck passwordCheck) {
         this.userRepository = userRepository;
         this.userSessions = userSessions;
         this.passwordEncoder = passwordEncoder;
         this.actionLogService = actionLogService;
         this.minPasswordLength = minPasswordLength;
+        this.passwordCheck = passwordCheck;
     }
 
     /** Also ends all sessions of the user, and starts a new one for the request. */
     @Transactional
     void change(
             CurrentUser user, @Nullable String currentPassword, String newPassword, HttpServletRequest request) {
-        // Not taken from the request's user: another request may have changed the password since.
-        StoredPassword current = userRepository.lockPassword(user.id());
-
-        // The owner may have reset the password since the request started. This person doesn't know the new one.
-        if (!userSessions.exists(request.getSession().getId())) {
-            throw new SessionEndedException();
-        }
-
-        // Someone who has to change the password has signed in with it before.
-        boolean accepted = currentPassword == null
-                ? current.changeRequired()
-                : matchesWithinLimit(request.getSession().getId(), currentPassword, current.hash());
-        if (!accepted) {
-            throw new PasswordRejectedException("wrong-password", "The current password is missing or wrong.");
+        StoredPassword current = passwordCheck.lock(user, request);
+        if (currentPassword != null) {
+            passwordCheck.require(currentPassword, current, request);
+        } else if (!current.changeRequired()) {
+            // Only someone who has to change the password may leave it out, having just signed in with it.
+            throw PasswordCheck.wrongPassword();
         }
         int minCharacters = minPasswordLength.characters();
         if (newPassword.codePointCount(0, newPassword.length()) < minCharacters) {
@@ -89,39 +78,7 @@ class PasswordService {
         SessionUser.startSession(user.id(), request);
     }
 
-    private boolean matchesWithinLimit(String sessionId, String password, String hash) {
-        if (!attempts.tryStart(sessionId)) {
-            throw new TooManyAttemptsException();
-        }
-        boolean matches = passwordEncoder.matches(password, hash);
-        if (matches) {
-            attempts.takeBack(sessionId);
-        }
-        return matches;
-    }
-
-    private static PasswordRejectedException notAllowed(String reason) {
-        return new PasswordRejectedException("password-not-allowed", reason);
-    }
-
-    static class SessionEndedException extends RuntimeException {
-    }
-
-    static class TooManyAttemptsException extends RuntimeException {
-    }
-
-    /** The message is shown to the person. */
-    static class PasswordRejectedException extends RuntimeException {
-
-        private final String code;
-
-        private PasswordRejectedException(String code, String message) {
-            super(message);
-            this.code = code;
-        }
-
-        String code() {
-            return code;
-        }
+    private static RejectedException notAllowed(String reason) {
+        return new RejectedException("password-not-allowed", reason);
     }
 }
