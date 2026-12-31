@@ -187,9 +187,10 @@ class TwoFactorEndpointTest {
         blockWithTenWrongCodes(token, otherDevice);
         String secret = start(otherDevice);
         expectProblem(confirm(token, TestCodes.WRONG), 400, "wrong-code");
-        confirm(token, TestCodes.current(secret)).andExpect(status().isOk());
+        String newToken = confirm(token, TestCodes.current(secret))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader(TOKEN);
 
-        String newToken = tokenOf(user);
         // Mistakes made before the right code don't count any more. These do, as at sign-in.
         for (int i = 0; i < 10; i++) {
             assertTrue(codeAttempts.tryStart(user.username()));
@@ -215,7 +216,8 @@ class TwoFactorEndpointTest {
         List<String> secrets = new ArrayList<>(List.of(TestUsers.PASSWORD, "otpauth"));
         logging.setLogLevel("org.springframework.web", LogLevel.DEBUG);
         try {
-            String token = tokenOf(testUsers.addMember(false));
+            TestUser user = testUsers.addMember(false);
+            String token = tokenOf(user);
             String secret = start(token);
             String code = TestCodes.current(secret);
             ResultActions confirmed = confirm(token, code).andExpect(status().isOk());
@@ -223,13 +225,20 @@ class TwoFactorEndpointTest {
             // In quotes or brackets, because the digits alone could be part of a time or an ID.
             secrets.add("\"" + code);
             secrets.add("=" + code);
+            String recoveryCode = recoveryCodes(confirmed).getFirst();
             secrets.addAll(recoveryCodes(confirmed));
+            mockMvc.perform(post(SESSION)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\": \"%s\", \"password\": \"%s\", \"code\": \"%s\"}"
+                                    .formatted(user.username(), TestUsers.PASSWORD, recoveryCode)))
+                    .andExpect(status().isOk());
         } finally {
             logging.setLogLevel("org.springframework.web", null);
         }
 
         // Proves that requests and responses were logged.
         assertTrue(output.getAll().contains("CodeRequest[]"));
+        assertTrue(output.getAll().contains("SignInRequest[username="));
         assertTrue(output.getAll().contains("RecoveryCodesResponse[]"));
         for (String secret : secrets) {
             assertFalse(output.getAll().contains(secret));

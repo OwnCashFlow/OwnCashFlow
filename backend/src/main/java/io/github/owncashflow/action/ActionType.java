@@ -32,6 +32,8 @@ public enum ActionType {
     RECOVERY_CODES_REPLACED(ActionKind.ACCOUNTS),
 
     SIGNED_IN(ActionKind.SIGN_INS),
+    /** Instead of SIGNED_IN, so that people notice when someone else uses their recovery codes. */
+    SIGNED_IN_WITH_RECOVERY_CODE(ActionKind.SIGN_INS),
     SIGNED_OUT(ActionKind.SIGN_INS);
 
     private final ActionKind kind;

@@ -104,7 +104,7 @@ class ActionRepository {
                     MemberValues.class;
             case BACKUP_RESTORED -> BackupValues.class;
             case LOG_TURNED_ON, LOG_TURNED_OFF, PASSWORD_CHANGED, OWNER_PASSWORD_RESET, TWO_FACTOR_TURNED_ON,
-                 TWO_FACTOR_TURNED_OFF, RECOVERY_CODES_REPLACED, SIGNED_IN, SIGNED_OUT ->
+                 TWO_FACTOR_TURNED_OFF, RECOVERY_CODES_REPLACED, SIGNED_IN, SIGNED_IN_WITH_RECOVERY_CODE, SIGNED_OUT ->
                     throw new IllegalStateException(type + " has no values.");
         };
     }

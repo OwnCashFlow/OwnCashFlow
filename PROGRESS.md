@@ -11,12 +11,12 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Ask for the code at sign-in, with its limit, the log entry and its texts
+- [x] Ask for the code at sign-in, with its limit, the log entry and its texts
 - [ ] Review, full checks and PR description
 
 ## Next step
 
-The first step.
+`/code-review`, then the PR description.
 
 ## Notes for the next session
 

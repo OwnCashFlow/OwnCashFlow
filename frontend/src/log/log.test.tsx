@@ -308,6 +308,7 @@ test("the owner sees what was done to categories, members, the household and acc
         backup: { new: { takenAt: "2026-12-27T17:14:03Z" } },
       },
       { type: "SIGNED_IN" },
+      { type: "SIGNED_IN_WITH_RECOVERY_CODE" },
       { type: "SIGNED_OUT" },
     ] as const
   ).map((what, index) => ({ ...common, ...what, id: `a${index}` }));
@@ -338,6 +339,7 @@ test("the owner sees what was done to categories, members, the household and acc
     "Log turned off00:30Server",
     "Backup restored00:30ServerMade28 Dec 2026, 02:14",
     "Signed in | ",
+    "Signed in with a recovery code | ",
     "Signed out | ",
   ]);
   expect(screen.queryByRole("link")).toBeNull();
@@ -364,6 +366,7 @@ test("the owner sees what was done to categories, members, the household and acc
     "Журнал вимкнено",
     "Резервну копію відновлено",
     "Вхід у систему",
+    "Вхід із кодом відновлення",
     "Вихід із системи",
   ]);
 });

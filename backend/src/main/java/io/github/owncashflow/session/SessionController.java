@@ -1,6 +1,8 @@
 package io.github.owncashflow.session;
 
 import io.github.owncashflow.action.ActionLogService;
+import io.github.owncashflow.session.SessionService.CodeRejectedException;
+import io.github.owncashflow.session.SessionService.TooManyAttemptsException;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.MinPasswordLength;
@@ -58,18 +60,20 @@ class SessionController {
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
-        CurrentUser user = signInWithinLimit(Username.normalize(signIn.username()), signIn.password(), request);
-        return response(user);
+        return response(signInWithinLimit(Username.normalize(signIn.username()), signIn, request));
     }
 
-    /** Only wrong credentials count towards the limit, not a success or an unavailable database. */
-    private CurrentUser signInWithinLimit(String username, String password, HttpServletRequest request) {
+    /**
+     * Only wrong credentials count towards the limit, not a success or an unavailable database. A missing or wrong
+     * code doesn't either, because the password was right. Wrong codes have a limit of their own.
+     */
+    private CurrentUser signInWithinLimit(String username, SignInRequest signIn, HttpServletRequest request) {
         if (!signInAttempts.tryStart(username)) {
             throw new TooManyAttemptsException();
         }
         boolean wrongCredentials = false;
         try {
-            return signIn(username, password, request);
+            return signIn(username, signIn, request);
         } catch (BadCredentialsException exception) {
             wrongCredentials = true;
             throw exception;
@@ -81,17 +85,17 @@ class SessionController {
     }
 
     /** Checks a password in every case, so that the time taken doesn't reveal which usernames exist. */
-    private CurrentUser signIn(String username, String password, HttpServletRequest request) {
+    private CurrentUser signIn(String username, SignInRequest signIn, HttpServletRequest request) {
         // A name that can't exist may contain characters that the database refuses.
         Optional<Credentials> credentials = Optional.of(username)
                 .filter(Username::isValid)
                 .flatMap(userRepository::findCredentials);
         String hash = credentials.map(Credentials::passwordHash).orElse(hashForUnknownUsers);
-        boolean passwordMatches = passwordEncoder.matches(password, hash);
+        boolean passwordMatches = passwordEncoder.matches(signIn.password(), hash);
 
         return credentials
                 .filter(found -> passwordMatches)
-                .flatMap(found -> sessionService.start(found.id(), found.passwordHash(), request))
+                .flatMap(found -> sessionService.start(found.id(), found.passwordHash(), signIn.code(), request))
                 .orElseThrow(() -> new BadCredentialsException("Wrong username or password."));
     }
 
@@ -117,16 +121,22 @@ class SessionController {
     }
 
     @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    ProblemDetail codeRejected(CodeRejectedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+        problem.setProperty("code", exception.code());
+        return problem;
+    }
+
+    @ExceptionHandler
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
     ProblemDetail tooManyAttempts(TooManyAttemptsException exception) {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts. Try again later.");
     }
 
-    private static class TooManyAttemptsException extends RuntimeException {
-    }
-
-    record SignInRequest(String username, String password) {
+    /** The code is one from the authenticator app or a recovery code, for people with two-factor sign-in. */
+    record SignInRequest(String username, String password, @Nullable String code) {
 
         /**
          * A missing field or an empty password gives 400. The password encoder rejects an empty one without the
@@ -140,7 +150,7 @@ class SessionController {
             }
         }
 
-        /** Spring logs request bodies at debug level, so the password is left out. */
+        /** Spring logs request bodies at debug level, so the password and the code are left out. */
         @Override
         public String toString() {
             return "SignInRequest[username=" + username + "]";

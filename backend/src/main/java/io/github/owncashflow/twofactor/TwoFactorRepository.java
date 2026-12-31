@@ -50,6 +50,14 @@ public class TwoFactorRepository {
                 .update();
     }
 
+    /** Remembers the step of the code entered, so that this code and older ones can't be used again. */
+    public void markUsed(UUID userId, long usedStep) {
+        jdbcClient.sql("UPDATE two_factor SET last_used_step = :usedStep WHERE user_id = :userId")
+                .param("userId", userId)
+                .param("usedStep", usedStep)
+                .update();
+    }
+
     /** Deletes the secret and the recovery codes. Returns whether it was on. */
     public boolean delete(UUID userId) {
         return jdbcClient.sql("DELETE FROM two_factor WHERE user_id = :userId RETURNING confirmed")
@@ -68,6 +76,14 @@ public class TwoFactorRepository {
                     .param("hash", RecoveryCodes.hash(code))
                     .update();
         }
+    }
+
+    /** Deletes the code, so that it works only once. Returns false if it isn't one of the person's codes. */
+    public boolean useRecoveryCode(UUID userId, String code) {
+        return jdbcClient.sql("DELETE FROM recovery_code WHERE user_id = :userId AND code_hash = :hash")
+                .param("userId", userId)
+                .param("hash", RecoveryCodes.hash(code))
+                .update() == 1;
     }
 
     public int countRecoveryCodes(UUID userId) {
