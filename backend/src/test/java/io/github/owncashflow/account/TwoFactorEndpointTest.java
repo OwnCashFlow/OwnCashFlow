@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.twofactor.TestCodes;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
@@ -64,6 +65,9 @@ class TwoFactorEndpointTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private PasswordAttempts codeAttempts;
 
     @Test
     void isOnOnlyAfterARightCode() throws Exception {
@@ -175,22 +179,33 @@ class TwoFactorEndpointTest {
     }
 
     @Test
-    void tenWrongCodesBlockTheAccountUntilItIsTurnedOff() throws Exception {
+    void tenWrongCodesBlockTheAccountUntilItIsStartedAgainOrTurnedOff() throws Exception {
         TestUser user = testUsers.addMember(false);
         String token = tokenOf(user);
         String otherDevice = tokenOf(user);
-        String secret = start(token);
 
-        for (int i = 0; i < 5; i++) {
-            expectProblem(confirm(token, TestCodes.WRONG), 400, "wrong-code");
-            expectProblem(confirm(otherDevice, TestCodes.WRONG), 400, "wrong-code");
+        blockWithTenWrongCodes(token, otherDevice);
+        String secret = start(otherDevice);
+        expectProblem(confirm(token, TestCodes.WRONG), 400, "wrong-code");
+        confirm(token, TestCodes.current(secret)).andExpect(status().isOk());
+
+        String newToken = tokenOf(user);
+        // Mistakes made before the right code don't count any more. These do, as at sign-in.
+        for (int i = 0; i < 10; i++) {
+            assertTrue(codeAttempts.tryStart(user.username()));
+        }
+        assertFalse(codeAttempts.tryStart(user.username()));
+        send(newToken, DEACTIVATION, password(TestUsers.PASSWORD)).andExpect(status().isNoContent());
+        assertTrue(codeAttempts.tryStart(user.username()));
+    }
+
+    /** Alternates between two devices, because the limit is that of the account. */
+    private void blockWithTenWrongCodes(String token, String otherDevice) throws Exception {
+        String secret = start(token);
+        for (int i = 0; i < 10; i++) {
+            expectProblem(confirm(i % 2 == 0 ? token : otherDevice, TestCodes.WRONG), 400, "wrong-code");
         }
         confirm(token, TestCodes.current(secret)).andExpect(status().isTooManyRequests());
-        // Another person isn't blocked.
-        turnOn(tokenOf(testUsers.addToHouseholdOf(user)));
-
-        send(token, DEACTIVATION, password(TestUsers.PASSWORD)).andExpect(status().isNoContent());
-        turnOn(token);
     }
 
     @Test

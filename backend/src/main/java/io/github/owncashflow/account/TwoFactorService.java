@@ -60,6 +60,8 @@ class TwoFactorService {
         }
         byte[] secret = Totp.newSecret();
         twoFactorRepository.start(user.id(), secret);
+        // Wrong codes for an earlier secret, for example because of a wrong clock, say nothing about this one.
+        codeAttempts.forget(user.username());
         return secret;
     }
 
@@ -82,7 +84,8 @@ class TwoFactorService {
             throw new RejectedException("wrong-code",
                     "The code is wrong. Check that the clocks of the phone and the server are right.");
         }
-        codeAttempts.takeBack(user.username());
+        // Mistakes while setting up the app must not count towards the limit at sign-in.
+        codeAttempts.forget(user.username());
 
         twoFactorRepository.confirm(user.id(), step.getAsLong());
         List<String> recoveryCodes = replaceRecoveryCodes(user);
