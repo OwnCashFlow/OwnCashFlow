@@ -221,6 +221,29 @@ By default, only programs on the machine itself reach the metrics, at `127.0.0.1
 
 Many failures in a short time can mean that someone is guessing passwords.
 
+#### Grafana dashboard
+
+For [Grafana](https://grafana.com/oss/grafana/), there is a dashboard with the state of the app, sign-ins, requests and resources. Connect Prometheus as above and add it to Grafana as a data source first.
+
+1. Download [`grafana-dashboard.json`](https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/grafana-dashboard.json).
+2. In Grafana, open "Dashboards", choose "New", then "Import", and upload the file.
+3. Choose your Prometheus and then "Import".
+
+If you changed the `job_name` in `prometheus.yml`, enter yours under "Job" at the top. Requests don't include the health checks, which Docker sends all the time.
+
+#### Alerts
+
+The app sends no alerts itself. These two queries are a start for alert rules in Prometheus or Grafana. `owncashflow` is the `job_name` from step 3 above.
+
+| Alert | Query |
+|---|---|
+| The app has not been reachable for 5 minutes | `count(max_over_time(up{job="owncashflow"}[5m]) == 0)` |
+| More than 20 failed sign-ins in an hour | `sum(increase(owncashflow_sign_ins_total{job="owncashflow", result!="success"}[1h])) > 20` |
+
+Both return nothing while all is well. In Grafana, therefore use the condition "is above 0" and set the state for no data to "Normal".
+
+The first one also fires when only the metrics can't be reached, for example because of a wrong token. It doesn't notice when only the database is down. Choose the number in the second one so that the usual typing errors of your household stay below it.
+
 To turn metrics off, remove `METRICS_TOKEN` and run the command from step 2 again. `docker compose ps` then still shows a random port on the way to 9464, but nothing answers there.
 
 ### Behind a reverse proxy
