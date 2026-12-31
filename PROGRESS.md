@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #238
+- **Branch:** `feat/238-code-on-sign-in-page`
+- **Updated:** 2026-12-31
 
 ## Steps
 
-None.
+- [ ] Second step on the sign-in page, with its texts and tests
+- [ ] Try it in a real browser, with screenshots at 360 px and on a PC in both languages
+- [ ] Review, full checks and PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The first step.
 
 ## Notes for the next session
 
