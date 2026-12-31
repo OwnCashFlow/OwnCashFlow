@@ -32,11 +32,16 @@ spring:
     problemdetails:
       enabled: true
 
+# With metrics on, compose.yaml moves these endpoints to a port of their own with MANAGEMENT_SERVER_PORT.
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        # MetricsSecurity refuses all requests for metrics while no METRICS_TOKEN is set.
+        include: health, prometheus
+      # No list of the endpoints.
+      discovery:
+        enabled: false
   endpoint:
     health:
       show-details: never
@@ -44,3 +49,7 @@ management:
       # Otherwise the public response also lists the liveness and readiness groups.
       probes:
         enabled: false
+  observations:
+    enable:
+      # A third of all metrics otherwise, about the filters inside Spring Security.
+      spring.security: false
