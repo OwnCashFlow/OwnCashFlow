@@ -35,7 +35,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-@SpringBootTest
+// Spring Boot turns the metrics off in tests, unlike in the app.
+@SpringBootTest(properties = "management.prometheus.metrics.export.enabled=true")
 @AutoConfigureMockMvc
 @Import(TestUsers.class)
 class EndpointAccessTest {
@@ -72,6 +73,14 @@ class EndpointAccessTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+    }
+
+    /** They are then on the app's port. {@link MetricsTest} covers them with a token. */
+    @Test
+    void withoutAMetricsTokenNobodyReadsTheMetrics() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus").header("X-Auth-Token", tokenOf(testUsers.addOwner())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""));
     }
 
     @Test

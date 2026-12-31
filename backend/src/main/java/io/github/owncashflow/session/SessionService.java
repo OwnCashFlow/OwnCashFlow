@@ -80,8 +80,8 @@ class SessionService {
         try {
             Optional<ActionType> type = useCode(user, twoFactor.get(), code);
             wrongCode = type.isEmpty();
-            return type.orElseThrow(
-                    () -> new CodeRejectedException(CodeRejectedException.WRONG_CODE, "The code is wrong or was already used."));
+            return type.orElseThrow(() -> new CodeRejectedException(
+                    CodeRejectedException.WRONG_CODE, "The code is wrong or was already used."));
         } finally {
             // Not after a problem with the database. After a right code, earlier wrong ones still count. Otherwise
             // each sign-in of the person would allow ten more guesses.
