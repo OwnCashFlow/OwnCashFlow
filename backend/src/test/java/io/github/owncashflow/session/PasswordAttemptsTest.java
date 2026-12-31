@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class PasswordAttemptsTest {
 
     private Instant now = Instant.parse("2026-01-01T12:00:00Z");
-    private final PasswordAttempts attempts = new PasswordAttempts(() -> now);
+    private final PasswordAttempts attempts = new PasswordAttempts(() -> now, PasswordAttempts.PERIOD);
 
     @Test
     void blocksWhileTheLastTenFailuresAreWithin15Minutes() {

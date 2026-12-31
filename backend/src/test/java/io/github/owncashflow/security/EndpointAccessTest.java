@@ -124,7 +124,9 @@ class EndpointAccessTest {
         assertTrue(tested > 0);
         // An endpoint for household data must not be here.
         assertEquals(
-                Set.of("/api/v1/account", "/api/v1/account/password", "/api/v1/currencies", "/api/v1/households",
+                Set.of("/api/v1/account", "/api/v1/account/password", "/api/v1/account/two-factor",
+                        "/api/v1/account/two-factor/confirmation", "/api/v1/account/two-factor/deactivation",
+                        "/api/v1/account/two-factor/recovery-codes", "/api/v1/currencies", "/api/v1/households",
                         "/api/v1/session", "/api/v1/status"),
                 otherEndpoints.stream().filter(path -> path.startsWith("/api/")).collect(Collectors.toSet()));
     }

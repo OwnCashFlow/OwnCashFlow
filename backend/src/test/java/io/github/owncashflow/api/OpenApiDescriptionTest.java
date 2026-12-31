@@ -83,8 +83,9 @@ class OpenApiDescriptionTest {
         OpenAPI openApi() {
             return new OpenAPI()
                     .info(new Info().title("OwnCashFlow API").version("v1").description("""
-                            Signing in and changing the password return a new session ID in the X-Auth-Token \
-                            response header. Send it in a request header of the same name. Without a valid session, every endpoint except the \
+                            Signing in, changing the password and turning on two-factor sign-in return a new \
+                            session ID in the X-Auth-Token response header. Send it in a request header of the same \
+                            name. Without a valid session, every endpoint except the \
                             public ones answers 401. 403 comes with a code: password-change-required, \
                             setup-required or not-allowed. A household \
                             that the caller doesn't belong to answers 404, as one that doesn't exist."""))

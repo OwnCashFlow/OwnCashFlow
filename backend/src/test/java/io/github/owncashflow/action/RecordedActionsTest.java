@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.twofactor.TestCodes;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.util.ArrayList;
@@ -103,6 +104,16 @@ class RecordedActionsTest {
                 "", householdId, memberId);
 
         expect(List.of(ActionType.NAME_CHANGED), "PATCH", "/api/v1/account", "{\"displayName\": \"Robin\"}");
+
+        String twoFactor = "/api/v1/account/two-factor";
+        String password = "{\"password\": \"%s\"}".formatted(TestUsers.PASSWORD);
+        // Nothing is on yet, and starting again only replaces the secret.
+        String started = expect(List.of(), "POST", twoFactor, password);
+        expect(List.of(ActionType.TWO_FACTOR_TURNED_ON), "POST", twoFactor + "/confirmation",
+                "{\"code\": \"%s\"}".formatted(TestCodes.current(JsonPath.read(started, "$.secret"))));
+        expect(List.of(ActionType.RECOVERY_CODES_REPLACED), "POST", twoFactor + "/recovery-codes", password);
+        expect(List.of(ActionType.TWO_FACTOR_TURNED_OFF), "POST", twoFactor + "/deactivation", password);
+
         String newPassword = "another-invented-password";
         expect(List.of(ActionType.PASSWORD_CHANGED), "PUT", "/api/v1/account/password",
                 "{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}".formatted(TestUsers.PASSWORD, newPassword));
@@ -141,7 +152,7 @@ class RecordedActionsTest {
         MockHttpServletResponse answer = send(token, method, path, body, ids)
                 .andExpect(status().is2xxSuccessful())
                 .andReturn().getResponse();
-        // Changing the password starts a new session.
+        // Changing the password or turning on two-factor sign-in starts a new session.
         if (answer.getHeader("X-Auth-Token") != null) {
             token = answer.getHeader("X-Auth-Token");
         }
