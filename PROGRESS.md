@@ -1,20 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #242 Add a Grafana dashboard
-- **Branch:** `feat/242-grafana-dashboard`
-- **Updated:** 2026-12-31
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] `deploy/grafana-dashboard.json`, imported into a throwaway Grafana with a Prometheus
-- [x] `scripts/smoke` checks that the metrics of the dashboard exist
-- [x] README: import and two queries for alerts. `docs/REPO_MAP.md`
-- [ ] `/code-review`, PR description
+None.
 
 ## Next step
 
-Run `/code-review`, then complete the PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

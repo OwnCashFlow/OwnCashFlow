@@ -229,7 +229,7 @@ For [Grafana](https://grafana.com/oss/grafana/), there is a dashboard with the s
 2. In Grafana, open "Dashboards", choose "New", then "Import", and upload the file.
 3. Choose your Prometheus and then "Import".
 
-If Prometheus collects the metrics of several servers under different job names, choose one under "Job" at the top. Requests don't include the health checks, which Docker sends all the time.
+If you changed the `job_name` in `prometheus.yml`, enter yours under "Job" at the top. Requests don't include the health checks, which Docker sends all the time.
 
 #### Alerts
 
@@ -237,8 +237,10 @@ The app sends no alerts itself. These two queries are a start for alert rules in
 
 | Alert | Query |
 |---|---|
-| The app has not been reachable for 5 minutes | `max_over_time(up{job="owncashflow"}[5m]) == 0` |
+| The app has not been reachable for 5 minutes | `count(max_over_time(up{job="owncashflow"}[5m]) == 0)` |
 | More than 20 failed sign-ins in an hour | `sum(increase(owncashflow_sign_ins_total{job="owncashflow", result!="success"}[1h])) > 20` |
+
+Both return nothing while all is well. In Grafana, therefore use the condition "is above 0" and set the state for no data to "Normal".
 
 The first one also fires when only the metrics can't be reached, for example because of a wrong token. It doesn't notice when only the database is down. Choose the number in the second one so that the usual typing errors of your household stay below it.
 

@@ -85,8 +85,8 @@ fi
 echo "==> Looking for the metrics of the Grafana dashboard"
 # Names can change with an update of Spring Boot, and the panel would then just stay empty. Without labels and
 # durations, only the names of metrics have an underscore in the queries. Prometheus itself adds "up".
-used=$(sed -nE 's/^ *"(expr|definition)": "(.*)",?$/\2/p' deploy/grafana-dashboard.json |
-    sed -E 's/\{[^}]*\}//g; s/\[[^]]*\]//g; s/label_values//g' | grep -oE '[a-z]+(_[a-z0-9]+)+' | sort --unique)
+used=$(sed -nE 's/^ *"expr": "(.*)",?$/\1/p' deploy/grafana-dashboard.json |
+    sed -E 's/\{[^}]*\}//g; s/\[[^]]*\]//g' | grep -oE '[a-z]+(_[a-z0-9]+)+' | sort --unique)
 if [[ -z "$used" ]]; then
     echo "Found no metrics in deploy/grafana-dashboard.json." >&2
     exit 1

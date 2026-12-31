@@ -39,20 +39,20 @@
       {
         "name": "job",
         "label": "Job",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
+        "type": "textbox",
+        "description": "The job_name in prometheus.yml",
+        "query": "owncashflow",
+        "current": {
+          "text": "owncashflow",
+          "value": "owncashflow"
         },
-        "query": {
-          "query": "label_values(owncashflow_sign_ins_total, job)",
-          "refId": "job"
-        },
-        "definition": "label_values(owncashflow_sign_ins_total, job)",
-        "refresh": 2,
-        "sort": 1,
-        "includeAll": false,
-        "multi": false
+        "options": [
+          {
+            "text": "owncashflow",
+            "value": "owncashflow",
+            "selected": true
+          }
+        ]
       }
     ]
   },
@@ -209,7 +209,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "round(sum(increase(logback_events_total{job=\"$job\", level=\"error\"}[24h]))) or vector(0)",
+          "expr": "round(sum(increase(logback_events_total{job=\"$job\", level=\"error\"}[24h]))) or 0 * sum(process_start_time_seconds{job=\"$job\"})",
           "instant": true,
           "range": false
         }
@@ -384,7 +384,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Requests per minute",
-      "description": "Without the health checks, which ask for /api/v1/status.",
+      "description": "Without the health checks, which ask for /api/v1/status. A gap means that there were no metrics.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -402,7 +402,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "60 * rate((sum(http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum(process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m]) or vector(0)",
+          "expr": "60 * sum(rate((sum by (instance) (http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum by (instance) (process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m])) or 0 * sum(process_start_time_seconds{job=\"$job\"})",
           "legendFormat": "requests",
           "range": true,
           "interval": "1m"
@@ -438,7 +438,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "Share of 5xx answers",
-      "description": "Requests that failed because of an error in the app or its database, without the health checks.",
+      "description": "Requests that failed because of an error in the app or its database, without the health checks. A gap means that there were no metrics.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -456,7 +456,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "increase((sum(http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\", status=~\"5..\"}) or 0 * sum(process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m]) / (increase((sum(http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum(process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m]) > 0) or vector(0)",
+          "expr": "sum(increase((sum by (instance) (http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\", status=~\"5..\"}) or 0 * sum by (instance) (process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m])) / (sum(increase((sum by (instance) (http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum by (instance) (process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m])) > 0) or 0 * sum(process_start_time_seconds{job=\"$job\"})",
           "legendFormat": "5xx",
           "range": true,
           "interval": "1m"
@@ -493,7 +493,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "Duration of requests",
-      "description": "Without the health checks. 0 means that there were no requests.",
+      "description": "Without the health checks. 0 means that there were no requests. A gap means that there were no metrics.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -511,7 +511,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"$job\", uri!=\"/api/v1/status\"}[$__rate_interval])) / (sum(rate(http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}[$__rate_interval])) > 0) or vector(0)",
+          "expr": "sum(increase((sum by (instance) (http_server_requests_seconds_sum{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum by (instance) (process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m])) / (sum(increase((sum by (instance) (http_server_requests_seconds_count{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum by (instance) (process_start_time_seconds{job=\"$job\"}))[$__rate_interval:1m])) > 0) or 0 * sum(process_start_time_seconds{job=\"$job\"})",
           "legendFormat": "average",
           "range": true,
           "interval": "1m"
@@ -522,7 +522,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "max(http_server_requests_seconds_max{job=\"$job\", uri!=\"/api/v1/status\"}) or vector(0)",
+          "expr": "max(http_server_requests_seconds_max{job=\"$job\", uri!=\"/api/v1/status\"}) or 0 * sum(process_start_time_seconds{job=\"$job\"})",
           "legendFormat": "longest",
           "range": true
         }
