@@ -3,6 +3,7 @@ package io.github.owncashflow.session;
 import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.session.SessionService.CodeRejectedException;
 import io.github.owncashflow.session.SessionService.TooManyAttemptsException;
+import io.github.owncashflow.session.SignInCounter.Result;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
 import io.github.owncashflow.user.MinPasswordLength;
@@ -40,6 +41,7 @@ class SessionController {
     private final SessionService sessionService;
     private final ActionLogService actionLogService;
     private final MinPasswordLength minPasswordLength;
+    private final SignInCounter signInCounter;
     private final String hashForUnknownUsers;
 
     SessionController(
@@ -48,19 +50,41 @@ class SessionController {
             PasswordAttempts signInAttempts,
             SessionService sessionService,
             ActionLogService actionLogService,
-            MinPasswordLength minPasswordLength) {
+            MinPasswordLength minPasswordLength,
+            SignInCounter signInCounter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.signInAttempts = signInAttempts;
         this.sessionService = sessionService;
         this.actionLogService = actionLogService;
         this.minPasswordLength = minPasswordLength;
+        this.signInCounter = signInCounter;
         this.hashForUnknownUsers = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
-        return response(signInWithinLimit(Username.normalize(signIn.username()), signIn, request));
+        return response(signInAndCount(Username.normalize(signIn.username()), signIn, request));
+    }
+
+    /** A right password without a code isn't counted, because the person is still signing in. */
+    private CurrentUser signInAndCount(String username, SignInRequest signIn, HttpServletRequest request) {
+        try {
+            CurrentUser user = signInWithinLimit(username, signIn, request);
+            signInCounter.count(Result.SUCCESS);
+            return user;
+        } catch (BadCredentialsException exception) {
+            signInCounter.count(Result.WRONG_PASSWORD);
+            throw exception;
+        } catch (CodeRejectedException exception) {
+            if (exception.isWrongCode()) {
+                signInCounter.count(Result.WRONG_CODE);
+            }
+            throw exception;
+        } catch (TooManyAttemptsException exception) {
+            signInCounter.count(Result.BLOCKED);
+            throw exception;
+        }
     }
 
     /**

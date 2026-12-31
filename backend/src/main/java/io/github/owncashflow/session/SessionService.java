@@ -81,7 +81,7 @@ class SessionService {
             Optional<ActionType> type = useCode(user, twoFactor.get(), code);
             wrongCode = type.isEmpty();
             return type.orElseThrow(
-                    () -> new CodeRejectedException("wrong-code", "The code is wrong or was already used."));
+                    () -> new CodeRejectedException(CodeRejectedException.WRONG_CODE, "The code is wrong or was already used."));
         } finally {
             // Not after a problem with the database. After a right code, earlier wrong ones still count. Otherwise
             // each sign-in of the person would allow ten more guesses.
@@ -129,6 +129,8 @@ class SessionService {
     /** The password was right, but the code is missing or wrong. The message is shown to the person. */
     static class CodeRejectedException extends RuntimeException {
 
+        private static final String WRONG_CODE = "wrong-code";
+
         private final String code;
 
         private CodeRejectedException(String code, String message) {
@@ -139,6 +141,11 @@ class SessionService {
         /** Tells clients the reason. Not the code that was entered. */
         String code() {
             return code;
+        }
+
+        /** False if none was entered. */
+        boolean isWrongCode() {
+            return WRONG_CODE.equals(code);
         }
     }
 }

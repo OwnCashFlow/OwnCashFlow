@@ -11,7 +11,7 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Backend: metrics with a token on their own port, sign-in counter, tests
+- [x] Backend: metrics with a token on their own port, sign-in counter, tests
 - [ ] `deploy/`: settings, port, health check; `scripts/smoke`
 - [ ] README, repo map, CHANGELOG if needed
 - [ ] `/code-review`, PR description

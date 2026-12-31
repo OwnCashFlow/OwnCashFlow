@@ -32,6 +32,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       ACTION_LOG: ${ACTION_LOG-on}
       MIN_PASSWORD_LENGTH: ${MIN_PASSWORD_LENGTH-12}
+      METRICS_TOKEN: ${METRICS_TOKEN-}
+      # Moves the metrics to a port of their own. Without a token, nothing listens there.
+      MANAGEMENT_SERVER_PORT: ${METRICS_TOKEN:+9464}
+    ports:
+      # Compose can't leave out a single port. Without a token, Docker therefore picks a random free one,
+      # which leads nowhere.
+      - ${METRICS_BIND_ADDRESS:-127.0.0.1}:${METRICS_TOKEN:+${METRICS_PORT:-9464}}:9464
     networks:
       - default
       - database
@@ -41,13 +48,14 @@ services:
       - no-new-privileges
     healthcheck:
       # The image has no curl or wget, so Bash sends the request itself.
+      # /actuator/health would be on another port while metrics are on.
       test:
         - CMD
         - bash
         - -c
         - >-
           exec 3<>/dev/tcp/127.0.0.1/8080 &&
-          printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 &&
+          printf 'GET /api/v1/status HTTP/1.0\r\n\r\n' >&3 &&
           head -n 1 <&3 | grep -q ' 200'
       timeout: 10s
       # Leaves time for database migrations.
