@@ -29,27 +29,34 @@ class HouseholdRepository {
                 .single();
     }
 
-    /** The owner comes first, then the others by name. */
-    List<Member> findMembers(UUID householdId) {
+    /** The owner comes first, then the others by name. Reads whether two-factor sign-in is on only for the owner. */
+    List<Member> findMembers(UUID householdId, boolean forOwner) {
         return jdbcClient.sql("""
-                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active
+                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active,
+                               CASE WHEN :forOwner THEN EXISTS (
+                                   SELECT 1 FROM two_factor t WHERE t.user_id = u.id AND t.confirmed
+                               ) END AS two_factor_enabled
                         FROM household_member m
                         JOIN app_user u ON u.id = m.user_id
                         WHERE m.household_id = :householdId
                         ORDER BY m.role = 'OWNER' DESC, lower(u.display_name), u.username
                         """)
                 .param("householdId", householdId)
+                .param("forOwner", forOwner)
                 .query(Member.class)
                 .list();
     }
 
     /**
      * Nobody else can change the account until the end of the transaction. Finds nobody if the user belongs to
-     * another household.
+     * another household. For actions of the owner, so it also reads whether two-factor sign-in is on.
      */
     Optional<Member> findLockedMember(UUID householdId, UUID userId) {
         return jdbcClient.sql("""
-                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active
+                        SELECT u.id AS user_id, u.username, u.display_name, m.role, u.active,
+                               EXISTS (
+                                   SELECT 1 FROM two_factor t WHERE t.user_id = u.id AND t.confirmed
+                               ) AS two_factor_enabled
                         FROM household_member m
                         JOIN app_user u ON u.id = m.user_id
                         WHERE m.household_id = :householdId AND m.user_id = :userId

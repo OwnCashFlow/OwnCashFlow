@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.owncashflow.twofactor.TestCodes;
+import io.github.owncashflow.twofactor.Totp;
+import io.github.owncashflow.twofactor.TwoFactorRepository;
 import io.github.owncashflow.user.TestUsers;
 import io.github.owncashflow.user.TestUsers.TestUser;
 import java.util.List;
@@ -53,6 +57,9 @@ class MemberEndpointTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private TwoFactorRepository twoFactorRepository;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -101,9 +108,12 @@ class MemberEndpointTest {
         // The owner first, then by name in any letter case.
         list(token).andExpect(status().isOk()).andExpect(content().json("""
                 [
-                  {"userId": "%s", "username": "%s", "displayName": "Alex", "role": "OWNER", "active": true},
-                  {"userId": "%s", "username": "%s", "displayName": "kim", "role": "MEMBER", "active": false},
-                  {"userId": "%s", "username": "%s", "displayName": "Zoe", "role": "MEMBER", "active": true}
+                  {"userId": "%s", "username": "%s", "displayName": "Alex", "role": "OWNER", "active": true,
+                   "twoFactorEnabled": false},
+                  {"userId": "%s", "username": "%s", "displayName": "kim", "role": "MEMBER", "active": false,
+                   "twoFactorEnabled": false},
+                  {"userId": "%s", "username": "%s", "displayName": "Zoe", "role": "MEMBER", "active": true,
+                   "twoFactorEnabled": false}
                 ]
                 """.formatted(owner.id(), owner.username(), kimId, kim, zoeId, zoe), JsonCompareMode.STRICT));
         list(otherToken)
@@ -120,6 +130,7 @@ class MemberEndpointTest {
         expectForbidden(add(token, uniqueUsername(), "Kim"), "not-allowed");
         expectForbidden(resetPassword(token, member.id()), "not-allowed");
         expectForbidden(setActive(token, member.id(), false), "not-allowed");
+        expectForbidden(turnOffTwoFactor(token, member.id()), "not-allowed");
 
         list(token).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
     }
@@ -179,6 +190,65 @@ class MemberEndpointTest {
         String reset = resetPassword(ownerToken, kim.id()).andReturn().getResponse().getContentAsString();
 
         assertNotNull(signIn(kim.username(), JsonPath.read(reset, "$.temporaryPassword")));
+    }
+
+    @Test
+    void theOwnerTurnsOffTwoFactorSignInForAMember() throws Exception {
+        TestUser owner = testUsers.addOwner();
+        TestUser member = testUsers.addToHouseholdOf(owner);
+        TestUser waiting = testUsers.addToHouseholdOf(owner);
+        String ownerToken = tokenOf(owner);
+        String phone = tokenOf(member);
+        turnOnTwoFactor(member);
+        // Doesn't count as on before the first right code.
+        twoFactorRepository.start(waiting.id(), Totp.newSecret());
+        for (int i = 0; i < 10; i++) {
+            signInWithCode(member, TestCodes.WRONG).andExpect(status().isUnauthorized());
+        }
+        signInWithCode(member, TestCodes.WRONG).andExpect(status().isTooManyRequests());
+
+        assertEquals(List.of(true), twoFactorOf(member, list(ownerToken)));
+        assertEquals(List.of(false), twoFactorOf(waiting, list(ownerToken)));
+        // Other members don't even get the field.
+        assertEquals(List.of(), twoFactorOf(member, list(phone)));
+
+        // Also a second time, for example after a lost answer.
+        for (int i = 0; i < 2; i++) {
+            turnOffTwoFactor(ownerToken, member.id()).andExpect(status().isNoContent());
+            expectSignedOut(phone);
+            phone = tokenOf(member);
+            assertNotNull(phone);
+        }
+
+        assertEquals(List.of(false), twoFactorOf(member, list(ownerToken)));
+        assertEquals(1, jdbcClient.sql("""
+                        SELECT count(*) FROM action
+                        WHERE type = 'MEMBER_TWO_FACTOR_TURNED_OFF' AND actor_id = ? AND subject_id = ?
+                            AND new_values ->> 'username' = ?
+                        """)
+                .params(owner.id(), member.id(), member.username()).query(Integer.class).single());
+
+        // The wrong codes from before no longer count.
+        turnOnTwoFactor(member);
+        signInWithCode(member, TestCodes.WRONG).andExpect(status().isUnauthorized());
+    }
+
+    private void turnOnTwoFactor(TestUser user) {
+        twoFactorRepository.start(user.id(), Totp.newSecret());
+        twoFactorRepository.confirm(user.id(), 0);
+    }
+
+    private ResultActions signInWithCode(TestUser user, String code) throws Exception {
+        return mockMvc.perform(post(SESSION)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"%s\", \"password\": \"%s\", \"code\": \"%s\"}"
+                        .formatted(user.username(), TestUsers.PASSWORD, code)));
+    }
+
+    /** Empty if the answer doesn't have the field. */
+    private static List<Boolean> twoFactorOf(TestUser user, ResultActions members) throws Exception {
+        return JsonPath.read(members.andReturn().getResponse().getContentAsString(),
+                "$[?(@.userId == '%s')].twoFactorEnabled".formatted(user.id()));
     }
 
     @Test
@@ -260,14 +330,19 @@ class MemberEndpointTest {
     void theOwnerCanNotBeResetOrDeactivated() throws Exception {
         TestUser owner = testUsers.addOwner();
         String token = tokenOf(owner);
+        turnOnTwoFactor(owner);
 
         for (ResultActions result : List.of(
-                resetPassword(token, owner.id()), setActive(token, owner.id(), false))) {
+                resetPassword(token, owner.id()), setActive(token, owner.id(), false),
+                turnOffTwoFactor(token, owner.id()))) {
             result.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("is-owner"));
         }
 
-        list(token).andExpect(status().isOk()).andExpect(jsonPath("$[0].active").value(true));
-        assertNotNull(tokenOf(owner));
+        list(token).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].active").value(true))
+                .andExpect(jsonPath("$[0].twoFactorEnabled").value(true));
+        // Only the code is wrong, so the password still works.
+        signInWithCode(owner, TestCodes.WRONG).andExpect(jsonPath("$.code").value("wrong-code"));
     }
 
     @Test
@@ -277,11 +352,15 @@ class MemberEndpointTest {
         AddedMember otherMember = addMember(tokenOf(otherOwner));
         String otherOwnerToken = tokenOf(otherOwner);
         String otherMemberToken = signIn(otherMember.username(), otherMember.password());
+        TestUser protectedMember = testUsers.addToHouseholdOf(otherOwner);
+        turnOnTwoFactor(protectedMember);
 
         for (UUID id : List.of(otherMember.id(), otherOwner.id())) {
             resetPassword(token, id).andExpect(status().isNotFound());
             setActive(token, id, false).andExpect(status().isNotFound());
         }
+        turnOffTwoFactor(token, protectedMember.id()).andExpect(status().isNotFound());
+        assertEquals(List.of(true), twoFactorOf(protectedMember, list(otherOwnerToken)));
 
         // Both are still active and signed in, and their passwords still work.
         for (String unaffected : List.of(otherOwnerToken, otherMemberToken)) {
@@ -357,6 +436,10 @@ class MemberEndpointTest {
                 .header(TOKEN, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"active\": %s}".formatted(active)));
+    }
+
+    private ResultActions turnOffTwoFactor(String token, UUID userId) throws Exception {
+        return mockMvc.perform(delete(membersOf(token) + "/{userId}/two-factor", userId).header(TOKEN, token));
     }
 
     private ResultActions list(String token) throws Exception {

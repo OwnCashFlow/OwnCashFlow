@@ -17,6 +17,8 @@ public enum ActionType {
     MEMBER_DEACTIVATED(ActionKind.HOUSEHOLD),
     MEMBER_REACTIVATED(ActionKind.HOUSEHOLD),
     MEMBER_PASSWORD_RESET(ActionKind.HOUSEHOLD),
+    /** By the owner. TWO_FACTOR_TURNED_OFF is by the person. */
+    MEMBER_TWO_FACTOR_TURNED_OFF(ActionKind.HOUSEHOLD),
     /** With the setting on the host, so without an actor. */
     LOG_TURNED_ON(ActionKind.HOUSEHOLD),
     LOG_TURNED_OFF(ActionKind.HOUSEHOLD),
@@ -25,8 +27,9 @@ public enum ActionType {
 
     NAME_CHANGED(ActionKind.ACCOUNTS),
     PASSWORD_CHANGED(ActionKind.ACCOUNTS),
-    /** By the command on the host, so without an actor. */
+    /** By the commands on the host, so without an actor. */
     OWNER_PASSWORD_RESET(ActionKind.ACCOUNTS),
+    OWNER_TWO_FACTOR_TURNED_OFF(ActionKind.ACCOUNTS),
     TWO_FACTOR_TURNED_ON(ActionKind.ACCOUNTS),
     TWO_FACTOR_TURNED_OFF(ActionKind.ACCOUNTS),
     RECOVERY_CODES_REPLACED(ActionKind.ACCOUNTS),

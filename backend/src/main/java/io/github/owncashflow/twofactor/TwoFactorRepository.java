@@ -20,6 +20,11 @@ public class TwoFactorRepository {
         this.jdbcClient = jdbcClient;
     }
 
+    /** Only the commands on the host can run after an update, but before the app has added the table. */
+    public boolean hasTable() {
+        return jdbcClient.sql("SELECT to_regclass('two_factor') IS NOT NULL").query(Boolean.class).single();
+    }
+
     /** Also finds one that isn't confirmed yet. */
     public Optional<TwoFactor> find(UUID userId) {
         return jdbcClient.sql("SELECT secret, confirmed, last_used_step FROM two_factor WHERE user_id = :userId")

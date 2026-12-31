@@ -283,6 +283,8 @@ export const en = {
     title: "Members",
     owner: "Owner",
     inactive: "Inactive",
+    /** Uses two-factor sign-in. */
+    twoFactor: "Two-factor",
     actionsFor: "Actions for {name}",
   },
   /** What happened in the app. Only for the owner. */
@@ -335,12 +337,14 @@ export const en = {
       MEMBER_DEACTIVATED: "Member deactivated",
       MEMBER_REACTIVATED: "Member reactivated",
       MEMBER_PASSWORD_RESET: "Password reset",
+      MEMBER_TWO_FACTOR_TURNED_OFF: "Member's two-factor sign-in turned off",
       LOG_TURNED_ON: "Log turned on",
       LOG_TURNED_OFF: "Log turned off",
       BACKUP_RESTORED: "Backup restored",
       NAME_CHANGED: "Name changed",
       PASSWORD_CHANGED: "Password changed",
       OWNER_PASSWORD_RESET: "Owner's password reset",
+      OWNER_TWO_FACTOR_TURNED_OFF: "Owner's two-factor sign-in turned off",
       TWO_FACTOR_TURNED_ON: "Two-factor sign-in turned on",
       TWO_FACTOR_TURNED_OFF: "Two-factor sign-in turned off",
       RECOVERY_CODES_REPLACED: "New recovery codes created",
@@ -404,6 +408,12 @@ export const en = {
       title: "Reset the password of {name}?",
       description:
         "{name} is signed out everywhere and needs a new temporary password, which you get to pass on.",
+    },
+    turnOffTwoFactor: {
+      label: "Turn off two-factor sign-in",
+      title: "Turn off two-factor sign-in for {name}?",
+      description:
+        "For someone who lost their phone and recovery codes. {name} is signed out everywhere and then needs only the password to sign in.",
     },
     deactivate: {
       label: "Deactivate",

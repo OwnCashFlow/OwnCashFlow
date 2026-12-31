@@ -24,19 +24,14 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 
 /** Uses schemas of its own, because the default one has many owners from other tests. */
 @ExtendWith(OutputCaptureExtension.class)
-class ResetOwnerPasswordCommandTest {
+class OwnerCommandsTest {
 
     private static final Pattern RESULT = Pattern.compile("Username: owner\\s+Temporary password: (\\S+)");
 
     @Test
     void resetsOnlyTheOwnerBeforeAndAfterSetupAndRecordsItIfPossible(CapturedOutput output) {
         String url = urlOfSchema("reset_owner");
-        Flyway.configure()
-                .dataSource(url, username(), password())
-                .defaultSchema("reset_owner")
-                .load()
-                .migrate();
-        JdbcClient database = connect(url);
+        JdbcClient database = migrate(url, "reset_owner");
         UUID owner = addUser(database, "owner");
         addSession(database, owner);
 
@@ -45,11 +40,7 @@ class ResetOwnerPasswordCommandTest {
         assertFalse(output.getOut().contains("log of actions"), output.getOut());
 
         UUID member = addUser(database, "alex");
-        UUID household = database.sql("INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id")
-                .query(UUID.class).single();
-        database.sql("INSERT INTO household_member (household_id, user_id, role) VALUES (?, ?, 'OWNER'), (?, ?, 'MEMBER')")
-                .params(household, owner, household, member)
-                .update();
+        UUID household = addHousehold(database, owner, member);
         database.sql("UPDATE app_user SET password_change_required = FALSE").update();
         addSession(database, owner);
         addSession(database, member);
@@ -77,7 +68,46 @@ class ResetOwnerPasswordCommandTest {
         before = output.getOut().length();
         assertEquals(0, run(url));
         assertOwnerWasReset(database, owner, output.getOut().substring(before));
-        assertTrue(output.getOut().contains("The log of actions doesn't show this reset"), output.getOut());
+        assertTrue(output.getOut().contains("The log of actions doesn't show this"), output.getOut());
+    }
+
+    @Test
+    void turnsOffTwoFactorSignInOnlyForTheOwner(CapturedOutput output) {
+        String url = urlOfSchema("two_factor_owner");
+        JdbcClient database = migrate(url, "two_factor_owner");
+        UUID owner = addUser(database, "owner");
+        UUID member = addUser(database, "alex");
+        UUID household = addHousehold(database, owner, member);
+        for (UUID user : List.of(owner, member)) {
+            database.sql("INSERT INTO two_factor (user_id, secret, confirmed) VALUES (?, ?, TRUE)")
+                    .params(user, new byte[20]).update();
+            addSession(database, user);
+        }
+
+        assertEquals(0, turnOffTwoFactor(url));
+
+        assertTrue(output.getOut().contains("Two-factor sign-in is now off"), output.getOut());
+        assertTrue(output.getOut().contains("Username: owner"), output.getOut());
+        assertEquals(List.of(member), database.sql("SELECT user_id FROM two_factor").query(UUID.class).list());
+        assertEquals(0, sessions(database, owner));
+        assertEquals(1, sessions(database, member));
+        assertEquals(new Account("unchanged", false), account(database, owner));
+
+        // Nothing is on any more, but the lost phone may be signed in.
+        addSession(database, owner);
+        assertEquals(0, turnOffTwoFactor(url));
+        assertTrue(output.getOut().contains("Two-factor sign-in was already off"), output.getOut());
+        assertEquals(0, sessions(database, owner));
+        assertEquals(List.of("OWNER_TWO_FACTOR_TURNED_OFF"),
+                database.sql("SELECT type FROM action WHERE household_id = ? AND actor_id IS NULL AND subject_id = ?")
+                        .params(household, owner).query(String.class).list());
+
+        // As after an update, before the app has been started.
+        database.sql("DROP TABLE recovery_code, two_factor").update();
+        addSession(database, owner);
+        assertEquals(1, turnOffTwoFactor(url));
+        assertTrue(output.getErr().contains("the database has not been updated yet"), output.getErr());
+        assertEquals(1, sessions(database, owner));
     }
 
     @Test
@@ -86,8 +116,11 @@ class ResetOwnerPasswordCommandTest {
         connect(url).sql("CREATE SCHEMA reset_owner_empty").update();
 
         assertEquals(1, run(url));
-
         assertTrue(output.getErr().contains("There is no owner yet."), output.getErr());
+        int before = output.getErr().length();
+        assertEquals(1, turnOffTwoFactor(url));
+        assertTrue(output.getErr().substring(before).contains("There is no owner yet."), output.getErr());
+
         List<String> tables = connect(url)
                 .sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'reset_owner_empty'")
                 .query(String.class).list();
@@ -96,10 +129,14 @@ class ResetOwnerPasswordCommandTest {
 
     @Test
     void reportsThatTheDatabaseCannotBeReached(CapturedOutput output) {
-        assertEquals(1, run("jdbc:postgresql://localhost:1/none"));
+        String url = "jdbc:postgresql://localhost:1/none";
+        assertEquals(1, run(url));
+        assertEquals(1, turnOffTwoFactor(url));
 
-        assertTrue(output.getErr().contains("The password was not reset"), output.getErr());
-        assertTrue(output.getErr().contains("Connection refused"), output.getErr());
+        for (String failure : List.of("The password was not reset", "Two-factor sign-in was not turned off")) {
+            assertTrue(Pattern.compile(failure + ", because of a problem.*Connection refused")
+                    .matcher(output.getErr()).find(), output.getErr());
+        }
         assertFalse(output.getAll().contains("\tat "), output.getAll());
     }
 
@@ -116,7 +153,8 @@ class ResetOwnerPasswordCommandTest {
             assertTrue(process.waitFor(20, TimeUnit.SECONDS), "The app was started");
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertEquals(2, process.exitValue(), output);
-            assertTrue(output.contains("Unknown command: reset-owner-pasword"), output);
+            assertTrue(output.contains("Unknown command: reset-owner-pasword. "
+                    + "Available: reset-owner-password, turn-off-owner-two-factor"), output);
         } finally {
             process.destroyForcibly();
         }
@@ -135,6 +173,28 @@ class ResetOwnerPasswordCommandTest {
     private static int run(String url, String... properties) {
         return ResetOwnerPasswordCommand.run(
                 Stream.concat(Stream.of("--spring.datasource.url=" + url), Stream.of(properties)).toArray(String[]::new));
+    }
+
+    private static int turnOffTwoFactor(String url) {
+        return TurnOffOwnerTwoFactorCommand.run("--spring.datasource.url=" + url);
+    }
+
+    private static JdbcClient migrate(String url, String schema) {
+        Flyway.configure()
+                .dataSource(url, username(), password())
+                .defaultSchema(schema)
+                .load()
+                .migrate();
+        return connect(url);
+    }
+
+    private static UUID addHousehold(JdbcClient database, UUID owner, UUID member) {
+        UUID household = database.sql("INSERT INTO household (name, base_currency) VALUES ('Our home', 'EUR') RETURNING id")
+                .query(UUID.class).single();
+        database.sql("INSERT INTO household_member (household_id, user_id, role) VALUES (?, ?, 'OWNER'), (?, ?, 'MEMBER')")
+                .params(household, owner, household, member)
+                .update();
+        return household;
     }
 
     private static UUID addUser(JdbcClient database, String username) {

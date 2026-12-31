@@ -259,7 +259,7 @@ class ActionEndpointTest {
                         """).param(user.id()).update();
     }
 
-    /** What the commands on the host do is in ResetOwnerPasswordCommandTest and scripts/smoke. */
+    /** What the commands on the host do is in OwnerCommandsTest and scripts/smoke. */
     @Test
     void whatHappenedOnTheHostHasNoActor() throws Exception {
         jdbcClient.sql("""
@@ -367,9 +367,11 @@ class ActionEndpointTest {
                 "CATEGORIES",
                 List.of("CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED"),
                 "HOUSEHOLD", List.of("HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED",
-                        "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED"),
-                "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "TWO_FACTOR_TURNED_ON",
-                        "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED"),
+                        "MEMBER_PASSWORD_RESET", "MEMBER_TWO_FACTOR_TURNED_OFF", "LOG_TURNED_ON", "LOG_TURNED_OFF",
+                        "BACKUP_RESTORED"),
+                "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET",
+                        "OWNER_TWO_FACTOR_TURNED_OFF", "TWO_FACTOR_TURNED_ON", "TWO_FACTOR_TURNED_OFF",
+                        "RECOVERY_CODES_REPLACED"),
                 "SIGN_INS", List.of("SIGNED_IN", "SIGNED_IN_WITH_RECOVERY_CODE", "SIGNED_OUT")).entrySet()) {
             actions("?kind=" + expected.getKey())
                     .andExpect(jsonPath("$.actions[*].type", containsInAnyOrder(expected.getValue().toArray())));

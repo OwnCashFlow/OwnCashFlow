@@ -6,6 +6,7 @@ import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.input.Names;
 import io.github.owncashflow.session.PasswordAttempts;
 import io.github.owncashflow.session.UserSessions;
+import io.github.owncashflow.twofactor.TwoFactorRepository;
 import io.github.owncashflow.user.MemberValues;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.TemporaryPassword;
@@ -23,6 +24,7 @@ class MemberService {
 
     private final HouseholdRepository householdRepository;
     private final UserRepository userRepository;
+    private final TwoFactorRepository twoFactorRepository;
     private final UserSessions userSessions;
     private final PasswordAttempts signInAttempts;
     private final PasswordAttempts codeAttempts;
@@ -32,6 +34,7 @@ class MemberService {
     MemberService(
             HouseholdRepository householdRepository,
             UserRepository userRepository,
+            TwoFactorRepository twoFactorRepository,
             UserSessions userSessions,
             PasswordAttempts signInAttempts,
             PasswordAttempts codeAttempts,
@@ -39,6 +42,7 @@ class MemberService {
             ActionLogService actionLogService) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
+        this.twoFactorRepository = twoFactorRepository;
         this.userSessions = userSessions;
         this.signInAttempts = signInAttempts;
         this.codeAttempts = codeAttempts;
@@ -46,9 +50,9 @@ class MemberService {
         this.actionLogService = actionLogService;
     }
 
-    /** The owner comes first, then the others by name. */
-    List<Member> list(UUID householdId) {
-        return householdRepository.findMembers(householdId);
+    /** The owner comes first, then the others by name. Only the owner learns who uses two-factor sign-in. */
+    List<Member> list(UUID householdId, boolean forOwner) {
+        return householdRepository.findMembers(householdId, forOwner);
     }
 
     /** Creates an account in the household, with a password that has to be changed at the first sign-in. */
@@ -69,7 +73,7 @@ class MemberService {
             throw new UsernameTakenException();
         }
         householdRepository.addMember(householdId, userId, Role.MEMBER);
-        Member added = new Member(userId, checkedUsername, checkedDisplayName, Role.MEMBER, true);
+        Member added = new Member(userId, checkedUsername, checkedDisplayName, Role.MEMBER, true, false);
         record(householdId, actorId, ActionType.MEMBER_ADDED, added);
         return new MemberWithPassword(added, password);
     }
@@ -89,6 +93,21 @@ class MemberService {
         return new MemberWithPassword(member, password);
     }
 
+    /**
+     * The password is then enough to sign in. Also ends all sessions, even if it was already off, because the lost
+     * phone may still be signed in. Only a real change is recorded.
+     */
+    @Transactional
+    void turnOffTwoFactor(UUID householdId, UUID actorId, UUID userId) {
+        Member member = findManageable(householdId, userId);
+        boolean wasOn = twoFactorRepository.delete(userId);
+        userSessions.endAll(userId);
+        codeAttempts.forget(member.username());
+        if (wasOn) {
+            record(householdId, actorId, ActionType.MEMBER_TWO_FACTOR_TURNED_OFF, member);
+        }
+    }
+
     /** Deactivating also ends all sessions. The password stays the same. Only a real change is recorded. */
     @Transactional
     Member setActive(UUID householdId, UUID actorId, UUID userId, boolean active) {
@@ -101,7 +120,8 @@ class MemberService {
             record(householdId, actorId,
                     active ? ActionType.MEMBER_REACTIVATED : ActionType.MEMBER_DEACTIVATED, member);
         }
-        return new Member(userId, member.username(), member.displayName(), member.role(), active);
+        return new Member(userId, member.username(), member.displayName(), member.role(), active,
+                member.twoFactorEnabled());
     }
 
     private void record(UUID householdId, UUID actorId, ActionType type, Member member) {

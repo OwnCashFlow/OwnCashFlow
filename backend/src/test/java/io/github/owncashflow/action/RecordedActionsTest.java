@@ -102,6 +102,10 @@ class RecordedActionsTest {
                 "{\"active\": false}", householdId, memberId);
         expect(List.of(ActionType.MEMBER_PASSWORD_RESET), "POST", HOUSEHOLD + "/members/{userId}/password-reset",
                 "", householdId, memberId);
+        jdbcClient.sql("INSERT INTO two_factor (user_id, secret, confirmed) VALUES (?, ?, TRUE)")
+                .params(UUID.fromString(memberId), new byte[20]).update();
+        expect(List.of(ActionType.MEMBER_TWO_FACTOR_TURNED_OFF), "DELETE",
+                HOUSEHOLD + "/members/{userId}/two-factor", "", householdId, memberId);
 
         expect(List.of(ActionType.NAME_CHANGED), "PATCH", "/api/v1/account", "{\"displayName\": \"Robin\"}");
 

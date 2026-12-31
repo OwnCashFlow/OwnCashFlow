@@ -10,7 +10,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import MembersPage from "@/app/(app)/members/page";
 import { startBackend, stopBackend } from "@/test/backend";
 import { renderPage } from "@/test/render";
-import { addMember, resetPassword, setMemberActive } from "./actions";
+import {
+  addMember,
+  resetPassword,
+  setMemberActive,
+  turnOffTwoFactor,
+} from "./actions";
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
 const PASSWORD = "k7mq-x2vd-9hbt-w4nc";
@@ -57,6 +62,7 @@ const ZOE = {
   displayName: "Zoe",
   role: "MEMBER",
   active: true,
+  twoFactorEnabled: true,
 };
 const ENTERED = { displayName: "Alex", username: "alex" };
 const ADDED = {
@@ -69,6 +75,7 @@ let role: string;
 let addAnswer: [number, unknown];
 let changeAnswer: [number, unknown];
 let resetAnswer: [number, unknown];
+let twoFactorAnswer: [number, unknown];
 let received: string | undefined;
 let requests: string[];
 
@@ -80,6 +87,7 @@ beforeEach(() => {
   addAnswer = [201, ADDED];
   changeAnswer = [200, { ...ZOE, active: false }];
   resetAnswer = [200, { member: ZOE, temporaryPassword: PASSWORD }];
+  twoFactorAnswer = [204, undefined];
   received = undefined;
   requests = [];
 });
@@ -114,6 +122,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     "PATCH /api/v1/households/9/members/2": changeAnswer,
     "PATCH /api/v1/households/9/members/4": changeAnswer,
     "POST /api/v1/households/9/members/4/password-reset": resetAnswer,
+    "DELETE /api/v1/households/9/members/4/two-factor": twoFactorAnswer,
   };
   const known = answers[`${request.method} ${request.url}`];
   const [status, content] =
@@ -151,11 +160,12 @@ test("everyone sees the members, but only the owner can add or change them", asy
   await startBackend(answer);
   await renderPage(MembersPage);
 
-  const [sam, kim] = screen
+  const [sam, kim, zoe] = screen
     .getAllByRole("listitem")
     .map((item) => item.textContent);
   expect(sam).toBe("SamownerOwner");
   expect(kim).toBe("KimkimInactive");
+  expect(zoe).toBe("ZoezoeTwo-factor");
   // Nothing for the owner's own entry.
   expect(
     screen
@@ -314,6 +324,32 @@ test("deactivating asks first, and Cancel changes nothing", async () => {
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 });
 
+test("two-factor sign-in can be turned off only for a member who uses it, and asks first", async () => {
+  members = [SAM, { ...KIM, active: true, twoFactorEnabled: false }, ZOE];
+  await startBackend(answer);
+  await renderPage(MembersPage);
+  const entries = await openActions("Kim");
+  expect(entries.map((entry) => entry.textContent)).toEqual([
+    "Reset password",
+    "Deactivate",
+  ]);
+  cleanup();
+
+  const confirmation = await chooseForZoe("Turn off two-factor sign-in");
+  expect(confirmation.textContent).toContain("signed out everywhere");
+  const change = "DELETE /api/v1/households/9/members/4/two-factor";
+  expect(requests).not.toContain(change);
+
+  fireEvent.click(
+    within(confirmation).getByRole("button", {
+      name: "Turn off two-factor sign-in",
+    }),
+  );
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+  expect(requests).toContain(change);
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+});
+
 test("an inactive member can only be reactivated, without a confirmation", async () => {
   await startBackend(answer);
   await renderPage(MembersPage);
@@ -341,12 +377,19 @@ test("a failed reactivation opens a dialog with the reason", async () => {
 test("a failed change says why", async () => {
   await startBackend(answer);
   for (const status of [404, 409]) {
-    resetAnswer = changeAnswer = [status, { detail: "The reason." }];
+    resetAnswer = changeAnswer = twoFactorAnswer = [
+      status,
+      { detail: "The reason." },
+    ];
+    expect(await turnOffTwoFactor("9", "4")).toEqual({ error: "The reason." });
     expect(await resetPassword("9", "4")).toEqual({ error: "The reason." });
     expect(await setMemberActive("9", "4", false)).toEqual({ error: "The reason." });
   }
 
-  resetAnswer = changeAnswer = [401, {}];
+  resetAnswer = changeAnswer = twoFactorAnswer = [401, {}];
+  await expect(turnOffTwoFactor("9", "4")).rejects.toThrow(
+    "Redirect to /sign-in",
+  );
   await expect(resetPassword("9", "4")).rejects.toThrow("Redirect to /sign-in");
   await expect(setMemberActive("9", "4", false)).rejects.toThrow(
     "Redirect to /sign-in",
@@ -355,5 +398,6 @@ test("a failed change says why", async () => {
   await stopBackend();
   const unavailable = { error: expect.stringContaining("made anyway") };
   expect(await resetPassword("9", "4")).toEqual(unavailable);
+  expect(await turnOffTwoFactor("9", "4")).toEqual(unavailable);
   expect(await setMemberActive("9", "4", false)).toEqual(unavailable);
 });

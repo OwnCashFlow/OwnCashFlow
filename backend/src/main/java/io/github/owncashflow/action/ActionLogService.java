@@ -64,7 +64,7 @@ public class ActionLogService {
                 .update();
     }
 
-    /** Only the command on the host can run after an update, but before the app has added the table. */
+    /** Only the commands on the host can run after an update, but before the app has added the table. */
     public boolean hasTable() {
         return jdbcClient.sql("SELECT to_regclass('action') IS NOT NULL").query(Boolean.class).single();
     }

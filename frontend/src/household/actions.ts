@@ -142,6 +142,21 @@ export async function setMemberActive(
   return managingFailed(response, error);
 }
 
+export async function turnOffTwoFactor(
+  householdId: string,
+  userId: string,
+): Promise<ManageMemberState> {
+  const { error, response } = await api.turnOffMemberTwoFactor({
+    ...backendOptions(),
+    headers: await sessionHeaders(),
+    path: { householdId, userId },
+  });
+  if (response?.ok) {
+    return {};
+  }
+  return managingFailed(response, error);
+}
+
 function managingFailed(
   response: Response | undefined,
   error: ProblemDetail | undefined,
