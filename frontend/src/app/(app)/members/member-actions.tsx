@@ -27,20 +27,26 @@ import {
 import {
   resetPassword,
   setMemberActive,
+  turnOffTwoFactor,
   type ManageMemberState,
 } from "@/household/actions";
 import { TemporaryPassword } from "./temporary-password";
 
-type Action = "reset" | "deactivate" | "reactivate";
+type Action = "reset" | "turnOffTwoFactor" | "deactivate" | "reactivate";
 
 function run(
   householdId: string,
   action: Action,
   userId: string,
 ): Promise<ManageMemberState> {
-  return action === "reset"
-    ? resetPassword(householdId, userId)
-    : setMemberActive(householdId, userId, action === "reactivate");
+  switch (action) {
+    case "reset":
+      return resetPassword(householdId, userId);
+    case "turnOffTwoFactor":
+      return turnOffTwoFactor(householdId, userId);
+    default:
+      return setMemberActive(householdId, userId, action === "reactivate");
+  }
 }
 
 /** The menu of a member for the owner, with the dialogs that its actions open. */
@@ -117,7 +123,7 @@ export function MemberActions({
         >
           <EllipsisVerticalIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuContent align="end" className="w-56">
           {member.active ? (
             <>
               <DropdownMenuItem
@@ -126,6 +132,14 @@ export function MemberActions({
               >
                 {t("memberActions.reset.label")}
               </DropdownMenuItem>
+              {member.twoFactorEnabled && (
+                <DropdownMenuItem
+                  className="py-2 text-base"
+                  onClick={() => choose("turnOffTwoFactor")}
+                >
+                  {t("memberActions.turnOffTwoFactor.label")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className="py-2 text-base"
                 variant="destructive"

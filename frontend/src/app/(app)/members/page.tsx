@@ -38,6 +38,10 @@ export default async function MembersPage() {
             </ItemContent>
             <ItemActions>
               {member.role === "OWNER" && <Badge>{t("owner")}</Badge>}
+              {/* The backend tells only the owner. */}
+              {member.twoFactorEnabled && (
+                <Badge variant="secondary">{t("twoFactor")}</Badge>
+              )}
               {!member.active && (
                 <Badge variant="outline">{t("inactive")}</Badge>
               )}

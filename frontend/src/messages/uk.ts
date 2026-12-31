@@ -284,6 +284,7 @@ export const uk: Messages = {
     title: "Учасники",
     owner: "Власник",
     inactive: "Неактивний",
+    twoFactor: "Двофакторний",
     actionsFor: "Дії: {name}",
   },
   log: {
@@ -332,12 +333,14 @@ export const uk: Messages = {
       MEMBER_DEACTIVATED: "Учасника деактивовано",
       MEMBER_REACTIVATED: "Учасника знову активовано",
       MEMBER_PASSWORD_RESET: "Пароль скинуто",
+      MEMBER_TWO_FACTOR_TURNED_OFF: "Двофакторний вхід учасника вимкнено",
       LOG_TURNED_ON: "Журнал увімкнено",
       LOG_TURNED_OFF: "Журнал вимкнено",
       BACKUP_RESTORED: "Резервну копію відновлено",
       NAME_CHANGED: "Ім’я змінено",
       PASSWORD_CHANGED: "Пароль змінено",
       OWNER_PASSWORD_RESET: "Пароль власника скинуто",
+      OWNER_TWO_FACTOR_TURNED_OFF: "Двофакторний вхід власника вимкнено",
       TWO_FACTOR_TURNED_ON: "Двофакторний вхід увімкнено",
       TWO_FACTOR_TURNED_OFF: "Двофакторний вхід вимкнено",
       RECOVERY_CODES_REPLACED: "Нові коди відновлення створено",
@@ -395,6 +398,12 @@ export const uk: Messages = {
       title: "{name}: скинути пароль?",
       description:
         "{name} вийде із системи на всіх пристроях. Для входу знадобиться новий тимчасовий пароль, який ви отримаєте, щоб передати.",
+    },
+    turnOffTwoFactor: {
+      label: "Вимкнути двофакторний вхід",
+      title: "{name}: вимкнути двофакторний вхід?",
+      description:
+        "Для тих, хто втратив телефон і коди відновлення. {name} вийде із системи на всіх пристроях, і для входу буде достатньо пароля.",
     },
     deactivate: {
       label: "Деактивувати",
