@@ -2047,7 +2047,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "TWO_FACTOR_TURNED_ON", "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED", "SIGNED_IN", "SIGNED_OUT" ]
+            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "TWO_FACTOR_TURNED_ON", "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED", "SIGNED_IN", "SIGNED_IN_WITH_RECOVERY_CODE", "SIGNED_OUT" ]
           }
         },
         "required" : [ "happenedAt", "id", "type" ]
@@ -2842,6 +2842,13 @@
       "SignInRequest" : {
         "type" : "object",
         "properties" : {
+          "code" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "password" : {
             "type" : "string"
           },

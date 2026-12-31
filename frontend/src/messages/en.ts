@@ -287,6 +287,7 @@ export const en = {
       TWO_FACTOR_TURNED_OFF: "Two-factor sign-in turned off",
       RECOVERY_CODES_REPLACED: "New recovery codes created",
       SIGNED_IN: "Signed in",
+      SIGNED_IN_WITH_RECOVERY_CODE: "Signed in with a recovery code",
       SIGNED_OUT: "Signed out",
     },
     /** Before a value, or the old and the new one. */

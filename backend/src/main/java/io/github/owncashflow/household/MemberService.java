@@ -25,6 +25,7 @@ class MemberService {
     private final UserRepository userRepository;
     private final UserSessions userSessions;
     private final PasswordAttempts signInAttempts;
+    private final PasswordAttempts codeAttempts;
     private final PasswordEncoder passwordEncoder;
     private final ActionLogService actionLogService;
 
@@ -33,12 +34,14 @@ class MemberService {
             UserRepository userRepository,
             UserSessions userSessions,
             PasswordAttempts signInAttempts,
+            PasswordAttempts codeAttempts,
             PasswordEncoder passwordEncoder,
             ActionLogService actionLogService) {
         this.householdRepository = householdRepository;
         this.userRepository = userRepository;
         this.userSessions = userSessions;
         this.signInAttempts = signInAttempts;
+        this.codeAttempts = codeAttempts;
         this.passwordEncoder = passwordEncoder;
         this.actionLogService = actionLogService;
     }
@@ -80,6 +83,8 @@ class MemberService {
         userSessions.endAll(userId);
         // Someone who forgot the password has probably tried too often.
         signInAttempts.forget(member.username());
+        // Two-factor sign-in stays on, but whoever tried the wrong codes no longer knows the password.
+        codeAttempts.forget(member.username());
         record(householdId, actorId, ActionType.MEMBER_PASSWORD_RESET, member);
         return new MemberWithPassword(member, password);
     }

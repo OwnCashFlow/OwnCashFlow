@@ -250,7 +250,7 @@ class SessionEndpointTest {
         AtomicLong stored = new AtomicLong();
 
         sessionFilter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (request, response) -> {
-            sessionService.start(user.id(), hash, (HttpServletRequest) request);
+            sessionService.start(user.id(), hash, null, (HttpServletRequest) request);
             stored.set(jdbcClient.sql("SELECT count(*) FROM spring_session WHERE principal_name = ?")
                     .param(user.id().toString()).query(Long.class).single());
         });

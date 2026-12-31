@@ -282,6 +282,7 @@ export const uk: Messages = {
       TWO_FACTOR_TURNED_OFF: "Двофакторний вхід вимкнено",
       RECOVERY_CODES_REPLACED: "Нові коди відновлення створено",
       SIGNED_IN: "Вхід у систему",
+      SIGNED_IN_WITH_RECOVERY_CODE: "Вхід із кодом відновлення",
       SIGNED_OUT: "Вихід із системи",
     },
     fields: {
