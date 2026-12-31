@@ -27,6 +27,9 @@ public enum ActionType {
     PASSWORD_CHANGED(ActionKind.ACCOUNTS),
     /** By the command on the host, so without an actor. */
     OWNER_PASSWORD_RESET(ActionKind.ACCOUNTS),
+    TWO_FACTOR_TURNED_ON(ActionKind.ACCOUNTS),
+    TWO_FACTOR_TURNED_OFF(ActionKind.ACCOUNTS),
+    RECOVERY_CODES_REPLACED(ActionKind.ACCOUNTS),
 
     SIGNED_IN(ActionKind.SIGN_INS),
     SIGNED_OUT(ActionKind.SIGN_INS);

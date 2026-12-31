@@ -368,7 +368,8 @@ class ActionEndpointTest {
                 List.of("CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED"),
                 "HOUSEHOLD", List.of("HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED",
                         "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED"),
-                "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET"),
+                "ACCOUNTS", List.of("NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "TWO_FACTOR_TURNED_ON",
+                        "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED"),
                 "SIGN_INS", List.of("SIGNED_IN", "SIGNED_OUT")).entrySet()) {
             actions("?kind=" + expected.getKey())
                     .andExpect(jsonPath("$.actions[*].type", containsInAnyOrder(expected.getValue().toArray())));

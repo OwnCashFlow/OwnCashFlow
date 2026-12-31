@@ -19,7 +19,7 @@ export type ActionResponse = {
     household?: HouseholdActionResponse | null;
     id: string;
     member?: MemberActionResponse | null;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'BACKUP_RESTORED' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'SIGNED_IN' | 'SIGNED_OUT';
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'BACKUP_RESTORED' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'TWO_FACTOR_TURNED_ON' | 'TWO_FACTOR_TURNED_OFF' | 'RECOVERY_CODES_REPLACED' | 'SIGNED_IN' | 'SIGNED_OUT';
 };
 
 export type ActionsResponse = {
@@ -101,6 +101,10 @@ export type ChangeMemberRequest = {
 export type ChangePasswordRequest = {
     currentPassword?: string | null;
     newPassword: string;
+};
+
+export type CodeRequest = {
+    code: string;
 };
 
 export type CurrencyResponse = {
@@ -237,6 +241,10 @@ export type MonthTotalResponse = {
     month: string;
 };
 
+export type PasswordRequest = {
+    password: string;
+};
+
 export type PeriodTotalResponse = {
     amount: string;
     start: string;
@@ -249,6 +257,15 @@ export type ProblemDetail = {
     status?: number;
     title?: string;
     type?: string;
+};
+
+export type RecoveryCodesResponse = {
+    recoveryCodes: Array<string>;
+};
+
+export type SecretResponse = {
+    secret: string;
+    uri: string;
 };
 
 export type SessionResponse = {
@@ -285,6 +302,11 @@ export type SummaryResponse = {
 export type TotalsResponse = {
     total: string;
     years: Array<YearTotalResponse>;
+};
+
+export type TwoFactorResponse = {
+    enabled: boolean;
+    recoveryCodesLeft: number;
 };
 
 export type User = {
@@ -364,6 +386,191 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type TwoFactorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor';
+};
+
+export type TwoFactorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type TwoFactorError = TwoFactorErrors[keyof TwoFactorErrors];
+
+export type TwoFactorResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorResponse;
+};
+
+export type TwoFactorResponse2 = TwoFactorResponses[keyof TwoFactorResponses];
+
+export type StartTwoFactorData = {
+    body: PasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor';
+};
+
+export type StartTwoFactorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type StartTwoFactorError = StartTwoFactorErrors[keyof StartTwoFactorErrors];
+
+export type StartTwoFactorResponses = {
+    /**
+     * Created
+     */
+    201: SecretResponse;
+};
+
+export type StartTwoFactorResponse = StartTwoFactorResponses[keyof StartTwoFactorResponses];
+
+export type ConfirmTwoFactorData = {
+    body: CodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/confirmation';
+};
+
+export type ConfirmTwoFactorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type ConfirmTwoFactorError = ConfirmTwoFactorErrors[keyof ConfirmTwoFactorErrors];
+
+export type ConfirmTwoFactorResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type ConfirmTwoFactorResponse = ConfirmTwoFactorResponses[keyof ConfirmTwoFactorResponses];
+
+export type TurnOffTwoFactorData = {
+    body: PasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/deactivation';
+};
+
+export type TurnOffTwoFactorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type TurnOffTwoFactorError = TurnOffTwoFactorErrors[keyof TurnOffTwoFactorErrors];
+
+export type TurnOffTwoFactorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffTwoFactorResponse = TurnOffTwoFactorResponses[keyof TurnOffTwoFactorResponses];
+
+export type RenewRecoveryCodesData = {
+    body: PasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/recovery-codes';
+};
+
+export type RenewRecoveryCodesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+};
+
+export type RenewRecoveryCodesError = RenewRecoveryCodesErrors[keyof RenewRecoveryCodesErrors];
+
+export type RenewRecoveryCodesResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type RenewRecoveryCodesResponse = RenewRecoveryCodesResponses[keyof RenewRecoveryCodesResponses];
 
 export type CurrenciesData = {
     body?: never;

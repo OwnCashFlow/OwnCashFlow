@@ -1,5 +1,6 @@
 package io.github.owncashflow.session;
 
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -13,6 +14,15 @@ class SessionConfiguration {
     @Bean
     PasswordAttempts signInAttempts() {
         return new PasswordAttempts();
+    }
+
+    /**
+     * Counts wrong codes of the second step by username, wherever they are entered. The period is long, because a
+     * code has only 6 digits.
+     */
+    @Bean
+    PasswordAttempts codeAttempts() {
+        return new PasswordAttempts(Duration.ofHours(24));
     }
 
     /**

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActionsData, ActionsErrors, ActionsResponses, AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddEntryData, AddEntryErrors, AddEntryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeEntryData, ChangeEntryErrors, ChangeEntryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmLogNoticeData, ConfirmLogNoticeResponses, CurrenciesData, CurrenciesResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, EntriesByMonthData, EntriesByMonthErrors, EntriesByMonthResponses, EntriesData, EntriesErrors, EntriesResponses, EntryData, EntryErrors, EntryResponses, ExchangeRatesData, ExchangeRatesResponses, ExportEntriesData, ExportEntriesErrors, ExportEntriesResponses, MembersData, MembersErrors, MembersResponses, RecentEntriesData, RecentEntriesErrors, RecentEntriesResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StatusData, StatusErrors, StatusResponses, SummaryData, SummaryErrors, SummaryResponses } from './types.gen';
+import type { ActionsData, ActionsErrors, ActionsResponses, AddCategoryData, AddCategoryErrors, AddCategoryResponses, AddEntryData, AddEntryErrors, AddEntryResponses, AddMemberData, AddMemberErrors, AddMemberResponses, CategoriesData, CategoriesErrors, CategoriesResponses, ChangeAccountData, ChangeAccountErrors, ChangeAccountResponses, ChangeCategoryData, ChangeCategoryErrors, ChangeCategoryResponses, ChangeEntryData, ChangeEntryErrors, ChangeEntryResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmLogNoticeData, ConfirmLogNoticeResponses, ConfirmTwoFactorData, ConfirmTwoFactorErrors, ConfirmTwoFactorResponses, CurrenciesData, CurrenciesResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, EntriesByMonthData, EntriesByMonthErrors, EntriesByMonthResponses, EntriesData, EntriesErrors, EntriesResponses, EntryData, EntryErrors, EntryResponses, ExchangeRatesData, ExchangeRatesResponses, ExportEntriesData, ExportEntriesErrors, ExportEntriesResponses, MembersData, MembersErrors, MembersResponses, RecentEntriesData, RecentEntriesErrors, RecentEntriesResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, SessionData, SessionErrors, SessionResponses, SetUpHouseholdData, SetUpHouseholdErrors, SetUpHouseholdResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, StartTwoFactorData, StartTwoFactorErrors, StartTwoFactorResponses, StatusData, StatusErrors, StatusResponses, SummaryData, SummaryErrors, SummaryResponses, TurnOffTwoFactorData, TurnOffTwoFactorErrors, TurnOffTwoFactorResponses, TwoFactorData, TwoFactorErrors, TwoFactorResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,6 +29,44 @@ export const changeAccount = <ThrowOnError extends boolean = false>(options: Opt
 
 export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => (options.client ?? client).put<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
     url: '/api/v1/account/password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const twoFactor = <ThrowOnError extends boolean = false>(options?: Options<TwoFactorData, ThrowOnError>): RequestResult<TwoFactorResponses, TwoFactorErrors, ThrowOnError> => (options?.client ?? client).get<TwoFactorResponses, TwoFactorErrors, ThrowOnError>({ url: '/api/v1/account/two-factor', ...options });
+
+export const startTwoFactor = <ThrowOnError extends boolean = false>(options: Options<StartTwoFactorData, ThrowOnError>): RequestResult<StartTwoFactorResponses, StartTwoFactorErrors, ThrowOnError> => (options.client ?? client).post<StartTwoFactorResponses, StartTwoFactorErrors, ThrowOnError>({
+    url: '/api/v1/account/two-factor',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const confirmTwoFactor = <ThrowOnError extends boolean = false>(options: Options<ConfirmTwoFactorData, ThrowOnError>): RequestResult<ConfirmTwoFactorResponses, ConfirmTwoFactorErrors, ThrowOnError> => (options.client ?? client).post<ConfirmTwoFactorResponses, ConfirmTwoFactorErrors, ThrowOnError>({
+    url: '/api/v1/account/two-factor/confirmation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const turnOffTwoFactor = <ThrowOnError extends boolean = false>(options: Options<TurnOffTwoFactorData, ThrowOnError>): RequestResult<TurnOffTwoFactorResponses, TurnOffTwoFactorErrors, ThrowOnError> => (options.client ?? client).post<TurnOffTwoFactorResponses, TurnOffTwoFactorErrors, ThrowOnError>({
+    url: '/api/v1/account/two-factor/deactivation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const renewRecoveryCodes = <ThrowOnError extends boolean = false>(options: Options<RenewRecoveryCodesData, ThrowOnError>): RequestResult<RenewRecoveryCodesResponses, RenewRecoveryCodesErrors, ThrowOnError> => (options.client ?? client).post<RenewRecoveryCodesResponses, RenewRecoveryCodesErrors, ThrowOnError>({
+    url: '/api/v1/account/two-factor/recovery-codes',
     ...options,
     headers: {
         'Content-Type': 'application/json',

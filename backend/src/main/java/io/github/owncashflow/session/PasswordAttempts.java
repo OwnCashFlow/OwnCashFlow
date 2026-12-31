@@ -9,8 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Limits how often someone can try to guess a password. Counts by username, or by another name for who is trying,
- * such as a session ID. Forgotten when the app restarts.
+ * Limits how often someone can try to guess a password or a code of the second step. Counts by username, or by another
+ * name for who is trying, such as a session ID. Forgotten when the app restarts.
  */
 public class PasswordAttempts {
 
@@ -22,6 +22,7 @@ public class PasswordAttempts {
     private static final int MAX_NAME_LENGTH = 33;
 
     private final InstantSource clock;
+    private final Duration period;
 
     /** When the latest failures of a username happened, oldest first. The username tried longest ago comes first. */
     private final Map<String, Deque<Instant>> failures = new LinkedHashMap<>(16, 0.75f, true) {
@@ -32,11 +33,16 @@ public class PasswordAttempts {
     };
 
     public PasswordAttempts() {
-        this(InstantSource.system());
+        this(PERIOD);
     }
 
-    PasswordAttempts(InstantSource clock) {
+    PasswordAttempts(Duration period) {
+        this(InstantSource.system(), period);
+    }
+
+    PasswordAttempts(InstantSource clock, Duration period) {
         this.clock = clock;
+        this.period = period;
     }
 
     /**
@@ -47,7 +53,7 @@ public class PasswordAttempts {
         Instant now = clock.instant();
         Deque<Instant> latest = failures.computeIfAbsent(shorten(username), name -> new ArrayDeque<>());
         if (latest.size() == MAX_FAILURES) {
-            if (latest.getFirst().plus(PERIOD).isAfter(now)) {
+            if (latest.getFirst().plus(period).isAfter(now)) {
                 return false;
             }
             latest.removeFirst();

@@ -8,12 +8,12 @@
 ## Steps
 
 - [x] The migration, the codes after RFC 6238 and the recovery codes
-- [ ] The five endpoints with the log, their tests, the API client and the texts of the log
+- [x] The five endpoints with the log, their tests, the API client and the texts of the log
 - [ ] Checks, `scripts/smoke`, `/code-review` and the PR description
 
 ## Next step
 
-The endpoints, starting with a class for the check of the current password that `PasswordService` and the new service share.
+Run `scripts/smoke` and `scripts/e2e`, then `/code-review`.
 
 ## Notes for the next session
 
