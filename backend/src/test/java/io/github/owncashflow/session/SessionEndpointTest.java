@@ -107,6 +107,7 @@ class SessionEndpointTest {
                         {
                           "user": {"id": "%s", "username": "%s", "displayName": "Alex"},
                           "passwordChangeRequired": true,
+                          "minPasswordLength": 12,
                           "household": null
                         }
                         """.formatted(user.id(), user.username()), JsonCompareMode.STRICT));

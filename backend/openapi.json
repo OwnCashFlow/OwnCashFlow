@@ -2444,6 +2444,10 @@
               "type" : "null"
             } ]
           },
+          "minPasswordLength" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "passwordChangeRequired" : {
             "type" : "boolean"
           },
@@ -2451,7 +2455,7 @@
             "$ref" : "#/components/schemas/User"
           }
         },
-        "required" : [ "passwordChangeRequired", "user" ]
+        "required" : [ "minPasswordLength", "passwordChangeRequired", "user" ]
       },
       "SetUpHouseholdRequest" : {
         "type" : "object",

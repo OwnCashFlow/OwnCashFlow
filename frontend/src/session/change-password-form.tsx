@@ -17,9 +17,11 @@ import { changePassword, replaceTemporaryPassword } from "./actions";
 /** Asks for the current password too, unless the person has to replace a temporary one. */
 export function ChangePasswordForm({
   username,
+  minPasswordLength,
   askCurrent = false,
 }: {
   username: string;
+  minPasswordLength: number;
   askCurrent?: boolean;
 }) {
   const t = useTranslations("password");
@@ -66,7 +68,7 @@ export function ChangePasswordForm({
                 required
               />
               <FieldDescription id="new-password-rule">
-                {t("rule")}
+                {t("rule", { count: minPasswordLength })}
               </FieldDescription>
             </Field>
             <Field>

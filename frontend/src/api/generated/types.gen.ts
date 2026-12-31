@@ -253,6 +253,7 @@ export type ProblemDetail = {
 
 export type SessionResponse = {
     household?: Household | null;
+    minPasswordLength: number;
     passwordChangeRequired: boolean;
     user: User;
 };

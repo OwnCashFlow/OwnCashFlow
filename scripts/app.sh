@@ -8,7 +8,7 @@ export PORT=0 # any free port
 # Doesn't exist, so the start fails if it would use published images instead of the build.
 export APP_VERSION=test-builds-its-own
 # The defaults count, whatever the caller has set.
-unset ACTION_LOG DAILY_BACKUPS
+unset ACTION_LOG DAILY_BACKUPS MIN_PASSWORD_LENGTH
 
 # Usage: compose <argument...>
 compose() {

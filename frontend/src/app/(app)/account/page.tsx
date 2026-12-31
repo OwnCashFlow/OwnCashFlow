@@ -4,7 +4,7 @@ import { requireSession } from "@/session/session";
 import { NameForm } from "./name-form";
 
 export default async function AccountPage() {
-  const { user } = await requireSession();
+  const { user, minPasswordLength } = await requireSession();
   const t = await getTranslations();
 
   return (
@@ -15,7 +15,11 @@ export default async function AccountPage() {
         <h2 className="text-xl font-semibold tracking-tight">
           {t("password.changeTitle")}
         </h2>
-        <ChangePasswordForm username={user.username} askCurrent />
+        <ChangePasswordForm
+          username={user.username}
+          minPasswordLength={minPasswordLength}
+          askCurrent
+        />
       </section>
     </main>
   );

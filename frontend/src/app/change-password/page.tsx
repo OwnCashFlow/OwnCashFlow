@@ -5,7 +5,7 @@ import { ChangePasswordForm } from "@/session/change-password-form";
 import { requireSession } from "@/session/session";
 
 export default async function ChangePasswordPage() {
-  const { user } = await requireSession("/change-password");
+  const { user, minPasswordLength } = await requireSession("/change-password");
   const t = await getTranslations();
 
   return (
@@ -13,7 +13,10 @@ export default async function ChangePasswordPage() {
       <h1 className="text-3xl font-semibold tracking-tight">
         {t("password.replaceTitle")}
       </h1>
-      <ChangePasswordForm username={user.username} />
+      <ChangePasswordForm
+        username={user.username}
+        minPasswordLength={minPasswordLength}
+      />
       <form action={signOut}>
         <Button type="submit" variant="outline" size="lg" className="w-full">
           {t("menu.signOut")}

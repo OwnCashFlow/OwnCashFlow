@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] Backend: read, check and enforce the setting, warn below 12, `minPasswordLength` in the session
-- [ ] Frontend: show the number in both languages
-- [ ] Deploy and documents: `compose.yaml`, `.env.example`, README, `scripts/smoke`
+- [x] Backend: read, check and enforce the setting, warn below 12, `minPasswordLength` in the session
+- [x] Frontend: show the number in both languages
+- [x] Deploy and documents: `compose.yaml`, `.env.example`, README, `scripts/smoke`
 - [ ] Review, screenshots, PR description
 
 ## Next step
 
-The backend.
+Run `/code-review`, then finish the PR description.
 
 ## Notes for the next session
 

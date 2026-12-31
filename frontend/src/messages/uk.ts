@@ -189,7 +189,7 @@ export const uk: Messages = {
     changeTitle: "Зміна пароля",
     current: "Поточний пароль",
     new: "Новий пароль",
-    rule: "Щонайменше 12 символів",
+    rule: "Щонайменше {count, plural, one {# символ} few {# символи} many {# символів} other {# символу}}",
     repeat: "Повторіть новий пароль",
     save: "Зберегти",
     change: "Змінити пароль",

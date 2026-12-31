@@ -107,6 +107,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
       JSON.stringify({
         user: { id: "1", username: "alex", displayName: "Alex Example" },
         passwordChangeRequired,
+        minPasswordLength: 4,
         household: hasHousehold
           ? { id: "2", name: "Our home", baseCurrency: "EUR", role, logEnabled: true, logNoticeRequired }
           : null,
@@ -198,7 +199,12 @@ test("a required password change comes before every other page", async () => {
       "new-password",
     );
   }
+  expect(screen.getByText("At least 4 characters")).toBeDefined();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
+
+  cleanup();
+  await renderPage(ChangePasswordPage, "uk");
+  expect(screen.getByText("Щонайменше 4 символи")).toBeDefined();
 });
 
 test("the notice about the log comes after the other steps and before every other page, until it is confirmed", async () => {

@@ -3,6 +3,7 @@ package io.github.owncashflow.session;
 import io.github.owncashflow.action.ActionLogService;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
+import io.github.owncashflow.user.MinPasswordLength;
 import io.github.owncashflow.user.Role;
 import io.github.owncashflow.user.UserRepository;
 import io.github.owncashflow.user.UserRepository.Credentials;
@@ -36,6 +37,7 @@ class SessionController {
     private final PasswordAttempts signInAttempts;
     private final SessionService sessionService;
     private final ActionLogService actionLogService;
+    private final MinPasswordLength minPasswordLength;
     private final String hashForUnknownUsers;
 
     SessionController(
@@ -43,19 +45,21 @@ class SessionController {
             PasswordEncoder passwordEncoder,
             PasswordAttempts signInAttempts,
             SessionService sessionService,
-            ActionLogService actionLogService) {
+            ActionLogService actionLogService,
+            MinPasswordLength minPasswordLength) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.signInAttempts = signInAttempts;
         this.sessionService = sessionService;
         this.actionLogService = actionLogService;
+        this.minPasswordLength = minPasswordLength;
         this.hashForUnknownUsers = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping
     SessionResponse signIn(@RequestBody SignInRequest signIn, HttpServletRequest request) {
         CurrentUser user = signInWithinLimit(Username.normalize(signIn.username()), signIn.password(), request);
-        return SessionResponse.of(user, actionLogService.isOn());
+        return response(user);
     }
 
     /** Only wrong credentials count towards the limit, not a success or an unavailable database. */
@@ -93,7 +97,11 @@ class SessionController {
 
     @GetMapping
     SessionResponse session(@AuthenticationPrincipal CurrentUser user) {
-        return SessionResponse.of(user, actionLogService.isOn());
+        return response(user);
+    }
+
+    private SessionResponse response(CurrentUser user) {
+        return SessionResponse.of(user, actionLogService.isOn(), minPasswordLength.characters());
     }
 
     @DeleteMapping
@@ -139,7 +147,8 @@ class SessionController {
         }
     }
 
-    record SessionResponse(User user, boolean passwordChangeRequired, @Nullable Household household) {
+    record SessionResponse(
+            User user, boolean passwordChangeRequired, int minPasswordLength, @Nullable Household household) {
 
         record User(UUID id, String username, String displayName) {
         }
@@ -149,10 +158,11 @@ class SessionController {
                 UUID id, String name, String baseCurrency, Role role, boolean logEnabled, boolean logNoticeRequired) {
         }
 
-        static SessionResponse of(CurrentUser user, boolean logEnabled) {
+        static SessionResponse of(CurrentUser user, boolean logEnabled, int minPasswordLength) {
             return new SessionResponse(
                     new User(user.id(), user.username(), user.displayName()),
                     user.passwordChangeRequired(),
+                    minPasswordLength,
                     household(user.membership(), logEnabled));
         }
 
