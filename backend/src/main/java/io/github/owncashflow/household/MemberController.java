@@ -7,12 +7,14 @@ import io.github.owncashflow.household.MemberService.UsernameTakenException;
 import io.github.owncashflow.input.InvalidInputException;
 import io.github.owncashflow.user.CurrentUser;
 import io.github.owncashflow.user.CurrentUser.Membership;
+import io.github.owncashflow.user.Role;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -37,7 +39,7 @@ class MemberController {
 
     @GetMapping
     List<Member> members(@RequestAttribute Membership household) {
-        return memberService.list(household.householdId());
+        return memberService.list(household.householdId(), household.role() == Role.OWNER);
     }
 
     @PostMapping
@@ -64,6 +66,16 @@ class MemberController {
             @AuthenticationPrincipal CurrentUser user,
             @RequestAttribute Membership household) {
         return memberService.resetPassword(household.householdId(), user.id(), userId);
+    }
+
+    /** For a member who lost the phone and the recovery codes. Members turn it off for themselves at their account. */
+    @DeleteMapping("/{userId}/two-factor")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void turnOffMemberTwoFactor(
+            @PathVariable UUID userId,
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestAttribute Membership household) {
+        memberService.turnOffTwoFactor(household.householdId(), user.id(), userId);
     }
 
     @ExceptionHandler

@@ -1832,6 +1832,64 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/households/{householdId}/members/{userId}/two-factor" : {
+      "delete" : {
+        "operationId" : "turnOffMemberTwoFactor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
     "/api/v1/session" : {
       "delete" : {
         "operationId" : "signOut",
@@ -2047,7 +2105,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "TWO_FACTOR_TURNED_ON", "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED", "SIGNED_IN", "SIGNED_IN_WITH_RECOVERY_CODE", "SIGNED_OUT" ]
+            "enum" : [ "ENTRY_ADDED", "ENTRY_CHANGED", "ENTRY_DELETED", "CATEGORY_ADDED", "CATEGORY_RENAMED", "CATEGORY_ARCHIVED", "CATEGORY_RESTORED", "HOUSEHOLD_SET_UP", "MEMBER_ADDED", "MEMBER_DEACTIVATED", "MEMBER_REACTIVATED", "MEMBER_PASSWORD_RESET", "MEMBER_TWO_FACTOR_TURNED_OFF", "LOG_TURNED_ON", "LOG_TURNED_OFF", "BACKUP_RESTORED", "NAME_CHANGED", "PASSWORD_CHANGED", "OWNER_PASSWORD_RESET", "OWNER_TWO_FACTOR_TURNED_OFF", "TWO_FACTOR_TURNED_ON", "TWO_FACTOR_TURNED_OFF", "RECOVERY_CODES_REPLACED", "SIGNED_IN", "SIGNED_IN_WITH_RECOVERY_CODE", "SIGNED_OUT" ]
           }
         },
         "required" : [ "happenedAt", "id", "type" ]
@@ -2662,6 +2720,13 @@
           "role" : {
             "type" : "string",
             "enum" : [ "OWNER", "MEMBER" ]
+          },
+          "twoFactorEnabled" : {
+            "anyOf" : [ {
+              "type" : "boolean"
+            }, {
+              "type" : "null"
+            } ]
           },
           "userId" : {
             "type" : "string",

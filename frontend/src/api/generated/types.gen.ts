@@ -19,7 +19,7 @@ export type ActionResponse = {
     household?: HouseholdActionResponse | null;
     id: string;
     member?: MemberActionResponse | null;
-    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'BACKUP_RESTORED' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'TWO_FACTOR_TURNED_ON' | 'TWO_FACTOR_TURNED_OFF' | 'RECOVERY_CODES_REPLACED' | 'SIGNED_IN' | 'SIGNED_IN_WITH_RECOVERY_CODE' | 'SIGNED_OUT';
+    type: 'ENTRY_ADDED' | 'ENTRY_CHANGED' | 'ENTRY_DELETED' | 'CATEGORY_ADDED' | 'CATEGORY_RENAMED' | 'CATEGORY_ARCHIVED' | 'CATEGORY_RESTORED' | 'HOUSEHOLD_SET_UP' | 'MEMBER_ADDED' | 'MEMBER_DEACTIVATED' | 'MEMBER_REACTIVATED' | 'MEMBER_PASSWORD_RESET' | 'MEMBER_TWO_FACTOR_TURNED_OFF' | 'LOG_TURNED_ON' | 'LOG_TURNED_OFF' | 'BACKUP_RESTORED' | 'NAME_CHANGED' | 'PASSWORD_CHANGED' | 'OWNER_PASSWORD_RESET' | 'OWNER_TWO_FACTOR_TURNED_OFF' | 'TWO_FACTOR_TURNED_ON' | 'TWO_FACTOR_TURNED_OFF' | 'RECOVERY_CODES_REPLACED' | 'SIGNED_IN' | 'SIGNED_IN_WITH_RECOVERY_CODE' | 'SIGNED_OUT';
 };
 
 export type ActionsResponse = {
@@ -217,6 +217,7 @@ export type Member = {
     active: boolean;
     displayName: string;
     role: 'OWNER' | 'MEMBER';
+    twoFactorEnabled?: boolean | null;
     userId: string;
     username: string;
 };
@@ -1252,6 +1253,42 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type TurnOffMemberTwoFactorData = {
+    body?: never;
+    path: {
+        householdId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/households/{householdId}/members/{userId}/two-factor';
+};
+
+export type TurnOffMemberTwoFactorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+};
+
+export type TurnOffMemberTwoFactorError = TurnOffMemberTwoFactorErrors[keyof TurnOffMemberTwoFactorErrors];
+
+export type TurnOffMemberTwoFactorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffMemberTwoFactorResponse = TurnOffMemberTwoFactorResponses[keyof TurnOffMemberTwoFactorResponses];
 
 export type SignOutData = {
     body?: never;

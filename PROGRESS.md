@@ -7,15 +7,15 @@
 
 ## Steps
 
-- [ ] Backend: endpoint for the owner and `twoFactorEnabled`, with tests
-- [ ] Backend: command `turn-off-owner-two-factor`, with tests and `scripts/smoke`
+- [x] Backend: endpoint for the owner and `twoFactorEnabled`, with tests
+- [x] Backend: command `turn-off-owner-two-factor`, with tests and `scripts/smoke`
 - [ ] Frontend: badge, menu item and the log in both languages, with tests
 - [ ] README and other documents
 - [ ] Finish: screenshots, `/code-review`, PR description
 
 ## Next step
 
-The endpoint for the owner.
+Commit the frontend part, then the documents.
 
 ## Notes for the next session
 
