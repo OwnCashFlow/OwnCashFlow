@@ -113,6 +113,7 @@ A review of all tests is an issue of its own, done before the release of `v1.0` 
 - Do it in its own PR without production code changes. List each removed test and the reason.
 - Keep every test that is the only proof of an acceptance criterion, of household isolation or of a fixed bug.
 - Record the number of tests and the duration of `scripts/check` before and after.
+- When you put a deliberate fault in the code to see whether a test fails, undo it and check `git diff` before you commit.
 
 ### Suggested milestones
 
@@ -144,6 +145,14 @@ No real use is expected before `v1.0`. Once you use the app for real, what annoy
 1. All issues in the milestone are closed, including manual checks and a review of all tests if one is due, and `main` is green.
 2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or `deploy/backup.sh`, or new settings. The download links in the README get the new tag instead of `main` or the previous tag, so that the files fit the published images.
 3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images, and the human closes the milestone. The release PR lists these steps under "After merging".
+
+Use this text for "After merging", with the right version. Don't copy it from an earlier release PR, which may be out of date:
+
+```markdown
+1. Tag the merge commit `vX.Y.Z`.
+2. Approve the job `publish` once `check` and `build` have passed.
+3. Close the milestone once the images are published. The retrospective follows in its own PR.
+```
 
 Versions follow semantic versioning. Every release must upgrade from the previous one without manual database changes.
 
