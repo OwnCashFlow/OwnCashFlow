@@ -77,6 +77,22 @@ Sign in soon and change it: if Docker on your machine sends the output of contai
 
 After too many failed sign-ins, the app also refuses the new password for a while, and the command can't change that. Wait up to 15 minutes, or run `docker compose restart backend`.
 
+### Two-factor sign-in
+
+Each member can protect their account with a second step: at sign-in, the app then also asks for a 6-digit code from an authenticator app on the phone. It is off until someone turns it on for themselves.
+
+1. Install an authenticator app, such as Aegis, 2FAS or Google Authenticator. It needs no connection to the server.
+2. In OwnCashFlow, open "Account" in the menu, choose "Turn on" under "Two-factor sign-in" and enter your password.
+3. Add the account to the authenticator app: open the link on the phone itself, scan the QR code from another screen, or type the key.
+4. Enter the code that the authenticator app shows. This signs you out on all other devices.
+5. Keep the ten recovery codes in a safe place, but not only on the phone. Each replaces a code from the app once. They are shown only this one time.
+
+The account page shows how many recovery codes are left, creates new ones and turns two-factor sign-in off. All of that needs only your password, so if you lose the phone, you can still do it on a device where you are signed in. A new password doesn't turn it off.
+
+- **The clocks have to be right.** The codes depend on the time. If right codes are refused, compare the clocks of the phone and the server with the real time: more than about 30 seconds of difference is too much. Let both set their time automatically. On the server, `date` shows it.
+- **Backups contain the secrets behind the codes,** and so does the database. Whoever can read them can calculate your codes, but still needs your password to sign in. This is one more reason to [encrypt copies of backups](#backups).
+- **After 10 wrong codes,** the account accepts no more for up to 24 hours. `docker compose restart backend` lifts that at once.
+
 ### Shorter passwords on a test server
 
 A password that someone chooses needs at least 12 characters. On a server that you only use for testing, you can allow shorter ones: set `MIN_PASSWORD_LENGTH` in `.env` to a number from 1 to 64, such as `MIN_PASSWORD_LENGTH=4`, and run this in the folder with `compose.yaml`:
@@ -98,7 +114,7 @@ docker compose run --rm backup now
 
 The file is called `manual-<time>.dump`, with the time in UTC, and is in the folder `backups`. To use another folder, set `BACKUP_DIR` in `.env`. Create the folder yourself, as above: if Docker has to create it, it can belong to `root`, and then so do the backups. The app never deletes a file made with this command.
 
-- **A backup isn't encrypted.** It contains all entries, the log of actions and the hashes of the passwords. Only the owner of the folder can read the file. Sign-ins aren't in it, and neither is `.env`.
+- **A backup isn't encrypted.** It contains all entries, the log of actions, the hashes of the passwords and the secrets of the [two-factor sign-in](#two-factor-sign-in). Only the owner of the folder can read the file. Sign-ins aren't in it, and neither is `.env`.
 - **Copy the backups to another disk or machine,** with a tool that encrypts them. A backup on the same disk doesn't help when the disk fails.
 - **If the command fails,** it says why and leaves no file. A file with this name is therefore complete.
 

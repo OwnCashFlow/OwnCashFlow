@@ -18,6 +18,11 @@ export const en = {
     close: "Close",
     cancel: "Cancel",
   },
+  copy: {
+    copied: "Copied.",
+    copyYourself:
+      "Your browser doesn't allow this button to copy. The text is now selected, so you can copy it yourself.",
+  },
   signIn: {
     username: "Username",
     password: "Password",
@@ -206,6 +211,54 @@ export const en = {
     save: "Save",
     saved: "Your name is saved.",
   },
+  twoFactor: {
+    title: "Two-factor sign-in",
+    description: "Asks for a code from an app on your phone when you sign in.",
+    on: "On",
+    turnOn: "Turn on",
+    codesLeft:
+      "{count, plural, =0 {No recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+    fewCodes:
+      "Create new recovery codes. If you lose your phone and have no code left, you can't sign in.",
+    password: "Current password",
+    newCodes: {
+      label: "New recovery codes",
+      description: "The old codes then stop working.",
+    },
+    turnOff: {
+      label: "Turn off",
+      title: "Turn off two-factor sign-in?",
+      description:
+        "Your password is then enough to sign in. The recovery codes stop working.",
+    },
+    start: {
+      title: "Turn on two-factor sign-in",
+      description:
+        "You need an authenticator app on your phone, such as Aegis, 2FAS or Google Authenticator. Install it first.",
+      submit: "Continue",
+    },
+    app: {
+      title: "Add the account to your authenticator app",
+      sameDevice: "If the app is on this device:",
+      open: "Open in the app",
+      otherDevice: "If the app is on another device, scan this with it:",
+      qrCode: "QR code for the authenticator app",
+      byHand: "Or type this key into the app:",
+      copyKey: "Copy key",
+      code: "Code from the app",
+    },
+    done: {
+      title: "Two-factor sign-in is on",
+      signedOut: "You are signed out on all other devices.",
+    },
+    recoveryCodes: {
+      title: "Your recovery codes",
+      description:
+        "Keep these {count} recovery codes in a safe place, but not only on your phone. Each replaces a code from the app once if you lose your phone. They are shown only now.",
+      copyAll: "Copy all",
+      done: "Done",
+    },
+  },
   categories: {
     title: "Categories",
     archived: "Archived",
@@ -368,9 +421,6 @@ export const en = {
     title: "Password for {name}",
     description: "Shown only now. {name} has to change it at the next sign-in.",
     copy: "Copy password",
-    copied: "Copied.",
-    copyYourself:
-      "Your browser doesn't allow this button to copy. The password is now selected, so you can copy it yourself.",
     done: "Done",
   },
 };

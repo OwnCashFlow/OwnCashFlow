@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCopy } from "../use-copy";
 
 type Props = {
   displayName: string;
@@ -24,21 +24,7 @@ export function TemporaryPassword({
   onDone,
 }: Props) {
   const t = useTranslations();
-  const passwordRef = useRef<HTMLElement>(null);
-  const [copyResult, setCopyResult] = useState<"copied" | "copyYourself">();
-
-  async function copy() {
-    try {
-      // Browsers offer no clipboard to pages opened over plain HTTP. That throws here too.
-      await navigator.clipboard.writeText(password);
-      setCopyResult("copied");
-    } catch {
-      if (passwordRef.current) {
-        window.getSelection()?.selectAllChildren(passwordRef.current);
-      }
-      setCopyResult("copyYourself");
-    }
-  }
+  const { ref, copy, result } = useCopy<HTMLElement>(password);
 
   return (
     <>
@@ -56,7 +42,7 @@ export function TemporaryPassword({
         <dd className="mb-2 min-w-0 wrap-anywhere sm:mb-0">{username}</dd>
         <dt className="text-muted-foreground">{t("signIn.password")}</dt>
         <dd className="min-w-0">
-          <code ref={passwordRef} className="select-all">
+          <code ref={ref} className="select-all">
             {password}
           </code>
         </dd>
@@ -65,7 +51,7 @@ export function TemporaryPassword({
         {t("temporaryPassword.copy")}
       </Button>
       <p role="status" className="text-muted-foreground empty:hidden">
-        {copyResult && t(`temporaryPassword.${copyResult}`)}
+        {result && t(`copy.${result}`)}
       </p>
       <Button size="lg" onClick={onDone}>
         {t("temporaryPassword.done")}

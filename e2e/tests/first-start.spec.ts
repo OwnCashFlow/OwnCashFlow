@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
@@ -99,6 +100,7 @@ test("the owner sets up the app and adds a member, who sees no owner actions", a
   expect((await member.goto("/log"))?.status()).toBe(404);
   await findDeletedInLog(owner, browser);
   await filterLog(owner);
+  await useTwoFactor(member, "alex", "invented member password");
 });
 
 /** The backend logs it once, at the first start. scripts/e2e reads it there. */
@@ -904,6 +906,46 @@ async function filterLog(page: Page) {
   await expect(panel.getByLabel("To")).toHaveValue("2000-01-01");
   await expect(panel.getByRole("button", { name: "Accounts", pressed: true })).toBeVisible();
   await page.setViewportSize(phone);
+}
+
+/** Only the whole app proves that the codes survive the new session, and that sign-in accepts a calculated code. */
+async function useTwoFactor(page: Page, username: string, password: string) {
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Turn on" }).click();
+  // The account page before it has a field for the current password too.
+  await expect(page.getByRole("heading", { name: "Turn on two-factor sign-in" })).toBeVisible();
+  await page.getByLabel("Current password").fill(password);
+  await page.getByRole("button", { name: "Continue" }).click();
+  const link = page.getByRole("link", { name: "Open in the app" });
+  const secret = new URL((await link.getAttribute("href"))!).searchParams.get("secret")!;
+  await page.getByLabel("Code from the app").fill(totp(secret));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("heading", { name: "Two-factor sign-in is on" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(10);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("10 recovery codes left")).toBeVisible();
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await signIn(page, username, password);
+  // The next code, because each works only once. The app accepts it a little early.
+  await page.getByLabel("Code from your authenticator app").fill(totp(secret, 1));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Add entry" })).toBeVisible();
+}
+
+/** Calculates what an authenticator app shows now, or some codes later (RFC 6238). */
+function totp(secret: string, later = 0) {
+  const bits = [...secret]
+    .map((letter) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(letter).toString(2).padStart(5, "0"))
+    .join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const step = Buffer.alloc(8);
+  step.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + later));
+  const hash = createHmac("sha1", key).update(step).digest();
+  const number = hash.readUInt32BE(hash[hash.length - 1] & 0xf) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, "0");
 }
 
 async function openFromMenu(page: Page, name: string) {

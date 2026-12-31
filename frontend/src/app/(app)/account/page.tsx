@@ -1,10 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import { ChangePasswordForm } from "@/session/change-password-form";
 import { requireSession } from "@/session/session";
+import { fetchTwoFactor } from "@/session/two-factor";
 import { NameForm } from "./name-form";
+import { TwoFactorSection } from "./two-factor-section";
 
 export default async function AccountPage() {
   const { user, minPasswordLength } = await requireSession();
+  const twoFactor = await fetchTwoFactor();
   const t = await getTranslations();
 
   return (
@@ -21,6 +24,7 @@ export default async function AccountPage() {
           askCurrent
         />
       </section>
+      <TwoFactorSection username={user.username} {...twoFactor} />
     </main>
   );
 }
