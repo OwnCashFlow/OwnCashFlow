@@ -13,6 +13,7 @@ Everything up to `v1.0`. `docs/WORKFLOW.md` says which milestone brings what.
   - The owner creates accounts for the other members.
   - Two-factor sign-in, which each member can turn on: a code from an authenticator app, or a one-time recovery code. The owner can turn it off for a member who lost both, and a command on the host does it for the owner.
   - The owner can deactivate and reactivate members and reset their passwords. A command on the host resets the owner's password.
+  - A setting on the host changes how long passwords must be, 12 characters by default.
 - **Household:** several members share one household and its data. One owner manages members and sees the log of actions; in everything else all members have equal rights.
 - **Spendings:** fast, mobile-friendly manual entry, plus editing and deleting. Fields: amount, currency, date, category, the member who paid, note. The category may be missing if there is a note.
 - **Income:** entered like a spending, with categories of its own and the member who received it. All members see it. No account balances and no transfers between accounts.

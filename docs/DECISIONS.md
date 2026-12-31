@@ -89,5 +89,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 83 | At most 10 wrong codes per account in 24 hours, counted apart from wrong passwords | Accepted | With only a million codes, the limit for passwords would let someone who knows the password guess one within months |
 | 84 | The metrics port is always in `compose.yaml`. While metrics are off, Docker gives it a random port on `127.0.0.1` that nothing answers on. The health check asks `/api/v1/status` | Accepted | Compose can't leave out a single port. No second file, and no clash with other programs. Spring moves its own health endpoint to the metrics port |
 | 85 | `deploy/` has a Grafana dashboard to import, and `scripts/smoke` checks that its metrics exist | Accepted | Useful at once. The check keeps it in step with the names of the metrics |
+| 86 | `MIN_PASSWORD_LENGTH` in `.env` sets the shortest password, 12 characters by default. Below that, the backend logs a warning at each start. There are no rules about character types | Proposed | Long passwords are a nuisance on short-lived test servers. The default stays secure. Changes the fixed length in decision 40 |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
