@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { cn } from "cn";
 import type { SecretResponse } from "@/api/generated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -149,7 +150,7 @@ function AccountForApp({ account }: { account: SecretResponse }) {
         <p>{t("twoFactor.app.sameDevice")}</p>
         <a
           href={account.uri}
-          className={buttonVariants({ variant: "outline", size: "lg" })}
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
           {t("twoFactor.app.open")}
         </a>
