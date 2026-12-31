@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import ChangePasswordPage from "@/app/change-password/page";
 import HomePage from "@/app/(app)/page";
@@ -135,7 +135,7 @@ function submitSignIn(password: string) {
   const form = new FormData();
   form.set("username", "alex ");
   form.set("password", password);
-  return signIn({ username: "" }, form);
+  return signIn(form);
 }
 
 test("home leads to the sign-in page without a valid session", async () => {
@@ -311,15 +311,116 @@ test("signing in tells wrong credentials, too many attempts and an unavailable b
   });
   expect(await submitSignIn(PASSWORD)).toEqual({
     username: "alex",
+    codeRequired: false,
     error: "Too many failed attempts. Try again later.",
   });
 
   await stopBackend();
   expect(await submitSignIn(PASSWORD)).toEqual({
     username: "alex",
+    codeRequired: false,
     error: "The server is unavailable. Try again in a moment.",
   });
   expect(cookieStore.set).not.toHaveBeenCalled();
+});
+
+/** Gives these answers to the sign-ins, in this order, and returns what was sent. */
+async function answerSignIns(...answers: { status: number; code?: string }[]) {
+  const sent: unknown[] = [];
+  await startBackend(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) {
+      body += chunk;
+    }
+    // The page asks for the session before.
+    const answer =
+      request.method === "POST" ? answers[sent.length] : { status: 401 };
+    if (request.method === "POST") {
+      sent.push(JSON.parse(body));
+    }
+    response.writeHead(answer.status, {
+      "Content-Type": "application/problem+json",
+    });
+    response.end(JSON.stringify(answer));
+  });
+  return sent;
+}
+
+function enterAndSignIn(values: Record<string, string>) {
+  for (const [label, value] of Object.entries(values)) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+}
+
+test("after the right password, the same page asks for a code and sends both together", async () => {
+  const sent = await answerSignIns(
+    { status: 401, code: "code-required" },
+    { status: 401, code: "wrong-code" },
+    { status: 429 },
+    { status: 401 },
+  );
+  await renderPage(SignInPage);
+
+  enterAndSignIn({ Username: "alex", Password: PASSWORD });
+  const appCode = await screen.findByLabelText("Code from your authenticator app");
+  expect(appCode.getAttribute("autocomplete")).toBe("one-time-code");
+  expect(appCode.getAttribute("inputmode")).toBe("numeric");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByLabelText("Password")).toBeNull();
+
+  enterAndSignIn({ "Code from your authenticator app": "123456" });
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "The code is wrong or was already used. Try the next one.",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Use a recovery code" }));
+  const recoveryCode = await screen.findByLabelText("Recovery code");
+  expect(recoveryCode.getAttribute("inputmode")).toBe("text");
+  expect(screen.queryByRole("alert")).toBeNull();
+  enterAndSignIn({ "Recovery code": "k7mq-x2vd" });
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /^Too many failed attempts\. It can take up to 24 hours/,
+  );
+  expect(screen.getByLabelText("Recovery code")).toBeDefined();
+
+  // The password was changed in the meantime.
+  enterAndSignIn({ "Recovery code": "k7mq-x2vd" });
+  await screen.findByLabelText("Password");
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Wrong username or password.",
+  );
+
+  const credentials = { username: "alex", password: PASSWORD };
+  expect(sent).toEqual([
+    credentials,
+    { ...credentials, code: "123456" },
+    { ...credentials, code: "k7mq-x2vd" },
+    { ...credentials, code: "k7mq-x2vd" },
+  ]);
+});
+
+test("Back returns from the code to the first step, without the password", async () => {
+  await answerSignIns({ status: 401, code: "code-required" });
+  await renderPage(SignInPage);
+  enterAndSignIn({ Username: "alex", Password: PASSWORD });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+
+  const password = await screen.findByLabelText<HTMLInputElement>("Password");
+  expect(password.value).toBe("");
+  expect(screen.getByLabelText<HTMLInputElement>("Username").value).toBe(
+    "alex",
+  );
+});
+
+test("the answer that asks for a code doesn't contain the password", async () => {
+  await answerSignIns({ status: 401, code: "code-required" });
+
+  expect(await submitSignIn(PASSWORD)).toEqual({
+    username: "alex",
+    codeRequired: true,
+  });
 });
 
 function submitNewPassword(newPassword: string, repeatedPassword: string) {

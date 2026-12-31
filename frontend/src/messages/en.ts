@@ -22,6 +22,11 @@ export const en = {
     username: "Username",
     password: "Password",
     submit: "Sign in",
+    appCode: "Code from your authenticator app",
+    recoveryCode: "Recovery code",
+    useRecoveryCode: "Use a recovery code",
+    useAppCode: "Use a code from the app",
+    back: "Back",
   },
   home: {
     addEntry: "Add entry",

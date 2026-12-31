@@ -8,33 +8,55 @@ import * as api from "@/api/generated";
 import { setCookie } from "@/lib/cookies";
 import { SESSION_COOKIE, SESSION_HEADER, sessionHeaders } from "./session";
 
-export type SignInState = { username: string; error?: string };
+export type SignInResult = {
+  username: string;
+  /** The password was right, but a code is missing or was refused. */
+  codeRequired?: boolean;
+  error?: string;
+};
 
-export async function signIn(
-  _previous: SignInState,
-  form: FormData,
-): Promise<SignInState> {
+/** The answer never contains the password or the code. */
+export async function signIn(form: FormData): Promise<SignInResult> {
   // Phone keyboards add a space after a suggested word.
   const username = String(form.get("username") ?? "").trim();
   const password = String(form.get("password") ?? "");
+  const code = form.get("code")?.toString();
+  // Only the second step sends a code, and its problems leave the person there.
+  const codeRequired = code !== undefined;
 
   const { error, response } = await api.signIn({
     ...backendOptions(),
     // The backend ends the previous session, whose ID is about to be lost.
     headers: await sessionHeaders(),
-    body: { username, password },
+    body: { username, password, code },
   });
   if (response?.status === 401) {
-    return { username, error: "Wrong username or password." };
+    if (error?.code !== "code-required" && error?.code !== "wrong-code") {
+      return { username, error: "Wrong username or password." };
+    }
+    return {
+      username,
+      codeRequired: true,
+      error: codeRequired
+        ? "The code is wrong or was already used. Try the next one."
+        : undefined,
+    };
   }
   if (response?.status === 429) {
-    return { username, error: "Too many failed attempts. Try again later." };
+    return {
+      username,
+      codeRequired,
+      error: codeRequired
+        ? "Too many failed attempts. It can take up to 24 hours until you can try again."
+        : "Too many failed attempts. Try again later.",
+    };
   }
   const sessionId = response?.ok && response.headers.get(SESSION_HEADER);
   if (!sessionId) {
     console.error("Signing in at the backend failed:", response?.status, error);
     return {
       username,
+      codeRequired,
       error: "The server is unavailable. Try again in a moment.",
     };
   }
