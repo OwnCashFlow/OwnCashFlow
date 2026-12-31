@@ -107,7 +107,7 @@ class MetricsTest {
         String householdId = new String(get(appPort, "/api/v1/session", null, session).getResponseBody())
                 .replaceAll(".*\"household\":\\{\"id\":\"([^\"]+)\".*", "$1");
         String entries = "/api/v1/households/" + householdId + "/entries";
-        assertEquals(HttpStatus.OK, get(appPort, entries + "?search=searched-text", null, session).getStatus());
+        assertEquals(HttpStatus.OK, get(appPort, entries + "?note=searched-text", null, session).getStatus());
         get(appPort, "/an-unknown-address", null, session);
 
         String metrics = metrics();

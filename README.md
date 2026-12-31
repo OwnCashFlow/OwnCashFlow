@@ -183,6 +183,46 @@ While the log is off, nothing is recorded and the page is hidden. Older actions 
 
 Nobody can change or delete actions in the app. Whoever has access to the database can, so the log proves nothing against the person who runs the server.
 
+### Metrics
+
+If you run [Prometheus](https://prometheus.io), it can collect technical metrics of the app: how many sign-ins succeeded and failed, requests with their duration, errors in the log, memory and database connections. They contain no usernames, names, notes, amounts or searched texts. They are off by default.
+
+1. Create a token with `openssl rand -hex 32` and enter it in `.env` as `METRICS_TOKEN`. With fewer than 32 characters, the backend doesn't start, and `docker compose logs backend` names the setting.
+2. Run this in the folder with `compose.yaml`:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+3. Add this to `prometheus.yml`, with your token and the address where Prometheus reaches the app, and restart Prometheus:
+
+   ```yaml
+   scrape_configs:
+     - job_name: owncashflow
+       metrics_path: /actuator/prometheus
+       authorization:
+         credentials: <METRICS_TOKEN>
+       static_configs:
+         - targets: ["192.0.2.10:9464"]
+   ```
+
+By default, only programs on the machine itself reach the metrics, at `127.0.0.1:9464`. If Prometheus runs in another container or on another machine, set `METRICS_BIND_ADDRESS` in `.env` to an address of this machine that it can reach. `METRICS_PORT` changes the port. Then run the command from step 2 again.
+
+**The metrics use plain HTTP.** On the way to another machine, others on the network could read the token and with it the metrics. The token opens nothing else in the app. Use a private network, such as a VPN, or a reverse proxy with HTTPS, and close the port to everyone but Prometheus. Test that from another device, because ports published by Docker can bypass firewalls such as `ufw`.
+
+`owncashflow_sign_ins_total` counts the sign-ins since the last start of the backend. Its label `result` says how they ended:
+
+| `result` | Meaning |
+|---|---|
+| `success` | Signed in |
+| `wrong_password` | Wrong password or unknown username |
+| `wrong_code` | Right password, but a wrong code of the [two-factor sign-in](#two-factor-sign-in) |
+| `blocked` | Refused after too many failed attempts |
+
+Many failures in a short time can mean that someone is guessing passwords.
+
+To turn metrics off, remove `METRICS_TOKEN` and run the command from step 2 again. `docker compose ps` then still shows a random port on the way to 9464, but nothing answers there.
+
 ### Behind a reverse proxy
 
 The app speaks only plain HTTP. Without encryption, others on the network can read passwords, so use it that way only on the machine itself. For everything else, let a reverse proxy handle HTTPS. In [Nginx Proxy Manager](https://nginxproxymanager.com):
