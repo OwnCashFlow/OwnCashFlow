@@ -7,14 +7,14 @@
 
 ## Steps
 
-- [ ] `deploy/grafana-dashboard.json`, imported into a throwaway Grafana with a Prometheus
-- [ ] `scripts/smoke` checks that the metrics of the dashboard exist
-- [ ] README: import and two queries for alerts. `docs/REPO_MAP.md`
+- [x] `deploy/grafana-dashboard.json`, imported into a throwaway Grafana with a Prometheus
+- [x] `scripts/smoke` checks that the metrics of the dashboard exist
+- [x] README: import and two queries for alerts. `docs/REPO_MAP.md`
 - [ ] `/code-review`, PR description
 
 ## Next step
 
-Write the dashboard.
+Run `/code-review`, then complete the PR description.
 
 ## Notes for the next session
 

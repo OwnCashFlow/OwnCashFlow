@@ -2,8 +2,8 @@
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
 # the schema version, that the icons load, that the owner's password can be reset and two-factor sign-in turned off,
 # that the backend gets the settings of the log of actions and of the shortest password, that metrics are off without a
-# token and need it when they are on, that a backup can be made and restored and that daily backups work, and removes
-# everything again. Doesn't touch a running instance.
+# token and need it when they are on, that they have everything the Grafana dashboard uses, that a backup can be made
+# and restored and that daily backups work, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -81,6 +81,23 @@ if ! grep -q '^owncashflow_sign_ins_total{result="wrong_password"} 0' <<<"$metri
     printf 'The metrics have no sign-ins:\n%s\n' "$metrics" >&2
     exit 1
 fi
+
+echo "==> Looking for the metrics of the Grafana dashboard"
+# Names can change with an update of Spring Boot, and the panel would then just stay empty. Without labels and
+# durations, only the names of metrics have an underscore in the queries. Prometheus itself adds "up".
+used=$(sed -nE 's/^ *"(expr|definition)": "(.*)",?$/\2/p' deploy/grafana-dashboard.json |
+    sed -E 's/\{[^}]*\}//g; s/\[[^]]*\]//g; s/label_values//g' | grep -oE '[a-z]+(_[a-z0-9]+)+' | sort --unique)
+if [[ -z "$used" ]]; then
+    echo "Found no metrics in deploy/grafana-dashboard.json." >&2
+    exit 1
+fi
+for metric in $used; do
+    if ! grep -qE "^${metric}[{ ]" <<<"$metrics"; then
+        printf 'The dashboard uses %s, which the backend does not offer:\n%s\n' "$metric" "$metrics" >&2
+        exit 1
+    fi
+done
+
 # Ports that are certainly free can't be chosen here, so this only looks at what Compose would do.
 published=$(METRICS_BIND_ADDRESS=192.0.2.10 METRICS_PORT=9999 compose config --format json backend)
 if ! grep -q '"host_ip": "192.0.2.10"' <<<"$published" || ! grep -q '"published": "9999"' <<<"$published"; then
