@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Page `/account/two-factor`: password, app, recovery codes, with tests
-- [ ] Section on the account page, with the dialogs "Turn off" and "New recovery codes", with tests
-- [ ] End-to-end test and README
+- [x] Page `/account/two-factor`: password, app, recovery codes, with tests
+- [x] Section on the account page, with the dialogs "Turn off" and "New recovery codes", with tests
+- [x] End-to-end test and README
 - [ ] Finish: screenshots, `/code-review`, PR description
 
 ## Next step
 
-The page `/account/two-factor`.
+Look at the screenshots, run `/code-review`, complete the PR description.
 
 ## Notes for the next session
 

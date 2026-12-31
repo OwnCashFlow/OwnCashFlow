@@ -22,6 +22,8 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`);
   },
+  unstable_rethrow: () => {},
+  useRouter: () => ({}),
 }));
 
 const SESSION_ID = "0c2f4a52-7d0e-4c0b-8f43-1b6f2a9d3e71";
@@ -60,6 +62,9 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
           user: { id: "1", username: "alex", displayName: "Alex" },
           passwordChangeRequired: false,
           minPasswordLength: 1,
+          // The page also asks for the two-factor sign-in, which the tests here leave off.
+          enabled: false,
+          recoveryCodesLeft: 0,
           household: {
             id: "2",
             name: "Our home",
