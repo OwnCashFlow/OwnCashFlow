@@ -11,13 +11,13 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Second step on the sign-in page, with its texts and tests
+- [x] Second step on the sign-in page, with its texts and tests
 - [ ] Try it in a real browser, with screenshots at 360 px and on a PC in both languages
 - [ ] Review, full checks and PR description
 
 ## Next step
 
-The first step.
+Try it in a real browser.
 
 ## Notes for the next session
 

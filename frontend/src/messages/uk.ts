@@ -27,6 +27,11 @@ export const uk: Messages = {
     username: "Ім’я користувача",
     password: "Пароль",
     submit: "Увійти",
+    appCode: "Код із застосунку автентифікації",
+    recoveryCode: "Код відновлення",
+    useRecoveryCode: "Ввести код відновлення",
+    useAppCode: "Ввести код із застосунку",
+    back: "Назад",
   },
   home: {
     addEntry: "Додати запис",
