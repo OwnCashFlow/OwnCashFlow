@@ -2,6 +2,36 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.8 Backup and export (2026-12-31)
+
+**Outcome:** goal met. All 7 issues closed and `0.8.0` published. The maintainer tried a pre-release on a real Android phone, a PC and two servers, including the upgrade from `0.7.0`, a restore on the second server and going back. A daily backup across a real night was checked separately (#230). Again not tried on an iPhone. The five features were merged between the evening of one day and the afternoon of the next.
+
+**Rework**
+
+- No PR has a written review comment on GitHub, and the pre-release led to no changes. The maintainer asked for a shorter Ukrainian text in the download dialog after #229 was marked ready.
+- `/code-review` led to fixes in four of the six PRs for issues: #225, #227, #228 and #229. The most serious were backups that always failed in a shared folder with the sticky bit, and a file with a future date that could push out today's backup.
+- No CI or release run failed. Four CI runs were cancelled.
+
+**What didn't work**
+
+- The release PR (#232) again told the maintainer to close the milestone after the retrospective. The sentence is the same as in #215, so it was probably copied from there. Correcting `docs/WORKFLOW.md` after `v0.7` was not enough.
+- In #231, a deliberate fault in `deploy/backup.sh` was committed and pushed. The next commit removed it, and it never reached `main`.
+
+**Did the v0.7 changes help?** Mostly.
+
+- The export had a PR for the backend (#228) and one for the page (#229). No PR was over 500 changed lines without tests and generated files.
+- GitHub linked all commits on the task branches to the app.
+- The review of all tests (#231) removed 27 tests and made `scripts/check` faster: about 60 seconds instead of 73 to 80. The earlier clean-ups had made nothing faster.
+- The steps for closing the milestone were wrong again, as described above.
+
+**The maintainer's view:** nothing was tedious or unclear, and nothing had to be explained twice.
+
+**Changes**
+
+- `docs/WORKFLOW.md` has the exact text for "After merging" in a release PR.
+- `docs/WORKFLOW.md` says to undo deliberate faults and check the diff before committing.
+- `v0.9` stays two-factor sign-in and metrics.
+
 ## v0.7 Log of actions (2026-12-29)
 
 **Outcome:** goal met. All 10 issues closed and `0.7.0` published. The maintainer tried a pre-release on a real Android phone, a PC and a server, including the upgrade from `0.6.0`. Again not tried on an iPhone. The seven features were merged between the evening of one day and noon of the next.
