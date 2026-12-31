@@ -208,7 +208,7 @@ If you run [Prometheus](https://prometheus.io), it can collect technical metrics
 
 By default, only programs on the machine itself reach the metrics, at `127.0.0.1:9464`. If Prometheus runs in another container or on another machine, set `METRICS_BIND_ADDRESS` in `.env` to an address of this machine that it can reach. `METRICS_PORT` changes the port. Then run the command from step 2 again.
 
-**The metrics use plain HTTP.** On the way to another machine, others on the network could read the token and with it the metrics. The token opens nothing else in the app. Use a private network, such as a VPN, or a reverse proxy with HTTPS, and close the port to everyone but Prometheus. Test that from another device, because ports published by Docker can bypass firewalls such as `ufw`.
+**The metrics use plain HTTP.** On the way to another machine, others on the network could read the token and with it the metrics. The token opens nothing else in the app. Without it, the port only tells whether the app is healthy, at `/actuator/health`. Use a private network, such as a VPN, or a reverse proxy with HTTPS, and close the port to everyone but Prometheus. Test that from another device, because ports published by Docker can bypass firewalls such as `ufw`.
 
 `owncashflow_sign_ins_total` counts the sign-ins since the last start of the backend. Its label `result` says how they ended:
 

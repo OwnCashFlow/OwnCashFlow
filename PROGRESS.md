@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #241
-- **Branch:** feat/241-prometheus-metrics
-- **Updated:** 2026-12-31
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: metrics with a token on their own port, sign-in counter, tests
-- [x] `deploy/`: settings, port, health check; `scripts/smoke`
-- [x] README, repo map
-- [ ] `/code-review`, PR description
+None.
 
 ## Next step
 
-The first open step.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
