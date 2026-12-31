@@ -93,7 +93,11 @@ export function TwoFactorActions({ username }: { username: string }) {
           }
         }}
       >
-        <DialogContent showCloseButton={!mustStay}>
+        {/* Scrolls on short screens, such as a phone held sideways: Done has to stay within reach. */}
+        <DialogContent
+          showCloseButton={!mustStay}
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        >
           {recoveryCodes ? (
             <>
               <DialogHeader>
