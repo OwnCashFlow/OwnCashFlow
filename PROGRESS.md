@@ -1,21 +1,21 @@
 # Progress
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #240
-- **Branch:** `feat/240-lost-phone`
-- **Updated:** 2026-12-31
+<!-- State of the ONE active task, so that a fresh session can resume it.
+Overwrite rather than append: history belongs in git, issues and PRs.
+Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
+
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Backend: endpoint for the owner and `twoFactorEnabled`, with tests
-- [x] Backend: command `turn-off-owner-two-factor`, with tests and `scripts/smoke`
-- [x] Frontend: badge, menu item and the log in both languages, with tests
-- [x] README and other documents
-- [ ] Finish: screenshots, `/code-review`, PR description
+None.
 
 ## Next step
 
-Screenshots at 360 pixels, `/code-review`, PR description.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

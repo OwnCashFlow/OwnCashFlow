@@ -37,14 +37,17 @@ export default async function MembersPage() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              {member.role === "OWNER" && <Badge>{t("owner")}</Badge>}
-              {/* The backend tells only the owner. */}
-              {member.twoFactorEnabled && (
-                <Badge variant="secondary">{t("twoFactor")}</Badge>
-              )}
-              {!member.active && (
-                <Badge variant="outline">{t("inactive")}</Badge>
-              )}
+              {/* Below each other on phones, to leave room for the name. */}
+              <div className="flex flex-col items-end gap-1 sm:flex-row sm:gap-2">
+                {member.role === "OWNER" && <Badge>{t("owner")}</Badge>}
+                {/* The backend tells only the owner. */}
+                {member.twoFactorEnabled && (
+                  <Badge variant="secondary">{t("twoFactor")}</Badge>
+                )}
+                {!member.active && (
+                  <Badge variant="outline">{t("inactive")}</Badge>
+                )}
+              </div>
               {household.role === "OWNER" && member.role !== "OWNER" && (
                 <MemberActions householdId={household.id} member={member} />
               )}
