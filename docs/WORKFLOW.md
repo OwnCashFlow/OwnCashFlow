@@ -106,7 +106,7 @@ Read the log first: an error, such as no connection to the list of vulnerabiliti
 
 In a release, "Re-run failed jobs" builds again, so it is enough when only the updates of Alpine or Ubuntu were missing. For other fixes, see "When a release fails".
 
-To ignore a finding, an agent adds it to `scripts/grype/<image>.yaml`, such as `frontend.yaml`, and the human accepts it by merging. The file counts only for that image. The reason says why the app isn't affected and ends with `Look again:` and a date, at most three months ahead. From that day on the scan fails until someone has removed the entry or checked it again. Remove entries once a new image has the fix.
+To ignore a finding, an agent adds it to `scripts/grype/<image>.yaml`, such as `frontend.yaml`, and the human accepts it by merging. The file counts only for that image. The reason says why the app isn't affected and ends with `Look again:` and a date, at most three months ahead. From that day on the scan fails until someone has removed the entry or checked it again. Remove entries once a new image has the fix. The script accepts only the form below, and a file without entries has to be deleted.
 
 ```yaml
 ignore:
