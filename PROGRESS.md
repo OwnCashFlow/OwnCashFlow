@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Headers in `next.config.ts`, with a test in `scripts/smoke`
-- [ ] `SECURITY.md`
+- [x] Headers in `next.config.ts`, with a test in `scripts/smoke`
+- [x] `SECURITY.md`
 - [ ] `scripts/e2e`, `/code-review`, PR description
 
 ## Next step
 
-The headers.
+Run all checks, then `/code-review`.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+Next.js's own 308 redirects, such as from `/status/`, have none of the headers. They are empty; named as a known gap in the PR. <!-- Failed attempts, open questions, anything not visible in the diff. -->

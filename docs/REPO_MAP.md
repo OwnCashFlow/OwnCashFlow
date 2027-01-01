@@ -9,6 +9,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `CLAUDE.md` | Instructions loaded into every agent session |
 | `PROGRESS.md` | State of the active task, for resuming interrupted work |
 | `CHANGELOG.md` | Changes and upgrade notes of each release |
+| `SECURITY.md` | Which version gets fixes, and how to report a security problem privately |
 | `AI_DISCLOSURE.md` | How AI is used in the project |
 | `docs/CONSTITUTION.md` | Binding principles and the definition of done |
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
@@ -23,7 +24,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `deploy/` | Reference Docker Compose setup for users, with the published images, `.env.example` with its settings, and `backup.sh`, which the service `backup` runs to save and restore the data, also every day. `grafana-dashboard.json` is a dashboard for the metrics, to import into one's own Grafana. `compose.build.yaml` builds the images from the clone instead |
 | `scripts/check` | Builds and tests every module, or the one named, in containers, with a throwaway PostgreSQL for the backend tests. CI runs it too |
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
-| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page, the icons, the command that resets the owner's password, that the settings of the log and of the shortest password arrive, that metrics are off without a token and need it when on, that they have everything the dashboard uses, that a backup can be made and restored and that daily backups work, and removes it again. Reuses the Maven downloads of `scripts/check` |
+| `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page, the icons, the security headers, the command that resets the owner's password, that the settings of the log and of the shortest password arrive, that metrics are off without a token and need it when on, that they have everything the dashboard uses, that a backup can be made and restored and that daily backups work, and removes it again. Reuses the Maven downloads of `scripts/check` |
 | `scripts/e2e` | Builds the current code, starts it from scratch, runs the tests in `e2e/` and removes the app again |
 | `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke` and `scripts/e2e` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |
