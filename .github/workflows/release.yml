@@ -70,7 +70,7 @@ jobs:
 
   # The only job that can read the Docker Hub token. It runs no build tools.
   publish:
-    needs: build
+    needs: [build, upgrade]
     environment: docker-hub
     runs-on: ubuntu-26.04
     timeout-minutes: 15
