@@ -47,7 +47,7 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    docker compose logs backend | grep "Temporary password"
    ```
 
-By default the app is reachable only from the machine it runs on. To use it from other devices, put a [reverse proxy](docs/HOSTING.md#behind-a-reverse-proxy) in front of it.
+By default the app is reachable only from the machine it runs on. To use it from other devices, put a [reverse proxy](docs/HOSTING.md#behind-a-reverse-proxy) in front of it. If you have none, [Caddy](docs/HOSTING.md#https-with-caddy) comes as an optional part of the setup.
 
 The [hosting guide](docs/HOSTING.md) has everything else about running the app, such as accounts, backups, updates and metrics.
 

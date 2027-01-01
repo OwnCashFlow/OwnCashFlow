@@ -8,12 +8,14 @@ export PORT=0 # any free port
 # Doesn't exist, so the start fails if it would use published images instead of the build.
 export APP_VERSION=test-builds-its-own
 # The defaults count, whatever the caller has set.
-unset ACTION_LOG DAILY_BACKUPS MIN_PASSWORD_LENGTH METRICS_TOKEN METRICS_BIND_ADDRESS METRICS_PORT
+unset ACTION_LOG DAILY_BACKUPS MIN_PASSWORD_LENGTH METRICS_TOKEN METRICS_BIND_ADDRESS METRICS_PORT DOMAIN
+
+# Scripts can add more files, which then also count when everything is removed.
+compose_files=(--file deploy/compose.yaml --file deploy/compose.build.yaml)
 
 # Usage: compose <argument...>
 compose() {
-    docker compose --project-name "$project" --env-file /dev/null \
-        --file deploy/compose.yaml --file deploy/compose.build.yaml "$@"
+    docker compose --project-name "$project" --env-file /dev/null "${compose_files[@]}" "$@"
 }
 
 finish() {

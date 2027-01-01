@@ -32,7 +32,7 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
 
 The page `/status` shows the app version and the schema version without signing in.
 
-By default the app is reachable only from the machine it runs on. To use it from other devices, put a [reverse proxy](#behind-a-reverse-proxy) in front of it.
+By default the app is reachable only from the machine it runs on. To use it from other devices, put a [reverse proxy](#behind-a-reverse-proxy) in front of it. If you have none, [Caddy](#https-with-caddy) comes as an optional part of the setup.
 
 Run these in the same folder:
 
@@ -63,6 +63,46 @@ Any other proxy works too if it passes on the original `Host` header and sends `
 | `X-Forwarded-Proto: https` | Everything seems to work, but the session cookie isn't marked `Secure`, so the browser would also send it without encryption. The browser's developer tools show the mark next to the cookie `owncashflow_session` |
 
 What someone searches for in the notes is part of the address of the page. The app doesn't log it, but it can appear in the access log of the proxy and stays in the history of the browser. If others can read that log, turn it off or leave out the part of the address after the `?`. Amounts, names and the notes themselves are never in an address.
+
+## HTTPS with Caddy
+
+If you have no reverse proxy, but a domain and a server that can be reached from the internet, an optional file adds [Caddy](https://caddyserver.com). It gets a certificate from [Let's Encrypt](https://letsencrypt.org), renews it and leads HTTP to HTTPS. If you already run a proxy, [use that](#behind-a-reverse-proxy): both would need the same ports.
+
+Before you start:
+
+- **The domain** has to lead to your server. Set its A record to the IPv4 address. Add an AAAA record only if the server can be reached over IPv6 too.
+- **Ports 80 and 443** have to be reachable from the internet and not in use by another program. Open them in the firewall of your provider, or forward them in your router at home. Let's Encrypt checks over them that the domain is yours, also for each renewal.
+- **With rootless Docker,** ports below 1024 are refused until you [allow them on the host](https://docs.docker.com/engine/security/rootless/tips/#exposing-privileged-ports).
+
+Then run this in the folder with `compose.yaml`:
+
+1. Download the file:
+
+   ```sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.caddy.yaml
+   ```
+
+2. Add both lines to `.env`, with your domain and without `https://`. Leave `BIND_ADDRESS` as it is, because Caddy reaches the app inside Docker:
+
+   ```sh
+   COMPOSE_FILE=compose.yaml:compose.caddy.yaml
+   DOMAIN=money.example.org
+   ```
+
+3. Start it:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+4. Open `https://` and your domain. The certificate can take a minute. If the page doesn't open, `docker compose logs caddy` says why. Usually the domain leads elsewhere or a port is closed.
+
+Now everyone on the internet can open the sign-in page. Every member should therefore turn on [two-factor sign-in](#two-factor-sign-in).
+
+- **What Let's Encrypt learns:** your domain and the IP address of your server, nothing from the app. It publishes every certificate with its domain in public lists, where anyone can find it. So choose a name that reveals nothing. Caddy contacts no other service.
+- **What Caddy logs:** it has no access log. Only when the app doesn't answer, such as during a restart, does it log the failed request, with the IP address and the address of the page. That can contain what someone searched for in the notes. `docker compose logs caddy` shows it.
+- **The certificate and its key** are in a volume of their own. They aren't in the backups, and Caddy gets a new certificate on a new server. `docker compose down --volumes` deletes them together with all data.
+- **To turn it off,** remove both lines from `.env` and run `docker compose up --detach --wait --remove-orphans`. Without the last option, Caddy keeps running.
 
 ## Accounts
 
@@ -196,7 +236,7 @@ docker compose up --detach --wait
 
    Version 0.7.0 and older came without this command. If you have one of them, download both files as in step 2 first.
 
-2. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
+2. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them. If you use [Caddy](#https-with-caddy), download `compose.caddy.yaml` again in the same way, because it sets the version of Caddy:
 
    ```sh
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/compose.yaml

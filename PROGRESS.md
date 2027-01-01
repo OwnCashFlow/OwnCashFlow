@@ -11,9 +11,9 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] `deploy/compose.caddy.yaml` and the settings in `.env.example`
-- [ ] `scripts/smoke` tests it with `localhost` and free ports
-- [ ] The guide and the other documents
+- [x] `deploy/compose.caddy.yaml` and the settings in `.env.example`
+- [x] `scripts/smoke` tests it with `localhost` and free ports
+- [x] The guide and the other documents
 - [ ] Checks, `/code-review`, PR description
 
 ## Next step

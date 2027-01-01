@@ -180,7 +180,7 @@ No real use is expected before `v1.0`. Once you use the app for real, what annoy
 ## Releases
 
 1. All issues in the milestone are closed, including manual checks and a review of all tests if one is due, and `main` is green. Every box in the issue with the manual checks is ticked, or the human has said what was not tried. The agent asks about open boxes before it marks the release PR ready, and the changelog names what was not tried.
-2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml` or `deploy/backup.sh`, or new settings. The download links in the README and in `docs/HOSTING.md` get the new tag instead of `main` or the previous tag, so that the files fit the published images.
+2. An agent opens a release PR with the changelog, version numbers and upgrade notes. The notes say whether users need a new `deploy/compose.yaml`, `deploy/compose.caddy.yaml` or `deploy/backup.sh`, or new settings. The download links in the README and in `docs/HOSTING.md` get the new tag instead of `main` or the previous tag, so that the files fit the published images.
 3. The human merges it, tags the merge commit `vX.Y.Z`, and approves the publishing job once the checks have passed. The pipeline then publishes the container images, and the human closes the milestone. The release PR lists these steps under "After merging".
 
 Use this text for "After merging", with the right version. Don't copy it from an earlier release PR, which may be out of date:
