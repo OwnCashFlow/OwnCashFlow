@@ -4,18 +4,20 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #262
+- **Branch:** feat/262-forbid-frames
+- **Updated:** 2027-01-01
 
 ## Steps
 
-None.
+- [ ] Headers in `next.config.ts`, with a test in `scripts/smoke`
+- [ ] `SECURITY.md`
+- [ ] `scripts/e2e`, `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The headers.
 
 ## Notes for the next session
 
