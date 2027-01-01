@@ -5,7 +5,7 @@
 # Usage: image_in <file> <image name>
 image_in() {
     local images
-    images=$(sed -nE "s/^(FROM| *image:) +($2:[^ ]+).*/\2/p" "$1" | sort --unique)
+    images=$(sed -nE "s#^(FROM| *image:) +($2:[^ ]+).*#\2#p" "$1" | sort --unique)
     if [[ -z "$images" || "$images" == *$'\n'* ]]; then
         echo "Expected one version of the image $2 in $1, found: ${images:-none}" >&2
         return 1

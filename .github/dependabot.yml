@@ -73,6 +73,8 @@ updates:
     directories:
       - /backend
       - /frontend
+      # The scanner of scripts/scan-images.
+      - /scripts/grype
     schedule:
       interval: monthly
     open-pull-requests-limit: 1

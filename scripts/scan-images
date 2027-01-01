@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Looks for known vulnerabilities in images, with Grype. Fails on high or critical ones that have a fix.
+# Usage: scripts/scan-images [image or file...]
+#   scripts/scan-images                                 The newest published images, and PostgreSQL
+#   scripts/scan-images owncashflow/frontend:0.9.0      An image in a registry, for this machine's architecture
+#   scripts/scan-images images/frontend-amd64.tar       A file from "docker save". The name must start with the module
+# What doesn't affect the app is ignored in scripts/grype/<module>.yaml. docs/WORKFLOW.md says what to do about a finding.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+source scripts/containers.sh
+
+GRYPE_IMAGE=$(image_in scripts/grype/Dockerfile anchore/grype)
+
+# Every ignored finding needs a reason and a date to look again, and is no longer ignored from that day on.
+# Only this one way to write the file is allowed, so that no entry can be overlooked here and still count for Grype.
+# Usage: check_ignored <file>
+check_ignored() {
+    local entry content dates date latest
+    entry='  - vulnerability: [A-Za-z0-9-]+|    reason: "[^"]+ Look again: [0-9]{4}-[0-9]{2}-[0-9]{2}"|'
+    content=$(grep -vE '^(#.*)?$' "$1" | tr '\n' '|')
+    if ! grep -qE "^ignore:[|](${entry//|/[|]})+$" <<<"$content"; then
+        echo "$1 must look like the example in docs/WORKFLOW.md, with a reason and a date for every entry." >&2
+        return 1
+    fi
+    latest=$(date -u --date '3 months' +%F)
+    dates=$(sed -nE 's/^    reason: .* Look again: (.{10})"$/\1/p' "$1")
+    for date in $dates; do
+        if [[ "$(date -u --date "$date" +%F 2>/dev/null)" != "$date" || "$date" > "$latest" ]]; then
+            echo "$1 has the date $date. It must exist and be at most three months ahead." >&2
+            return 1
+        fi
+        if [[ ! "$(date -u +%F)" < "$date" ]]; then
+            echo "$1 has an entry to look at again since $date. Remove it, or set a new date." >&2
+            return 1
+        fi
+    done
+}
+
+# Usage: scan <image or file>
+scan() {
+    local target=$1 name source config docker_args=()
+    name=${target##*/}
+    if [[ -f "$target" ]]; then
+        name=${name%%-*}
+        source=docker-archive:/image.tar
+        docker_args=(-v "$(realpath "$target"):/image.tar:ro")
+    else
+        name=${name%%[:@]*}
+        source=registry:$target
+    fi
+    echo "==> Scanning $target"
+    config=scripts/grype/$name.yaml
+    if [[ -f "$config" ]]; then
+        check_ignored "$config" || return 1
+        docker_args+=(-v "$PWD/$config:/grype.yaml:ro")
+        set -- --config /grype.yaml
+    else
+        set --
+    fi
+    # No Docker socket and no secrets. The list of vulnerabilities is kept in .cache, and Grype looks for a newer
+    # one. Without the answer it fails, because an old list would hide what is new.
+    docker run --rm "${user_args[@]}" "${docker_args[@]}" --cap-drop ALL --security-opt no-new-privileges \
+        -e HOME=/tmp -e GRYPE_CHECK_FOR_APP_UPDATE=false \
+        -e GRYPE_DB_CACHE_DIR=/db -e GRYPE_DB_REQUIRE_UPDATE_CHECK=true \
+        -v "$PWD/.cache/grype:/db" -v "$temporary:/tmp" \
+        "$GRYPE_IMAGE" "$source" "$@" --only-fixed --fail-on high --sort-by severity
+}
+
+if (($# == 0)); then
+    set -- owncashflow/backend:latest owncashflow/frontend:latest "$(image_in deploy/compose.yaml postgres)"
+fi
+
+mkdir -p .cache/grype
+# In the image, only root may write to /tmp. On disk, because unpacked images are large.
+temporary=$(mktemp --directory)
+trap 'rm -rf "$temporary"' EXIT
+failed=()
+# All of them, so that one finding doesn't hide the next.
+for image in "$@"; do
+    scan "$image" || failed+=("$image")
+done
+
+if ((${#failed[@]} > 0)); then
+    echo "==> Vulnerabilities with a fix, or a failed scan: ${failed[*]}" >&2
+    exit 1
+fi
+echo "==> No high or critical vulnerabilities with a fix"
