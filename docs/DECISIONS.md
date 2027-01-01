@@ -97,6 +97,6 @@ Newest last. **Accepted** means the maintainer chose it. **Proposed** means an a
 | 91 | Serious security findings stay in private GitHub advisories until the fix is released. The maintainer creates them, not the agents' app | Accepted | Everything else in the repo is public. The app keeps its few permissions |
 | 92 | The frontend forbids being shown in frames and sends a small content security policy without rules for scripts | Accepted | Closes a known gap at little risk. Rules for scripts need a nonce on every inline script |
 | 93 | Grype scans the images, pinned by digest and without the Docker socket | Accepted | Works on images that aren't published yet. Trivy's releases were compromised in March 2026 |
-| 94 | The images install the updates of their base system when they are built, and the frontend image has no npm | Proposed | Base images are rebuilt too rarely. Without this, a scan would have stopped `0.9.0`. Two builds of one commit can differ in these packages |
+| 94 | The images install the updates of their base system when they are built, and the frontend image has no npm | Accepted | Base images are rebuilt too rarely. Without this, a scan would have stopped `0.9.0`. Two builds of one commit can differ in these packages |
 
 Adapter technology is left open until the first adapter is planned. Exact versions are chosen at scaffolding: the latest LTS release of Java and Node, and the latest stable release of the rest.
