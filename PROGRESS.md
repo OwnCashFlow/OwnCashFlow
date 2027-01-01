@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #264
-- **Branch:** `docs/264-hosting-guide`
-- **Updated:** 2027-01-01
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] Move the hosting sections from `README.md` to `docs/HOSTING.md`, and shorten the README
-- [x] Name the guide in `.env.example`, `docs/WORKFLOW.md` and `docs/REPO_MAP.md`
-- [x] Check all links and compare the moved text with the old README
-- [ ] `scripts/smoke`, `scripts/upgrade-test`, `/code-review`, PR description
+None.
 
 ## Next step
 
-Run the scripts of the last step.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
