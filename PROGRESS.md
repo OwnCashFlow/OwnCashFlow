@@ -1,22 +1,20 @@
 # Progress
 
-<!-- State of the ONE active task, so that a fresh session can resume it.
-Overwrite rather than append: history belongs in git, issues and PRs.
-Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
-
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #263
+- **Branch:** test/263-upgrade-test
+- **Updated:** 2027-01-01
 
 ## Steps
 
-None.
+- [ ] `scripts/upgrade-test` and `scripts/upgrade-data/`, run with `all`
+- [ ] Documents
+- [ ] `/code-review`, YAML for the workflows, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+The script and its data.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+- `SECURITY.md` has an uncommitted line at its start on the maintainer's machine, which isn't part of this task. Don't commit it. <!-- Failed attempts, open questions, anything not visible in the diff. -->
