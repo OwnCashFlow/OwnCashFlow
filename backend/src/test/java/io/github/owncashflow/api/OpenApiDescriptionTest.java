@@ -48,6 +48,9 @@ import tools.jackson.databind.JavaType;
 @SpringBootTest(properties = {
         // Works without a database.
         "spring.datasource.url=jdbc:postgresql://localhost:1/unreachable",
+        // Spring keeps this context after the test. The cleanup, which runs every minute, would log a stack trace
+        // during another test.
+        "spring.session.jdbc.cleanup-cron=-",
         "spring.flyway.enabled=false",
         "springdoc.default-produces-media-type=application/json",
         "springdoc.writer-with-default-pretty-printer=true",

@@ -4,19 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #245
-- **Branch:** `fix/245-full-minute-test`
-- **Updated:** 2027-01-01
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [ ] Reproduce the failure with a cleanup every second
-- [ ] Turn the cleanup off in the tests without a database, and check that the failure is gone
+None.
 
 ## Next step
 
-Reproduce the failure.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 
