@@ -13,6 +13,7 @@ Update this file in the PR that adds, moves or removes a module.
 | `AI_DISCLOSURE.md` | How AI is used in the project |
 | `docs/CONSTITUTION.md` | Binding principles and the definition of done |
 | `docs/PRODUCT.md` | Problem, MVP scope, open product questions |
+| `docs/HOSTING.md` | Guide for people who host the app: setup, reverse proxy, accounts, backups, updates, metrics |
 | `docs/DECISIONS.md` | Decision log |
 | `docs/design/` | One approved design per milestone, starting with `v0.2` |
 | `docs/WORKFLOW.md` | Tasks, milestones, releases |
