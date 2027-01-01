@@ -4,19 +4,23 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #256
+- **Branch:** chore/256-scan-images
+- **Updated:** 2027-01-01
 
 ## Steps
 
-None.
+- [x] Images: updates of the base system, no npm
+- [x] `scripts/scan-images` with Grype and the ignore file for PostgreSQL
+- [ ] Prove it: 0.9.0 fails, new images pass, a wrong or old ignore entry fails; `scripts/smoke`, `scripts/e2e`, `scripts/check`
+- [ ] Docs, Dependabot, proposed YAML in the PR
+- [ ] `/code-review`, PR description
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Prove it.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+Grype's list takes 4 GB in `.cache/grype`. <!-- Failed attempts, open questions, anything not visible in the diff. -->

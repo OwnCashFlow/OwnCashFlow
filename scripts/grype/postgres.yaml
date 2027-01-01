@@ -1,0 +1,11 @@
+# Findings in PostgreSQL's image that don't affect the app. We don't build that image, so only a new one fixes them.
+# scripts/scan-images reads this file for the image "postgres" only, and fails from the day to look again on.
+ignore:
+  - vulnerability: CVE-2026-155441
+    reason: "Kerberos. Only its admin server kadmind is affected, which is not in the image. Look again: 2027-03-01"
+  - vulnerability: CVE-2026-124747
+    reason: "BusyBox wget, resuming a download over FTP. Nothing in the container downloads. Look again: 2027-03-01"
+  - vulnerability: CVE-2026-38755
+    reason: "BusyBox shell with a crafted script. It runs only the fixed health check. Look again: 2027-03-01"
+  - vulnerability: CVE-2026-38753
+    reason: "BusyBox awk with a crafted script. Only fixed scripts run, from the image and backup.sh. Look again: 2027-03-01"
