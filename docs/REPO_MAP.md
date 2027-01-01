@@ -27,6 +27,8 @@ Update this file in the PR that adds, moves or removes a module.
 | `scripts/e2e` | Builds the current code, starts it from scratch, runs the tests in `e2e/` and removes the app again |
 | `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke` and `scripts/e2e` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |
+| `scripts/scan-images` | Looks for known vulnerabilities in the published images and PostgreSQL, or in the images or saved files named, with Grype |
+| `scripts/grype/` | The version of Grype, and per image the findings that are ignored, with the reason and a date to look again |
 | `scripts/containers.sh` | Maven and Node containers, shared by the other scripts |
 | `.claude/settings.json` | Shared agent permissions |
 | `.claude/skills/` | `/design`, `/plan-milestone` and `/task` |

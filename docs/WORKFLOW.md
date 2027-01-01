@@ -89,6 +89,33 @@ Dependabot opens PRs as set in `.github/dependabot.yml`: monthly for new version
 - To hold a version back, add it to `ignore` with the reason, and remove it once the reason is gone.
 - Some updates get no PR and are done by hand: versions held back in `ignore`, new minor versions of the Maven image, and the Alpine or Ubuntu release in an image tag. Check them when planning a milestone.
 
+### Vulnerabilities in the images
+
+Dependabot doesn't see the packages inside container images, such as those of Alpine, Ubuntu and the Java runtime. `scripts/scan-images` does, and fails on high or critical vulnerabilities that have a fix. It runs every week for the newest published images and PostgreSQL, and in a release for the new images before they are published. A finding in PostgreSQL fails only the weekly run.
+
+GitHub sends an email about a failed weekly run to the person who last changed its schedule. It turns the schedule off after 60 days without activity in the repo; "Actions" then shows a button to turn it on again.
+
+Read the log first: an error, such as no connection to the list of vulnerabilities, also fails the run. For a finding:
+
+| Where | What to do |
+|---|---|
+| Packages of Alpine or Ubuntu in our images | Nothing in the code: each build installs the updates. Release a patch version |
+| Java, Node, or a package of the app | Update it, usually by merging Dependabot's PR, and release a patch version |
+| PostgreSQL | Update the image in `deploy/compose.yaml` if there is a newer one. Otherwise check whether it affects the app. If it does, tell the users what to do |
+| Anything that doesn't affect the app | Ignore it, as below |
+
+In a release, "Re-run failed jobs" builds again, so it is enough when only the updates of Alpine or Ubuntu were missing. For other fixes, see "When a release fails".
+
+To ignore a finding, an agent adds it to `scripts/grype/<image>.yaml`, such as `frontend.yaml`, and the human accepts it by merging. The file counts only for that image. The reason says why the app isn't affected and ends with `Look again:` and a date, at most three months ahead. From that day on the scan fails until someone has removed the entry or checked it again. Remove entries once a new image has the fix.
+
+```yaml
+ignore:
+  - vulnerability: CVE-2026-12345
+    reason: "Only affects the FTP client, which nothing uses. Look again: 2027-03-01"
+```
+
+To scan images built on your own machine, build them with `--no-cache`, because Docker otherwise reuses old updates. Then save them with `docker save` and pass the file.
+
 ### Maven cache in CI
 
 CI keeps the downloaded Maven dependencies in a GitHub cache, because Maven Central limits downloads. Only the `check` job on `main` saves it; pull requests and the `check` job of a release read it. The release images are built without it, because test code could have changed it. If Maven Central refuses a download there, choose "Re-run failed jobs". GitHub deletes a cache that hasn't been used for 7 days; the next run then downloads everything again. If a cache is broken, delete those starting with `maven-` under "Actions", "Caches".
@@ -158,7 +185,7 @@ Versions follow semantic versioning. Every release must upgrade from the previou
 
 ### Publishing images
 
-A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts and builds the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
+A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts, builds and scans the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
 
 - The images get the version without the `v`. `latest` points to the highest stable version that has a tag on GitHub. If you give up on a release before it is published, delete its tag; otherwise it keeps `latest` from moving to a lower version.
 - The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`, which the PR with the previous retrospective sets.
@@ -175,7 +202,7 @@ To replace the token, create a new one, update the secret and delete the old one
 
 | What failed | What to do |
 |---|---|
-| `check` or `build` | Nothing was pushed. After a passing problem, choose "Re-run failed jobs". If the code needs a fix, merge it, delete the tag and tag the new commit |
+| `check` or `build` | Nothing was pushed. If the scan found something, see "Vulnerabilities in the images". After a passing problem, choose "Re-run failed jobs". If the code needs a fix, merge it, delete the tag and tag the new commit |
 | `publish` | Choose "Re-run failed jobs". It pushes the same images again, which is safe however far the first attempt got. Until then one image may lack the new version, or `latest` may differ between the two |
 | `publish`, more than 30 days after the build | The saved images are gone. Release a new patch version |
 
