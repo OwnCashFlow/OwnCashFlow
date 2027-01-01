@@ -1,0 +1,54 @@
+# Adds Caddy, a reverse proxy that gives the app HTTPS, for people who don't run one.
+# To use it, add these lines to .env, with your domain. docs/HOSTING.md says what else it needs.
+#   COMPOSE_FILE=compose.yaml:compose.caddy.yaml
+#   DOMAIN=money.example.org
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      # Compose starts Caddy again when this changes, unlike with a change in the configuration below.
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, see .env.example}
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
+    ports:
+      - 80:80
+      - 443:443
+    cap_drop:
+      - ALL
+    cap_add:
+      # For the ports 80 and 443 inside the container. The image's program doesn't start without it.
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges
+    volumes:
+      # The certificate and its key. Let's Encrypt limits how often it issues the same one.
+      - caddy:/data
+
+volumes:
+  caddy:
+
+configs:
+  caddy:
+    # Caddy gets the certificate from Let's Encrypt and leads HTTP to HTTPS by itself. There is no access log, and
+    # other messages leave out the request, because its address can contain what someone searched for.
+    # With https://, a domain entered as http://... gets no certificate instead of turning encryption off.
+    # The header tells browsers to use only HTTPS for this domain, for a year after each visit.
+    content: |
+      {
+        admin off
+        log {
+          format filter {
+            request delete
+          }
+        }
+      }
+      https://{$$DOMAIN} {
+        header Strict-Transport-Security max-age=31536000
+        reverse_proxy frontend:3000
+      }
