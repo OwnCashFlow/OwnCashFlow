@@ -4,21 +4,18 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** #265
-- **Branch:** feat/265-caddy
-- **Updated:** 2027-01-01
+- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** none
+- **Branch:** none
+- **Updated:** none
 
 ## Steps
 
-- [x] `deploy/compose.caddy.yaml` and the settings in `.env.example`
-- [x] `scripts/smoke` tests it with `localhost` and free ports
-- [x] The guide and the other documents
-- [ ] Checks, `/code-review`, PR description
+None.
 
 ## Next step
 
-The first open step above.
+None. Pick an issue with `/task`.
 
 ## Notes for the next session
 

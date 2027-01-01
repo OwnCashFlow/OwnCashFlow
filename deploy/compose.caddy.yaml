@@ -10,10 +10,12 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
-    # It gets the certificate from Let's Encrypt and leads HTTP to HTTPS by itself. There is no access log, because
-    # addresses can contain what someone searched for. With https://, a domain entered as http://... is an error
-    # instead of turning encryption off.
-    command: caddy reverse-proxy --from https://${DOMAIN:?Set DOMAIN in .env, see .env.example} --to frontend:3000
+    environment:
+      # Compose starts Caddy again when this changes, unlike with a change in the configuration below.
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, see .env.example}
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
     ports:
       - 80:80
       - 443:443
@@ -30,3 +32,21 @@ services:
 
 volumes:
   caddy:
+
+configs:
+  caddy:
+    # Caddy gets the certificate from Let's Encrypt and leads HTTP to HTTPS by itself. There is no access log, and
+    # other messages leave out the request, because its address can contain what someone searched for.
+    # With https://, a domain entered as http://... gets no certificate instead of turning encryption off.
+    content: |
+      {
+        admin off
+        log {
+          format filter {
+            request delete
+          }
+        }
+      }
+      https://{$$DOMAIN} {
+        reverse_proxy frontend:3000
+      }

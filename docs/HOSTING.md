@@ -72,6 +72,7 @@ Before you start:
 
 - **The domain** has to lead to your server. Set its A record to the IPv4 address. Add an AAAA record only if the server can be reached over IPv6 too.
 - **Ports 80 and 443** have to be reachable from the internet and not in use by another program. Open them in the firewall of your provider, or forward them in your router at home. Let's Encrypt checks over them that the domain is yours, also for each renewal.
+- **Docker Compose** has to be 2.23.1 or newer. `docker compose version` shows it.
 - **With rootless Docker,** ports below 1024 are refused until you [allow them on the host](https://docs.docker.com/engine/security/rootless/tips/#exposing-privileged-ports).
 
 Then run this in the folder with `compose.yaml`:
@@ -82,7 +83,7 @@ Then run this in the folder with `compose.yaml`:
    curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/compose.caddy.yaml
    ```
 
-2. Add both lines to `.env`, with your domain and without `https://`. Leave `BIND_ADDRESS` as it is, because Caddy reaches the app inside Docker:
+2. Add both lines to `.env`, with your domain and without `https://`. If `BIND_ADDRESS` is set there, remove it: Caddy reaches the app inside Docker, and others could otherwise still use the app without encryption:
 
    ```sh
    COMPOSE_FILE=compose.yaml:compose.caddy.yaml
@@ -100,9 +101,9 @@ Then run this in the folder with `compose.yaml`:
 Now everyone on the internet can open the sign-in page. Every member should therefore turn on [two-factor sign-in](#two-factor-sign-in).
 
 - **What Let's Encrypt learns:** your domain and the IP address of your server, nothing from the app. It publishes every certificate with its domain in public lists, where anyone can find it. So choose a name that reveals nothing. Caddy contacts no other service.
-- **What Caddy logs:** it has no access log. Only when the app doesn't answer, such as during a restart, does it log the failed request, with the IP address and the address of the page. That can contain what someone searched for in the notes. `docker compose logs caddy` shows it.
+- **What Caddy logs:** certificates and errors, but no addresses of pages and no IP addresses. What someone searches for is therefore not in its log.
 - **The certificate and its key** are in a volume of their own. They aren't in the backups, and Caddy gets a new certificate on a new server. `docker compose down --volumes` deletes them together with all data.
-- **To turn it off,** remove both lines from `.env` and run `docker compose up --detach --wait --remove-orphans`. Without the last option, Caddy keeps running.
+- **To turn it off,** remove both lines from `.env` and run `docker compose up --detach --wait --remove-orphans`. Without the last option, Caddy keeps running. The certificate stays; `docker volume rm owncashflow_caddy` deletes it.
 
 ## Accounts
 
