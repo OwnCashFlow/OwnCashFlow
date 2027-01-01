@@ -3,6 +3,43 @@
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org/).
 "Upgrading" says whether you need a new `compose.yaml` or `backup.sh`, or new settings.
 
+## 0.9.0 (2027-01-01)
+
+Two-factor sign-in and metrics: each member can protect their account with a code from an app on the phone. Whoever runs the server can connect their own Prometheus and Grafana.
+
+**Back up the database before this update.** It changes the database, and going back to 0.8.0 is supported only with a backup from before the update.
+
+### Added
+
+- [Two-factor sign-in](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#two-factor-sign-in), which each member can turn on for themselves on the page "Account". At sign-in, the app then also asks for a 6-digit code from an authenticator app. Ten recovery codes, each for one use, replace the phone if it is lost
+- Help for someone who [lost the phone and the recovery codes](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#lost-phone): the owner turns two-factor sign-in off for a member on the page "Members", and a command on the server does it for the owner
+- The log shows when two-factor sign-in is turned on or off, when recovery codes are replaced and when someone signs in with one
+- [Metrics for Prometheus](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#metrics), such as failed sign-ins, requests and errors. They contain no names, notes or amounts. They are off by default, and `METRICS_TOKEN` in `.env` turns them on. `METRICS_BIND_ADDRESS` and `METRICS_PORT` say where Prometheus reaches them
+- A [Grafana dashboard](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#grafana-dashboard) to import, and two queries to start alerts from
+- A setting, `MIN_PASSWORD_LENGTH`, that allows [shorter passwords on a test server](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#shorter-passwords-on-a-test-server). Without it, new passwords still need at least 12 characters
+
+### Changed
+
+- Signing in now needs JavaScript in the browser
+- With the new `compose.yaml`, Docker reserves a port for the metrics. While they are off, it is a random one, by default reachable only from the server itself, and nothing answers there
+
+### Known limits
+
+- Tried on a real Android phone, but not on a real iPhone
+- The codes depend on the time. If the clocks of the phone and the server differ by more than about 30 seconds, right codes are refused
+- Backups contain the secrets behind the codes, and backups aren't encrypted. Whoever can read one can calculate the codes, but still needs the password to sign in
+- The metrics use plain HTTP. Others on the same network could read the token and the metrics, so use a private network or a reverse proxy with HTTPS
+- The metrics cover only the backend, not the frontend server or PostgreSQL. The app sends no alerts itself
+
+### Upgrading
+
+- **From 0.8.0:** follow the steps under [Updating](https://github.com/OwnCashFlow/OwnCashFlow/blob/v0.9.0/README.md#updating). Metrics and `MIN_PASSWORD_LENGTH` need the new `compose.yaml`. With the old one, everything else works, but these settings are ignored without a message. Downloading replaces `compose.yaml`, including any changes you made to it. `backup.sh` hasn't changed. All new settings are optional. If you set `APP_VERSION` in `.env`, change it to `0.9.0` after the backup. The database is updated at the start, all entries are kept, and two-factor sign-in is off for everyone. Reload pages that were open during the update.
+- **From 0.7.0:** the same steps, but download both files, `compose.yaml` and `backup.sh`, first, because the backup before the update already needs them.
+- **From 0.6.0:** the same as from 0.7.0. Also read the notes of 0.7.0 below: it turns the log of actions on, unless you set `ACTION_LOG=off` before you start the new version.
+- **From 0.5.0, 0.4.0 or 0.3.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 below about the categories for income.
+- **From 0.2.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories.
+- **From 0.1.0:** the same as from 0.6.0. Also read the upgrade notes of 0.6.0 and 0.3.0 below about the categories, and those of 0.2.0 about the first sign-in and HTTPS.
+
 ## 0.8.0 (2026-12-31)
 
 Backup and export: whoever runs the server saves and restores all data with a command and can get a backup every day. Every member can download the entries as an Excel file.
