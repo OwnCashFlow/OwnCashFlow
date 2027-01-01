@@ -2,6 +2,36 @@
 
 What each milestone taught us about working with agents. Newest first. `docs/WORKFLOW.md` says how a retrospective runs.
 
+## v0.9 Two-factor sign-in and metrics (2027-01-01)
+
+**Outcome:** goal met. All 11 issues closed and `0.9.0` published. The maintainer tried a pre-release on a real Android phone, a PC and two servers, including the upgrade from `0.8.0`, a restore on the second server, going back, and the dashboard in their own Grafana. Of the authenticator apps, only Google Authenticator was tried, not two as planned. Again not tried on an iPhone. The features were opened and merged within about four hours on one day.
+
+**Rework**
+
+- No PR has a written review comment on GitHub, and the pre-release led to no changes in the code.
+- `/code-review` led to fixes in five of the ten PRs for issues: #246, #250, #251, #252 and #257. The most serious was that wrong codes while setting up two-factor sign-in blocked a new start for 24 hours.
+- Two CI runs failed, in #244 and #254, both because of the same test that fails by chance (#245). 14 CI runs were cancelled.
+
+**What didn't work**
+
+- #245 was known after the first feature PR but fixed only the next day, after all features. Until then it failed a second PR, and the steps for the pre-release had to warn about it.
+- The issue with the manual checks (#243) was closed with two boxes unticked, one of them for the QR code with a real authenticator app. The release PR asked about it, but `0.9.0` was released without an answer on GitHub.
+- #253 had about 530 changed lines without tests and generated files, much of it moved code, and didn't mention it. #252 had about 810 and said why it wasn't split.
+
+**Did the v0.8 changes help?** Yes.
+
+- "After merging" in the release PR (#259) was right, and the milestone was closed before this retrospective.
+- No PR mentions a deliberate fault that was committed.
+
+**The maintainer's view:** nothing was tedious or unclear, and nothing had to be explained twice. The amount of sign-in code to read was fine. Passwords in test setups should be allowed to be as short as possible.
+
+**Changes**
+
+- `/task` fixes a test that fails by chance before the next feature.
+- `docs/WORKFLOW.md` says that open boxes in the manual checks are settled before the release PR is ready. This is a trial.
+- `/task` sets `MIN_PASSWORD_LENGTH=1` in the setup steps for test instances.
+- The check of the QR code with a real authenticator app moves to the pre-release of `v1.0`.
+
 ## v0.8 Backup and export (2026-12-31)
 
 **Outcome:** goal met. All 7 issues closed and `0.8.0` published. The maintainer tried a pre-release on a real Android phone, a PC and two servers, including the upgrade from `0.7.0`, a restore on the second server and going back. A daily backup across a real night was checked separately (#230). Again not tried on an iPhone. The five features were merged between the evening of one day and the afternoon of the next.
