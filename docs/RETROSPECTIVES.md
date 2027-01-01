@@ -30,6 +30,7 @@ What each milestone taught us about working with agents. Newest first. `docs/WOR
 - `/task` fixes a test that fails by chance before the next feature.
 - `docs/WORKFLOW.md` says that open boxes in the manual checks are settled before the release PR is ready. This is a trial.
 - `/task` sets `MIN_PASSWORD_LENGTH=1` in the setup steps for test instances.
+- The check of the QR code with a real authenticator app moves to the pre-release of `v1.0`.
 
 ## v0.8 Backup and export (2026-12-31)
 
