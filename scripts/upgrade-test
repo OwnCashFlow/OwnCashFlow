@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# Shows with data that an update from a published version to the current code loses and changes nothing. Starts the
+# old version as its users did, adds the data of scripts/upgrade-data/, updates it and compares. For the newest
+# published version, it also goes back with a backup. Removes everything again, except the downloaded images.
+# Usage: scripts/upgrade-test [version... or "all"]
+#   scripts/upgrade-test          From the newest published version
+#   scripts/upgrade-test 0.3.0    From this one, or from several
+#   scripts/upgrade-test all      From every stable version
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+source scripts/containers.sh
+source scripts/app.sh
+
+readonly repository=OwnCashFlow/OwnCashFlow
+# The ones in scripts/upgrade-data/.
+readonly household_id=00000000-0000-7000-8000-000000000001 password='an old password' recovery_code=k7mq-x2vd-9hbt-w4nc
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+# Usage: is_at_most <version> <version>
+is_at_most() {
+    [[ "$(printf '%s\n' "$1" "$2" | sort --version-sort | head -n 1)" == "$1" ]]
+}
+
+# Usage: has_images <version>
+# A tag can lack images while a release waits for approval, or for good if publishing it failed.
+has_images() {
+    local module status
+    for module in backend frontend; do
+        status=$(curl --silent --show-error --max-time 30 --retry 3 --output /dev/null --write-out '%{http_code}' \
+            "https://hub.docker.com/v2/repositories/owncashflow/$module/tags/$1") || fail "Can't reach Docker Hub."
+        case "$status" in
+            200) ;;
+            404) return 1 ;;
+            *) fail "Docker Hub answers with $status for $module:$1." ;;
+        esac
+    done
+}
+
+# Prints the stable versions that are on GitHub and Docker Hub, oldest first. Only those before the version of the code: while a release
+# is being built, its own tag exists already, but not its images.
+published_versions() {
+    local current tags version
+    current=$(sed -nE 's|^    <version>([0-9.]+)(-.+)?</version>$|\1|p' backend/pom.xml)
+    tags=$(git ls-remote --tags "https://github.com/$repository")
+    for version in $(sed -nE 's|^.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$tags" | sort --version-sort); do
+        if is_at_most "$current" "$version"; then
+            continue
+        elif has_images "$version"; then
+            echo "$version"
+        else
+            echo "==> Leaving out $version, which has no images on Docker Hub" >&2
+        fi
+    done
+}
+
+# Usage: published <folder with compose.yaml> <argument...>
+# Like compose, but runs the published images of $version.
+published() {
+    APP_VERSION=$version docker compose --project-name "$project" --env-file /dev/null --file "$1/compose.yaml" "${@:2}"
+}
+
+# Usage: sql [psql argument...]
+sql() {
+    compose exec -T database psql --username owncashflow --dbname owncashflow --no-psqlrc --quiet --tuples-only \
+        --no-align --set ON_ERROR_STOP=1 "$@"
+}
+
+# Prints the SQL for reading every row as {"table": ..., "row": {...}}, also from tables that are added later.
+# Usage: read_rows [start of each statement]
+read_rows() {
+    cat <<SQL
+SELECT format(\$\$$* SELECT jsonb_build_object('table', %1\$L, 'row', to_jsonb(r)) FROM %1\$I r\$\$, tablename)
+FROM pg_tables
+WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' AND tablename NOT LIKE 'spring_session%' \\gexec
+SQL
+}
+
+# Usage: add_data
+# Adds the data of all versions up to $version, and saves all rows in $folder/before.
+# $folder/expected has the same rows with the names of today.
+add_data() {
+    local file data_version attempt
+    if [[ "$version" != 0.1.0 ]]; then
+        # The backend can be healthy a moment before it creates the owner.
+        for ((attempt = 0; attempt < 30; attempt++)); do
+            if [[ "$(sql --command 'SELECT count(*) FROM app_user')" == 1 ]]; then break; fi
+            sleep 1
+        done
+    fi
+    totals=
+    for file in $(printf '%s\n' scripts/upgrade-data/*.sql | sort --version-sort); do
+        data_version=$(basename "$file" .sql)
+        if is_at_most "$data_version" "$version"; then
+            sql --single-transaction <"$file"
+            # The newest file with totals counts, because it has added to those of the others.
+            totals=$(sed -nE 's/^-- Totals: (.+)$/\1/p' "$file" | grep . || echo "$totals")
+        fi
+    done
+    read_rows | sql >"$folder/before"
+    # Add new names here when a migration renames a table or column.
+    sed -E 's/"table": "spending"/"table": "entry"/; s/"spent_on": /"entry_date": /; s/"paid_by": /"member_id": /' \
+        "$folder/before" >"$folder/expected"
+    [[ -s "$folder/before" ]] || fail "No data was added."
+}
+
+# Usage: differences <file with rows>
+# Prints each of its rows that is missing or has other values now, and the number of entries if it is
+# another one. New columns, and new rows in other tables, are fine. Numbers are compared exactly.
+differences() {
+    {
+        echo 'CREATE TEMP TABLE before (line JSONB); CREATE TEMP TABLE after (line JSONB);'
+        # Characters that JSON never contains, so that COPY takes each line as it is.
+        echo "COPY before FROM STDIN (FORMAT csv, DELIMITER E'\\x01', QUOTE E'\\x02');"
+        cat "$1"
+        echo '\.'
+        read_rows INSERT INTO after
+        cat <<'SQL'
+SELECT 'Missing or changed: ' || line::text FROM before
+WHERE NOT EXISTS (SELECT FROM after WHERE after.line @> before.line);
+SELECT 'Entries before and after: ' || a || ', ' || b
+FROM (SELECT count(*) FROM before WHERE line ->> 'table' = 'entry') AS x (a),
+     (SELECT count(*) FROM after WHERE line ->> 'table' = 'entry') AS y (b)
+WHERE a <> b;
+SQL
+    } | sql
+}
+
+# Usage: check_rows <file with rows>
+check_rows() {
+    local found
+    found=$(differences "$1")
+    [[ -z "$found" ]] || fail "The data is not the same as before:"$'\n'"$found"
+    echo "==> All $(wc -l <"$1") rows are the same"
+}
+
+# Usage: request <path> [wget argument...]
+# Asks the backend from the container of the database, because the backend's port isn't published. Prints the
+# answer, and its headers to standard error.
+request() {
+    compose exec -T database wget -Y off -T 15 -q -S -O - "${@:2}" "http://backend:8080/api/v1/$1"
+}
+
+# Usage: sign_in <username> [code]
+# Prints the session ID. Fails with the headers of the answer.
+sign_in() {
+    local headers
+    headers=$(request session --header 'Content-Type: application/json' \
+        --post-data "{\"username\": \"$1\", \"password\": \"$password\"${2:+, \"code\": \"$2\"}}" 2>&1 >/dev/null) || {
+        echo "$headers"
+        return 1
+    }
+    sed -nE 's/^ *X-Auth-Token: ([^[:space:]]+).*$/\1/Ip' <<<"$headers"
+}
+
+# Usage: check_api
+# Signs both members in and compares the totals. Uses up the recovery code.
+check_api() {
+    local session answer username code found
+    for username in owner kim; do
+        code=
+        if [[ "$username" == kim ]] && is_at_most 0.9.0 "$version"; then
+            code=$recovery_code
+            if answer=$(sign_in kim) || [[ "$answer" != *" 401"* ]]; then
+                fail "Signing in without the second step is not refused: $answer"
+            fi
+        fi
+        session=$(sign_in "$username" "$code") || fail "$username can't sign in with the old password: $session"
+        if [[ -n "$totals" ]]; then
+            answer=$(request "households/$household_id/entries/by-month" --header "X-Auth-Token: $session" 2>/dev/null) ||
+                fail "$username can't read the totals."
+            found=$(sql --set answer="$answer" <<'SQL'
+SELECT format('spendings %s, income %s, difference %s', a #>> '{spendings,total}', a #>> '{income,total}',
+              a #>> '{difference,total}')
+FROM (SELECT :'answer'::jsonb) AS x (a);
+SQL
+            )
+            [[ "$found" == "$totals" ]] || fail "$username sees the totals: $found. Expected: $totals"
+        fi
+    done
+    echo "==> Both can sign in${totals:+ and see the right totals}"
+}
+
+# Usage: check_update
+# From $version to the current code.
+check_update() {
+    local file backup changed
+    folder="$BACKUP_DIR/$version"
+    mkdir "$folder"
+    echo "==> Starting $version"
+    for file in compose.yaml backup.sh; do
+        # Older versions have no backup.sh, and it is only used for the newest.
+        if [[ "$file" == compose.yaml || "$version" == "$newest" ]]; then
+            curl --fail --silent --show-error --max-time 30 --retry 3 --output "$folder/$file" \
+                "https://raw.githubusercontent.com/$repository/v$version/deploy/$file"
+        fi
+    done
+    published "$folder" up --detach --wait --wait-timeout 300
+    add_data
+    if [[ "$version" == "$newest" ]]; then
+        published "$folder" run --rm backup now
+        backup=$(basename "$BACKUP_DIR"/manual-*.dump)
+    fi
+
+    echo "==> Updating $version"
+    compose up --detach --wait --wait-timeout 300
+    check_rows "$folder/expected"
+    if [[ "$version" != 0.1.0 ]]; then
+        check_api
+    fi
+
+    if [[ -n "$totals" ]]; then
+        echo "==> Changing an amount, which the comparison has to notice"
+        sql --command "UPDATE entry SET amount = amount + 0.001 WHERE amount = 123456789012.35"
+        changed=$(differences "$folder/expected")
+        # The recovery code that was used is missing too, as it should be.
+        grep -q 'Missing or changed: .*123456789012\.35' <<<"$changed" || fail "It finds: ${changed:-nothing}"
+    fi
+
+    if [[ "$version" == "$newest" ]]; then
+        echo "==> Going back to $version"
+        # As the guide says, with the new compose.yaml and backup.sh. The changed amount must be gone.
+        published deploy stop backend
+        published deploy run --rm backup restore "$backup"
+        published deploy up --detach --wait --wait-timeout 300
+        check_rows "$folder/before"
+        check_api
+    fi
+    compose down --volumes --timeout 5
+}
+
+all=$(published_versions)
+newest=$(tail -n 1 <<<"$all")
+case "${1:-}" in
+    "") versions=$newest ;;
+    all) versions=$all ;;
+    *) versions=$* ;;
+esac
+for version in $versions; do
+    grep -qxF "$version" <<<"$all" || fail "$version is not one of the published versions: ${all//$'\n'/ }"
+done
+[[ -n "$versions" ]] || fail "Found no published versions."
+
+build_app upgrade
+for version in $versions; do
+    SECONDS=0
+    check_update
+    echo "==> The update from $version works (${SECONDS} s)"
+done

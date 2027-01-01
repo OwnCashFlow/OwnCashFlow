@@ -34,10 +34,10 @@ finish() {
     exit "$result"
 }
 
-# Usage: start_app <name>
-# Starts the app from scratch as $project and waits until it is healthy. When the script ends, everything
-# of $project is removed, with the folder for its backups, and after a failure the logs are printed before that.
-start_app() {
+# Usage: build_app <name>
+# Builds the images of $project without starting anything. When the script ends, everything of $project is
+# removed, with the folder for its backups, and after a failure the logs are printed before that.
+build_app() {
     # Unique per run. Containers, networks, the volume and the built images all carry this name.
     project="owncashflow-$1-$$-$RANDOM"
     BACKUP_DIR=$(mktemp -d)
@@ -60,6 +60,14 @@ EOF
             echo "Could not copy .cache/m2. Maven downloads the dependencies instead." >&2
     fi
 
+    echo "==> Building $project"
+    compose build
+}
+
+# Usage: start_app <name>
+# Builds the app, starts it from scratch as $project and waits until it is healthy. Removes it like build_app.
+start_app() {
+    build_app "$1"
     echo "==> Starting $project"
-    compose up --detach --build --wait --wait-timeout 300
+    compose up --detach --wait --wait-timeout 300
 }

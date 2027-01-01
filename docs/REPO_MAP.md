@@ -26,7 +26,9 @@ Update this file in the PR that adds, moves or removes a module.
 | `scripts/generate-api` | Updates `backend/openapi.json` and the API client generated from it |
 | `scripts/smoke` | Builds the current code, starts it with the Compose setup under its own name, checks the status page, the icons, the security headers, the command that resets the owner's password, that the settings of the log and of the shortest password arrive, that metrics are off without a token and need it when on, that they have everything the dashboard uses, that a backup can be made and restored and that daily backups work, and removes it again. Reuses the Maven downloads of `scripts/check` |
 | `scripts/e2e` | Builds the current code, starts it from scratch, runs the tests in `e2e/` and removes the app again |
-| `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke` and `scripts/e2e` |
+| `scripts/upgrade-test` | Starts published versions with invented data, updates them to the current code, and checks that the data and the sign-in are as before. Goes back to the newest one with a backup |
+| `scripts/upgrade-data/` | The invented data for it, one SQL file per version that changed the tables. A version uses all files up to its own |
+| `scripts/app.sh` | Builds, starts and removes the app for `scripts/smoke`, `scripts/e2e` and `scripts/upgrade-test` |
 | `scripts/release-images` | Checks a release tag, then builds and publishes the images. Called by the release workflow |
 | `scripts/scan-images` | Looks for known vulnerabilities in the published images and PostgreSQL, or in the images or saved files named, with Grype |
 | `scripts/grype/` | The version of Grype, and per image the findings that are ignored, with the reason and a date to look again |
