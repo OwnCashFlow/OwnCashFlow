@@ -28,9 +28,9 @@ You need Docker Engine 25 or newer with the Compose plugin, on a 64-bit Intel, A
    ```sh
    mkdir owncashflow
    cd owncashflow
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/backup.sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/.env.example
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/backup.sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/.env.example
    cp -i .env.example .env
    ```
 
@@ -225,7 +225,7 @@ Many failures in a short time can mean that someone is guessing passwords.
 
 For [Grafana](https://grafana.com/oss/grafana/), there is a dashboard with the state of the app, sign-ins, requests and resources. Connect Prometheus as above and add it to Grafana as a data source first.
 
-1. Download [`grafana-dashboard.json`](https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/main/deploy/grafana-dashboard.json).
+1. Download [`grafana-dashboard.json`](https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/grafana-dashboard.json).
 2. In Grafana, open "Dashboards", choose "New", then "Import", and upload the file.
 3. Choose your Prometheus and then "Import".
 
@@ -277,8 +277,8 @@ What someone searches for in the notes is part of the address of the page. The a
 2. Read the [release notes](https://github.com/OwnCashFlow/OwnCashFlow/releases). They say when you need new settings or new versions of `compose.yaml` and `backup.sh`. This replaces both files, including any changes you made to them:
 
    ```sh
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/compose.yaml
-   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.8.0/deploy/backup.sh
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/compose.yaml
+   curl --fail --remote-name https://raw.githubusercontent.com/OwnCashFlow/OwnCashFlow/v0.9.0/deploy/backup.sh
    ```
 
 3. If you set `APP_VERSION` in `.env`, change it to the new version. Otherwise you get the newest stable one.
