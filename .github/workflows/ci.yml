@@ -67,3 +67,17 @@ jobs:
           path: e2e/test-results/
           if-no-files-found: ignore
           retention-days: 7
+  upgrade:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/m2
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/Dockerfile') }}
+          restore-keys: maven-
+      # From the newest published version.
+      - run: scripts/upgrade-test
