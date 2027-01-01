@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
 # the schema version, that the icons load, that the security headers are sent, that the owner's password can be reset and two-factor sign-in turned off,
-# that the backend gets the settings of the log of actions and of the shortest password, that metrics are off without a
+# that Caddy leads to HTTPS and people can sign in there, that its log has no addresses, that the backend gets the settings of the log of actions and of the shortest password, that metrics are off without a
 # token and need it when they are on, that they have everything the Grafana dashboard uses, that a backup can be made
 # and restored and that daily backups work, and removes everything again. Doesn't touch a running instance.
 set -euo pipefail
@@ -133,6 +133,69 @@ if ! grep -q '^Temporary password: ' <<<"$result"; then
     printf '%s\n' "$result" >&2
     exit 1
 fi
+
+echo "==> Asking for the domain of Caddy"
+# Caddy stays on for the rest, so the commands below also run with its file.
+compose_files+=(--file deploy/compose.caddy.yaml --file scripts/smoke-ports.yaml)
+# Without a domain, Compose can't even remove the containers, so it is set for everything else.
+export DOMAIN=localhost # Caddy makes its own certificate for it, without Let's Encrypt.
+if missing=$(DOMAIN='' compose config 2>&1) || ! grep -q 'Set DOMAIN in .env' <<<"$missing"; then
+    printf 'Compose does not ask for the domain:\n%s\n' "$missing" >&2
+    exit 1
+fi
+
+echo "==> Turning Caddy on"
+compose up --detach --wait --wait-timeout 300
+http=$(compose port caddy 80)
+https=localhost:$(compose port caddy 443 | sed 's/.*://')
+# Caddy makes the certificate just after it has started.
+for ((attempt = 0; attempt < 30; attempt++)); do
+    authority=$(compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt 2>/dev/null) &&
+        curl --silent --max-time 15 --noproxy '*' --cacert <(echo "$authority") --output /dev/null \
+            "https://$https/status" && break
+    sleep 1
+done
+redirect=$(curl --silent --show-error --max-time 15 --noproxy '*' --header 'Host: localhost' --output /dev/null \
+    --write-out '%{http_code} %{redirect_url}' "http://$http/status")
+if [[ "$redirect" != "308 https://localhost/status" ]]; then
+    echo "HTTP does not lead to HTTPS, but answers with $redirect." >&2
+    exit 1
+fi
+
+echo "==> Signing in over HTTPS"
+# Sends what the form sends. Next.js refuses it unless the proxy passes on the original host.
+action=$(compose exec -T frontend grep -rhoE '"[0-9a-f]{42}",[^"]{1,80},"signIn"' .next/static | cut -d '"' -f 2) || {
+    echo "The scripts of the frontend don't name the action that signs in." >&2
+    exit 1
+}
+password=$(sed -nE 's/^Temporary password: ([^ ]+).*/\1/p' <<<"$result")
+# shellcheck disable=SC2016 # "$K1" is how the request refers to the fields of the form.
+answer=$(curl --silent --show-error --max-time 15 --noproxy '*' --cacert <(echo "$authority") --output /dev/null \
+    --dump-header - --header "Origin: https://$https" --header "Next-Action: $action" \
+    --form-string '_1_username=owner' --form-string "_1_password=$password" --form-string '0=["$K1"]' \
+    "https://$https/sign-in" | tr -d '\r')
+if ! grep -qiE '^Set-Cookie: owncashflow_session=[^;]+;.* Secure(;|$)' <<<"$answer"; then
+    printf 'Signing in sets no session cookie with the mark Secure:\n%s\n' \
+        "$(sed -E 's/(owncashflow_session=)[^;]*/\1.../' <<<"$answer")" >&2
+    exit 1
+fi
+
+if ! grep -qix 'Strict-Transport-Security: max-age=31536000' <<<"$answer"; then
+    echo "Caddy does not tell browsers to use only HTTPS." >&2
+    exit 1
+fi
+
+echo "==> Looking for searched texts in the log of Caddy"
+# It logs a request that fails, and the address of the request must not be there.
+compose stop frontend
+curl --silent --max-time 15 --noproxy '*' --cacert <(echo "$authority") --output /dev/null \
+    "https://$https/entries?text=searched" || true
+logs=$(compose logs caddy)
+if ! grep -q 'http.log.error' <<<"$logs" || grep -q 'searched' <<<"$logs"; then
+    printf 'Caddy does not log the failed request, or logs its address:\n%s\n' "$logs" >&2
+    exit 1
+fi
+compose up --detach --wait --wait-timeout 300
 
 echo "==> Refusing a wrong setting of the log of actions"
 # Also proves that compose.yaml passes the setting on. The command checks it like the app, but starts faster.

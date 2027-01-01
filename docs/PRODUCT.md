@@ -24,7 +24,7 @@ Everything up to `v1.0`. `docs/WORKFLOW.md` says which milestone brings what.
 - **Export:** every member can download the entries as an Excel file, all of them or those that match the filters.
 - **Log of actions:** a page where the owner sees who did what and when: changes to spendings, income, categories, members and accounts, and sign-ins. A change shows the old and new values, also of deleted entries, and members are told so once, at their first sign-in or, if they already have an account, the next time they open the app. Filters by member, kind of action and date. Entries are kept for good, and nobody can change or delete them in the app. On by default; a setting on the host turns it off.
 - **Languages:** the user interface in Ukrainian and English. Error messages are English only for now.
-- **Hosting:** a reference Docker Compose file. Commands to back up and restore all data, and daily backups, off by default. HTTPS comes from a separate reverse proxy. Technical metrics for the user's own Prometheus and Grafana, including the rate of failed sign-ins, off by default, with a Grafana dashboard to import.
+- **Hosting:** a reference Docker Compose file. Commands to back up and restore all data, and daily backups, off by default. HTTPS comes from a separate reverse proxy, or from Caddy with an optional Compose file. Technical metrics for the user's own Prometheus and Grafana, including the rate of failed sign-ins, off by default, with a Grafana dashboard to import.
 
 ## Later, not in the MVP
 
