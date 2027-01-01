@@ -918,6 +918,7 @@ async function useTwoFactor(page: Page, username: string, password: string) {
   await page.getByRole("button", { name: "Continue" }).click();
   const link = page.getByRole("link", { name: "Open in the app" });
   const secret = new URL((await link.getAttribute("href"))!).searchParams.get("secret")!;
+  await expect(page.getByRole("img", { name: "QR code for the authenticator app" })).toBeVisible();
   await page.getByLabel("Code from the app").fill(totp(secret));
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByRole("heading", { name: "Two-factor sign-in is on" })).toBeVisible();
