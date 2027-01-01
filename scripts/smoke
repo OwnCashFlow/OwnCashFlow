@@ -180,6 +180,11 @@ if ! grep -qiE '^Set-Cookie: owncashflow_session=[^;]+;.* Secure(;|$)' <<<"$answ
     exit 1
 fi
 
+if ! grep -qix 'Strict-Transport-Security: max-age=31536000' <<<"$answer"; then
+    echo "Caddy does not tell browsers to use only HTTPS." >&2
+    exit 1
+fi
+
 echo "==> Looking for searched texts in the log of Caddy"
 # It logs a request that fails, and the address of the request must not be there.
 compose stop frontend

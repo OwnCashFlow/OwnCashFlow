@@ -38,6 +38,7 @@ configs:
     # Caddy gets the certificate from Let's Encrypt and leads HTTP to HTTPS by itself. There is no access log, and
     # other messages leave out the request, because its address can contain what someone searched for.
     # With https://, a domain entered as http://... gets no certificate instead of turning encryption off.
+    # The header tells browsers to use only HTTPS for this domain, for a year after each visit.
     content: |
       {
         admin off
@@ -48,5 +49,6 @@ configs:
         }
       }
       https://{$$DOMAIN} {
+        header Strict-Transport-Security max-age=31536000
         reverse_proxy frontend:3000
       }

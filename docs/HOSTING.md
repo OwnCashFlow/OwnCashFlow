@@ -101,6 +101,7 @@ Then run this in the folder with `compose.yaml`:
 Now everyone on the internet can open the sign-in page. Every member should therefore turn on [two-factor sign-in](#two-factor-sign-in).
 
 - **What Let's Encrypt learns:** your domain and the IP address of your server, nothing from the app. It publishes every certificate with its domain in public lists, where anyone can find it. So choose a name that reveals nothing. Caddy contacts no other service.
+- **Browsers insist on HTTPS:** whoever has opened the app once can reach this domain only with HTTPS for a year after the last visit, also on other ports and after you turn Caddy off. This protects passwords in foreign networks. Don't use a domain on which something else needs plain HTTP. Subdomains aren't affected.
 - **What Caddy logs:** certificates and errors, but no addresses of pages and no IP addresses. What someone searches for is therefore not in its log.
 - **The certificate and its key** are in a volume of their own. They aren't in the backups, and Caddy gets a new certificate on a new server. `docker compose down --volumes` deletes them together with all data.
 - **To turn it off,** remove both lines from `.env` and run `docker compose up --detach --wait --remove-orphans`. Without the last option, Caddy keeps running. The certificate stays; `docker volume rm owncashflow_caddy` deletes it.
