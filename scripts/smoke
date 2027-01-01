@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the current code and starts it with the reference Compose setup, checks that the status page shows
-# the schema version, that the icons load, that the owner's password can be reset and two-factor sign-in turned off,
+# the schema version, that the icons load, that the security headers are sent, that the owner's password can be reset and two-factor sign-in turned off,
 # that the backend gets the settings of the log of actions and of the shortest password, that metrics are off without a
 # token and need it when they are on, that they have everything the Grafana dashboard uses, that a backup can be made
 # and restored and that daily backups work, and removes everything again. Doesn't touch a running instance.
@@ -40,6 +40,27 @@ for icon in icon.svg:image/svg+xml favicon.ico:image/x-icon apple-icon.png:image
         --write-out '%{content_type}' "http://$address/${icon%%:*}")
     if [[ "$type" != "${icon#*:}" ]]; then
         echo "/${icon%%:*} has the type '$type' instead of '${icon#*:}'." >&2
+        exit 1
+    fi
+done
+
+echo "==> Checking the security headers"
+script=$(grep -oE '/_next/static/[^"]+\.js' <<<"$page" | head -n 1)
+if [[ -z "$script" ]]; then
+    echo "The status page loads no script of Next.js." >&2
+    exit 1
+fi
+# A page, one that doesn't exist, files of both kinds, a redirect to sign in and a refused request.
+for request in "200 /status" "404 /missing" "200 /icon.svg" "200 $script" "307 /entries/export" "405 /icon.svg --request PUT"; do
+    read -r status path options <<<"$request"
+    # shellcheck disable=SC2086 # The options are several words.
+    headers=$(curl --silent --show-error --max-time 15 --noproxy '*' --output /dev/null --dump-header - $options \
+        "http://$address$path" | tr -d '\r')
+    if ! grep -q "^HTTP/1.1 $status " <<<"$headers" ||
+        ! grep -qixF "Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" <<<"$headers" ||
+        ! grep -qixF 'X-Content-Type-Options: nosniff' <<<"$headers" ||
+        grep -qi '^X-Powered-By:' <<<"$headers"; then
+        printf '%s does not answer with %s and the right headers:\n%s\n' "$path" "$status" "$headers" >&2
         exit 1
     fi
 done
