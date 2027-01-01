@@ -57,7 +57,7 @@ scan() {
     docker run --rm "${user_args[@]}" "${docker_args[@]}" --cap-drop ALL --security-opt no-new-privileges \
         -e HOME=/tmp -e GRYPE_CHECK_FOR_APP_UPDATE=false \
         -e GRYPE_DB_CACHE_DIR=/db -e GRYPE_DB_REQUIRE_UPDATE_CHECK=true \
-        -v "$PWD/.cache/grype:/db" \
+        -v "$PWD/.cache/grype:/db" -v "$temporary:/tmp" \
         "$GRYPE_IMAGE" "$source" "$@" --only-fixed --fail-on high --sort-by severity
 }
 
@@ -66,6 +66,9 @@ if (($# == 0)); then
 fi
 
 mkdir -p .cache/grype
+# In the image, only root may write to /tmp. On disk, because unpacked images are large.
+temporary=$(mktemp --directory)
+trap 'rm -rf "$temporary"' EXIT
 failed=()
 # All of them, so that one finding doesn't hide the next.
 for image in "$@"; do
