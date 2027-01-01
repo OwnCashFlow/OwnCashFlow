@@ -130,6 +130,16 @@ The tests in `e2e/` use the whole app in a real browser, as people do on a phone
 - A failed test leaves a trace with every step, screenshots and requests in `e2e/test-results/`. It contains the passwords of the test's own app, which no longer exists by then.
 - The version of `@playwright/test` in `e2e/package.json` also selects the container image, so the two always match. Dependabot updates it. The image takes about 3.5 GB of disk space; remove old ones with `docker image rm`.
 
+### Upgrade test
+
+`scripts/upgrade-test` proves that an update loses and changes nothing. CI runs it from the newest published version for every PR, and a release runs it from all stable versions before anything is published. It needs Docker Hub and GitHub.
+
+- **Add a data file** to `scripts/upgrade-data/` in the PR with a migration that adds tables or columns worth checking. It is named after the release that will bring them, such as `1.1.0.sql`, and is used once that release is published. Until then, no run reads it, so try its SQL by hand.
+- **When a migration renames a table or column** that the data uses, the older files can't add to the new one. Add the new name to `add_data` in the script, and a view to the older file, as in `0.3.0.sql`.
+- **When a migration changes a value on purpose,** the test fails. Change the expected value in the script, and say so in the PR.
+- **Totals:** a file that adds entries starts with the totals of all entries up to then, calculated by hand.
+- The published images stay on the machine for the next run. Remove old ones with `docker image rm`.
+
 ### Test optimisation
 
 Agents tend to add more tests than needed, which slows down builds and reviews. `/task` therefore looks for duplicates among the tests of each PR.

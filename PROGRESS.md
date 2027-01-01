@@ -7,13 +7,13 @@
 
 ## Steps
 
-- [ ] `scripts/upgrade-test` and `scripts/upgrade-data/`, run with `all`
-- [ ] Documents
+- [x] `scripts/upgrade-test` and `scripts/upgrade-data/`, run with `all`
+- [x] Documents
 - [ ] `/code-review`, YAML for the workflows, PR description
 
 ## Next step
 
-The script and its data.
+`/code-review`.
 
 ## Notes for the next session
 
