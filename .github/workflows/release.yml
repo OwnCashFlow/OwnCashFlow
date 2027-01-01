@@ -39,6 +39,8 @@ jobs:
       - run: scripts/smoke
       # Reuses the layers that the smoke test has just built and started.
       - run: scripts/release-images build "$GITHUB_REF_NAME" images
+      # A known vulnerability with a fix stops the release here. docs/WORKFLOW.md says what to do.
+      - run: scripts/scan-images images/*.tar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: images-${{ matrix.runner }}
