@@ -25,6 +25,7 @@ The state of the task on the current branch is below. On `main` it is always idl
 - Design comes before code: `/design` for a milestone, the PR's "Approach" section for a task. `/task` says when to wait for approval.
 - On a task branch you may commit and push without asking, and open a PR when the issue's acceptance criteria are met.
 - Never merge a PR, push to `main`, create a release or tag, or edit `.github/workflows/`. If a pipeline needs changing, put the proposed YAML in the PR or issue for the human to apply.
+- Never add the `ready` label to an issue, also not when the human has agreed to the issue or its milestone. Ask them to add it.
 - List releases with `gh release list`. `git tag` is blocked, even for listing.
 - Update `PROGRESS.md` after each completed step, in the same commit as the work.
 - If the work turns out larger than the issue, finish the agreed scope and open a new issue for the rest.
