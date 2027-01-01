@@ -11,14 +11,14 @@ Task finished: set Status to idle and clear the other fields in the PR's last co
 
 ## Steps
 
-- [ ] Move the hosting sections from `README.md` to `docs/HOSTING.md`, and shorten the README
-- [ ] Name the guide in `.env.example`, `docs/WORKFLOW.md` and `docs/REPO_MAP.md`
-- [ ] Check all links and compare the moved text with the old README
+- [x] Move the hosting sections from `README.md` to `docs/HOSTING.md`, and shorten the README
+- [x] Name the guide in `.env.example`, `docs/WORKFLOW.md` and `docs/REPO_MAP.md`
+- [x] Check all links and compare the moved text with the old README
 - [ ] `scripts/smoke`, `scripts/upgrade-test`, `/code-review`, PR description
 
 ## Next step
 
-Move the sections.
+Run the scripts of the last step.
 
 ## Notes for the next session
 
