@@ -27,15 +27,34 @@ is_at_most() {
     [[ "$(printf '%s\n' "$1" "$2" | sort --version-sort | head -n 1)" == "$1" ]]
 }
 
-# Prints the stable versions on GitHub, oldest first. Only those before the version of the code: while a release
+# Usage: has_images <version>
+# A tag can lack images while a release waits for approval, or for good if publishing it failed.
+has_images() {
+    local module status
+    for module in backend frontend; do
+        status=$(curl --silent --show-error --max-time 30 --retry 3 --output /dev/null --write-out '%{http_code}' \
+            "https://hub.docker.com/v2/repositories/owncashflow/$module/tags/$1") || fail "Can't reach Docker Hub."
+        case "$status" in
+            200) ;;
+            404) return 1 ;;
+            *) fail "Docker Hub answers with $status for $module:$1." ;;
+        esac
+    done
+}
+
+# Prints the stable versions that are on GitHub and Docker Hub, oldest first. Only those before the version of the code: while a release
 # is being built, its own tag exists already, but not its images.
 published_versions() {
     local current tags version
     current=$(sed -nE 's|^    <version>([0-9.]+)(-.+)?</version>$|\1|p' backend/pom.xml)
     tags=$(git ls-remote --tags "https://github.com/$repository")
     for version in $(sed -nE 's|^.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$tags" | sort --version-sort); do
-        if ! is_at_most "$current" "$version"; then
+        if is_at_most "$current" "$version"; then
+            continue
+        elif has_images "$version"; then
             echo "$version"
+        else
+            echo "==> Leaving out $version, which has no images on Docker Hub" >&2
         fi
     done
 }
@@ -64,6 +83,7 @@ SQL
 
 # Usage: add_data
 # Adds the data of all versions up to $version, and saves all rows in $folder/before.
+# $folder/expected has the same rows with the names of today.
 add_data() {
     local file data_version attempt
     if [[ "$version" != 0.1.0 ]]; then
@@ -82,20 +102,22 @@ add_data() {
             totals=$(sed -nE 's/^-- Totals: (.+)$/\1/p' "$file" | grep . || echo "$totals")
         fi
     done
-    # What was renamed since then. Add new names here when a migration renames a table or column.
-    read_rows | sql | sed -E 's/"table": "spending"/"table": "entry"/; s/"spent_on": /"entry_date": /; s/"paid_by": /"member_id": /' \
-        >"$folder/before"
+    read_rows | sql >"$folder/before"
+    # Add new names here when a migration renames a table or column.
+    sed -E 's/"table": "spending"/"table": "entry"/; s/"spent_on": /"entry_date": /; s/"paid_by": /"member_id": /' \
+        "$folder/before" >"$folder/expected"
     [[ -s "$folder/before" ]] || fail "No data was added."
 }
 
-# Prints each row of $folder/before that is missing or has other values now, and the number of entries if it is
+# Usage: differences <file with rows>
+# Prints each of its rows that is missing or has other values now, and the number of entries if it is
 # another one. New columns, and new rows in other tables, are fine. Numbers are compared exactly.
 differences() {
     {
         echo 'CREATE TEMP TABLE before (line JSONB); CREATE TEMP TABLE after (line JSONB);'
         # Characters that JSON never contains, so that COPY takes each line as it is.
         echo "COPY before FROM STDIN (FORMAT csv, DELIMITER E'\\x01', QUOTE E'\\x02');"
-        cat "$folder/before"
+        cat "$1"
         echo '\.'
         read_rows INSERT INTO after
         cat <<'SQL'
@@ -109,12 +131,12 @@ SQL
     } | sql
 }
 
-# Usage: check_rows
+# Usage: check_rows <file with rows>
 check_rows() {
     local found
-    found=$(differences)
+    found=$(differences "$1")
     [[ -z "$found" ]] || fail "The data is not the same as before:"$'\n'"$found"
-    echo "==> All $(wc -l <"$folder/before") rows are the same"
+    echo "==> All $(wc -l <"$1") rows are the same"
 }
 
 # Usage: request <path> [wget argument...]
@@ -187,7 +209,7 @@ check_update() {
 
     echo "==> Updating $version"
     compose up --detach --wait --wait-timeout 300
-    check_rows
+    check_rows "$folder/expected"
     if [[ "$version" != 0.1.0 ]]; then
         check_api
     fi
@@ -195,7 +217,7 @@ check_update() {
     if [[ -n "$totals" ]]; then
         echo "==> Changing an amount, which the comparison has to notice"
         sql --command "UPDATE entry SET amount = amount + 0.001 WHERE amount = 123456789012.35"
-        changed=$(differences)
+        changed=$(differences "$folder/expected")
         # The recovery code that was used is missing too, as it should be.
         grep -q 'Missing or changed: .*123456789012\.35' <<<"$changed" || fail "It finds: ${changed:-nothing}"
     fi
@@ -206,7 +228,7 @@ check_update() {
         published deploy stop backend
         published deploy run --rm backup restore "$backup"
         published deploy up --detach --wait --wait-timeout 300
-        check_rows
+        check_rows "$folder/before"
         check_api
     fi
     compose down --volumes --timeout 5

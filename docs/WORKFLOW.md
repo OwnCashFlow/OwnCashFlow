@@ -136,7 +136,7 @@ The tests in `e2e/` use the whole app in a real browser, as people do on a phone
 
 - **Add a data file** to `scripts/upgrade-data/` in the PR with a migration that adds tables or columns worth checking. It is named after the release that will bring them, such as `1.1.0.sql`, and is used once that release is published. Until then, no run reads it, so try its SQL by hand.
 - **When a migration renames a table or column** that the data uses, the older files can't add to the new one. Add the new name to `add_data` in the script, and a view to the older file, as in `0.3.0.sql`.
-- **When a migration changes a value on purpose,** the test fails. Change the expected value in the script, and say so in the PR.
+- **When a migration changes a value on purpose,** the test fails. Change the expected value in `add_data`, and say so in the PR.
 - **Totals:** a file that adds entries starts with the totals of all entries up to then, calculated by hand.
 - The published images stay on the machine for the next run. Remove old ones with `docker image rm`.
 
@@ -187,7 +187,7 @@ Use this text for "After merging", with the right version. Don't copy it from an
 
 ```markdown
 1. Tag the merge commit `vX.Y.Z`.
-2. Approve the job `publish` once `check` and `build` have passed.
+2. Approve the job `publish` once `check`, `build` and `upgrade` have passed.
 3. Close the milestone once the images are published. The retrospective follows in its own PR.
 ```
 
@@ -195,7 +195,7 @@ Versions follow semantic versioning. Every release must upgrade from the previou
 
 ### Publishing images
 
-A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts, builds and scans the app on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
+A `v*` tag starts `.github/workflows/release.yml`. It runs `scripts/check`, starts, builds and scans the app and updates all stable versions to it on amd64 and ARM, and then pushes `owncashflow/backend` and `owncashflow/frontend` to Docker Hub. Nothing is pushed if anything before that fails.
 
 - The images get the version without the `v`. `latest` points to the highest stable version that has a tag on GitHub. If you give up on a release before it is published, delete its tag; otherwise it keeps `latest` from moving to a lower version.
 - The versions in `backend/pom.xml` and `frontend/package.json` must match the tag. To try out the pipeline, tag a pre-release such as `v0.2.0-rc.1`. It also works while the code still says `0.2.0-SNAPSHOT`, which the PR with the previous retrospective sets.
@@ -212,7 +212,7 @@ To replace the token, create a new one, update the secret and delete the old one
 
 | What failed | What to do |
 |---|---|
-| `check` or `build` | Nothing was pushed. If the scan found something, see "Vulnerabilities in the images". After a passing problem, choose "Re-run failed jobs". If the code needs a fix, merge it, delete the tag and tag the new commit |
+| `check`, `build` or `upgrade` | Nothing was pushed. If the scan found something, see "Vulnerabilities in the images". After a passing problem, choose "Re-run failed jobs". If the code needs a fix, merge it, delete the tag and tag the new commit |
 | `publish` | Choose "Re-run failed jobs". It pushes the same images again, which is safe however far the first attempt got. Until then one image may lack the new version, or `latest` may differ between the two |
 | `publish`, more than 30 days after the build | The saved images are gone. Release a new patch version |
 
