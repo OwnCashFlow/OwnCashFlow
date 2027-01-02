@@ -4,19 +4,23 @@
 Overwrite rather than append: history belongs in git, issues and PRs.
 Task finished: set Status to idle and clear the other fields in the PR's last commit. -->
 
-- **Status:** idle <!-- idle | in progress | awaiting approval | blocked -->
-- **Issue:** none
-- **Branch:** none
-- **Updated:** none
+- **Status:** in progress <!-- idle | in progress | awaiting approval | blocked -->
+- **Issue:** #266 Complete the hosting guide
+- **Branch:** docs/266-hosting-guide
+- **Updated:** 2027-01-02
 
 ## Steps
 
-None.
+- [ ] Measure memory, disk, the size of the database and of backups
+- [ ] Write the new sections and extend access, backups, updating and moving
+- [ ] Run every command of the guide that needs no domain or second machine
+- [ ] Update README, repo map and design where they differ
+- [ ] `/code-review`, finish the PR
 
 ## Next step
 
-None. Pick an issue with `/task`.
+Measure.
 
 ## Notes for the next session
 
-None. <!-- Failed attempts, open questions, anything not visible in the diff. -->
+- Run the guide's commands with `COMPOSE_PROJECT_NAME` set to a throwaway name, in a folder outside the repo.
