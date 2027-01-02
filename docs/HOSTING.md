@@ -354,7 +354,7 @@ Restore a backup once before you rely on them, best from the copy you keep elsew
    cd ../owncashflow-test
    ```
 
-2. Create a new file `.env` there with these lines. **Don't copy the real one.** The first line keeps the test apart from your real app. If you set `APP_VERSION` in the real one, add that line too:
+2. Create a new file `.env` there with these lines. **Don't copy the real one.** It could, for example, make the test use your real folder for backups. If you set `APP_VERSION` in the real one, add that line too:
 
    ```sh
    COMPOSE_PROJECT_NAME=owncashflow-test
@@ -362,26 +362,20 @@ Restore a backup once before you rely on them, best from the copy you keep elsew
    PORT=3001
    ```
 
-3. Check that this shows `name: owncashflow-test`. **Go on only if it does.** Otherwise the next commands would change your real app:
+3. Start the app and restore the backup. **Keep `--project-name owncashflow-test` in every command.** It makes sure that they change only the test, never your real app:
 
    ```sh
-   docker compose config | head -n 1
+   docker compose --project-name owncashflow-test up --detach --wait
+   docker compose --project-name owncashflow-test stop backend
+   docker compose --project-name owncashflow-test run --rm backup restore manual-2026-12-29T155706Z.dump
+   docker compose --project-name owncashflow-test up --detach --wait
    ```
 
-4. Start the app and restore the backup:
+4. Open <http://localhost:3001>, sign in with your usual password and look at the newest entries. On a server without a screen, run `ssh -L 3001:localhost:3001 <server>` on your computer first and open the address there.
+5. Delete the test with its data:
 
    ```sh
-   docker compose up --detach --wait
-   docker compose stop backend
-   docker compose run --rm backup restore manual-2026-12-29T155706Z.dump
-   docker compose up --detach --wait
-   ```
-
-5. Open <http://localhost:3001>, sign in with your usual password and look at the newest entries. On a server without a screen, run `ssh -L 3001:localhost:3001 <server>` on your computer first and open the address there.
-6. Run the check from step 3 again. If it still shows `name: owncashflow-test`, delete the test with its data:
-
-   ```sh
-   docker compose down --volumes
+   docker compose --project-name owncashflow-test down --volumes
    cd ..
    rm -r owncashflow-test
    ```
@@ -396,8 +390,9 @@ From version 1.0.0 on, the number says what to expect:
 | `1.x.0` | Features, new optional settings, changes to the database | Save a backup, perhaps download new files |
 | `2.0.0` | A setting, file or step that no longer works as before | Read the upgrade notes first |
 
-- **You can skip versions.** Every version updates straight from every earlier one, also from those before 1.0.0. The database is updated at the start.
-- **A backup from an older version** can always be restored in a newer one, but not the other way round.
+- **Supported are updates from the previous version,** such as from any 1.2.x to any 1.3.x, and between fixes of the same version. The database is updated at the start.
+- **Skipping more versions normally works too.** It is tested before each release, from every stable version since 0.1.0, but not promised. If it fails, [go back](#going-back-after-an-update) and update step by step: set `APP_VERSION` in `.env` to the next version, such as `1.3.0`, start it, and continue with the one after it.
+- **A backup from an older version** can be restored in a newer one, with the same limits as an update, but not the other way round.
 - **Only the newest version gets fixes,** also for security. To hear about new ones, choose "Watch", "Custom" and "Releases" on [GitHub](https://github.com/OwnCashFlow/OwnCashFlow). The app itself never looks for updates.
 - **The HTTP API can change** in any version. Only the app's own pages use it so far.
 

@@ -2,7 +2,7 @@
 
 ## Which version gets fixes
 
-Only the newest release. Every version updates straight to it. The [changelog](CHANGELOG.md) says what to look out for.
+Only the newest release. Updating to it is supported from the version before it, and normally works from older ones too. The [hosting guide](docs/HOSTING.md#updating) says more. The [changelog](CHANGELOG.md) says what to look out for.
 
 ## Report a security problem
 
