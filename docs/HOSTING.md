@@ -17,7 +17,7 @@ By default, the app can be opened only on the machine it runs on. Decide now how
 
 | Your situation | Recommendation |
 |---|---|
-| Only your household uses it, and you have no reverse proxy | [A VPN](#through-a-vpn). No port is open to the internet, so strangers can't even try to sign in |
+| Only your household uses it, and you have no reverse proxy | [A VPN](#through-a-vpn). The app has no port open to the internet, so strangers can't even try to sign in |
 | You already run a reverse proxy | [Use it](#behind-a-reverse-proxy) |
 | You have a domain and a server that can be reached from the internet | [Caddy](#https-with-caddy), which comes as an optional part of the setup, and [two-factor sign-in](#two-factor-sign-in) for every member |
 
@@ -183,6 +183,8 @@ All settings are in the file `.env`. Only `DB_PASSWORD` is required. To apply a 
 docker compose up --detach --wait
 ```
 
+To turn Caddy off, add `--remove-orphans`, as [described there](#https-with-caddy). Otherwise it keeps running, and the app stays reachable from the internet.
+
 | Setting | Default | What it does |
 |---|---|---|
 | `DB_PASSWORD` | none, required | Password of the database. Set it once, before the first start: [changing it later](#when-something-doesnt-work) takes another step |
@@ -337,7 +339,7 @@ docker compose up --detach --wait
 - **A backup from an older version** is brought up to date when the app starts.
 - **The [log of actions](#log-of-actions)** is also that of the backup. If it is on, it shows that a backup was restored and when that backup was made.
 
-For a new server, see [moving to another machine](#moving-to-another-machine).
+For a new server, see [moving to another machine](#moving-to-another-machine), or [when the old machine is gone](#when-the-old-machine-is-gone).
 
 ### Testing a restore
 
@@ -424,7 +426,13 @@ Saving a backup first is right for every update:
    docker compose up --detach --wait
    ```
 
-The old version stays on the disk. `docker image ls "owncashflow/*"` lists all versions, and `docker image rm <image ID>` deletes one that you no longer need.
+The old version stays on the disk. If you don't set `APP_VERSION`, this deletes it, together with all other images on the machine that have no name any more:
+
+```sh
+docker image prune
+```
+
+If you set `APP_VERSION`, `docker image ls "owncashflow/*"` lists the versions, and `docker image rm <image ID>` deletes one.
 
 ### Going back after an update
 
@@ -437,7 +445,7 @@ docker compose run --rm backup restore <file>
 docker compose up --detach --wait
 ```
 
-Keep the new `compose.yaml` and `backup.sh`: they also work with older versions of the app, from 0.2.0 on. Only 0.1.0 needs the `compose.yaml` of its own version, because the new one checks a page that 0.1.0 doesn't have. In version 0.7.0, the page "Log" fails after a restore, because that version doesn't know this action. To avoid that, set `ACTION_LOG=off` before you restore.
+Keep the new `compose.yaml` and `backup.sh`: they also work with older versions of the app, from 0.2.0 on. Only 0.1.0 needs the `compose.yaml` of its own version, because the new one checks a page that 0.1.0 doesn't have. Download it after restoring the backup, just before the last command: the old file can't restore. In version 0.7.0, the page "Log" fails after a restore, because that version doesn't know this action. To avoid that, set `ACTION_LOG=off` before you restore.
 
 ## Moving to another machine
 
@@ -479,7 +487,16 @@ The new machine needs [the same as the old one](#before-you-start). Nobody can u
 
    Once the new machine has run well for some weeks, `docker compose down --volumes` there **deletes the old data**. Then also delete the folder with the backups and `.env`.
 
-If something fails before step 7, start the old app again with `docker compose up --detach --wait`. What was entered on the new machine is then missing there.
+If something fails before step 7, run `docker compose down` on the new machine. Point the DNS records, the proxy or the VPN to the old machine again if you have changed them, and start the app there with `docker compose up --detach --wait`. What was entered on the new machine is then missing.
+
+### When the old machine is gone
+
+If only a [copy of a backup](#copying-backups-elsewhere) is left, you need nothing else from the old machine.
+
+1. On the new machine, follow the [setup](#setup) up to step 3, so that the app has started once. `DB_PASSWORD` can be a new one, and you don't need the temporary password of the owner. The app must not be older than the one that made the backup.
+2. Create the folder `backups` next to `compose.yaml` and put the backup there, [decrypted](#copying-backups-elsewhere) if it was encrypted.
+3. [Restore it](#restoring-a-backup).
+4. Enter your other [settings](#settings) in `.env` again. They aren't in the backup.
 
 ## Metrics
 
@@ -584,13 +601,20 @@ If none of this helps, [open an issue](https://github.com/OwnCashFlow/OwnCashFlo
 
 ### Lost database password
 
-This sets a new password in the database. Run it in the folder with `compose.yaml` while `database` is running. It asks for the new password twice:
+Run these steps in the folder with `compose.yaml`:
 
-```sh
-docker compose exec database psql --username owncashflow --command '\password'
-```
+1. Create a new password with `openssl rand -hex 32` and enter it in `.env` as `DB_PASSWORD`. Don't make one up: characters such as `$` have a special meaning in this file.
+2. Set the same password in the database, while `database` is running. This asks for it twice:
 
-Enter the same password in `.env` as `DB_PASSWORD` and run `docker compose up --detach --wait`.
+   ```sh
+   docker compose exec database psql --username owncashflow --command '\password'
+   ```
+
+3. Start the app again:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
 
 ## Checklist
 
